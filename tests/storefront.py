@@ -20,7 +20,7 @@ def visible_images_loaded(surface):
 
 def capture(page, name, surface=None):
     visible_images_loaded(surface or page)
-    page.screenshot(path=str(OUT / f'storefront-{name}.png'))
+    page.screenshot(path=str(OUT / f'storefront-{name}.png'), animations='disabled')
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel='chrome', headless=True)
@@ -69,6 +69,7 @@ with sync_playwright() as p:
     expect(page.locator('.native-bottom-nav .active')).to_have_text('Продукты')
     page.get_by_role('button', name='Готовое', exact=True).click()
     expect(page.get_by_role('heading', name='Вся готовая еда', exact=True)).to_be_visible()
+    expect(page.locator('.native-bottom-nav .active')).to_have_text('Готовое')
     page.wait_for_function('scrollY === 0')
     capture(page, 'mobile-ready')
     page.get_by_role('button', name='Собрать мой рацион', exact=True).click()
