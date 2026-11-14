@@ -1,0 +1,957 @@
+[
+  {
+    "id": "B01",
+    "name": "Омлет с томатами и зеленью",
+    "meal": "breakfast",
+    "price": 209,
+    "weight": 250,
+    "nutrition": {
+      "kcal": 340,
+      "protein": 20,
+      "fat": 24,
+      "carbs": 11
+    },
+    "image": "/images/eggs.webp",
+    "ingredients": [
+      "яйца куриные",
+      "молоко",
+      "томаты",
+      "зелень",
+      "масло растительное",
+      "соль"
+    ],
+    "components": [
+      "яйца",
+      "молоко"
+    ],
+    "allergens": [
+      "яйца",
+      "молоко и продукты его переработки"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "B02",
+    "name": "Овсяная каша с ягодами",
+    "meal": "breakfast",
+    "price": 169,
+    "weight": 300,
+    "nutrition": {
+      "kcal": 360,
+      "protein": 12,
+      "fat": 10,
+      "carbs": 55
+    },
+    "image": "/images/oats.webp",
+    "ingredients": [
+      "овсяные хлопья",
+      "молоко",
+      "вода",
+      "ягоды",
+      "сахар",
+      "соль"
+    ],
+    "components": [
+      "молоко",
+      "глютен"
+    ],
+    "allergens": [
+      "молоко и продукты его переработки",
+      "злаки, содержащие глютен"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "B03",
+    "name": "Панкейки с ягодным соусом",
+    "meal": "breakfast",
+    "price": 219,
+    "weight": 220,
+    "nutrition": {
+      "kcal": 420,
+      "protein": 12,
+      "fat": 14,
+      "carbs": 62
+    },
+    "image": "/images/pancakes.webp",
+    "ingredients": [
+      "мука пшеничная",
+      "яйца",
+      "молоко",
+      "ягодный соус",
+      "сахар",
+      "масло"
+    ],
+    "components": [
+      "глютен",
+      "яйца",
+      "молоко"
+    ],
+    "allergens": [
+      "злаки, содержащие глютен",
+      "яйца",
+      "молоко и продукты его переработки"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "B04",
+    "name": "Тост с авокадо и яйцом",
+    "meal": "breakfast",
+    "price": 239,
+    "weight": 200,
+    "nutrition": {
+      "kcal": 380,
+      "protein": 14,
+      "fat": 22,
+      "carbs": 31
+    },
+    "image": "/images/eggs.webp",
+    "ingredients": [
+      "хлеб пшеничный",
+      "авокадо",
+      "яйцо",
+      "томаты",
+      "лимонный сок",
+      "соль"
+    ],
+    "components": [
+      "глютен",
+      "яйца"
+    ],
+    "allergens": [
+      "злаки, содержащие глютен",
+      "яйца"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "B05",
+    "name": "Греческий йогурт с ягодами",
+    "meal": "breakfast",
+    "price": 189,
+    "weight": 250,
+    "nutrition": {
+      "kcal": 260,
+      "protein": 18,
+      "fat": 8,
+      "carbs": 29
+    },
+    "image": "/images/yogurt.webp",
+    "ingredients": [
+      "йогурт натуральный",
+      "клубника",
+      "черника",
+      "мёд"
+    ],
+    "components": [
+      "молоко"
+    ],
+    "allergens": [
+      "молоко и продукты его переработки"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "B06",
+    "name": "Рисовая каша на кокосовом молоке",
+    "meal": "breakfast",
+    "price": 179,
+    "weight": 280,
+    "nutrition": {
+      "kcal": 310,
+      "protein": 5,
+      "fat": 11,
+      "carbs": 48
+    },
+    "image": "/images/oats.webp",
+    "ingredients": [
+      "рис",
+      "кокосовое молоко",
+      "вода",
+      "ягоды",
+      "сахар",
+      "соль"
+    ],
+    "components": [],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "B07",
+    "name": "Яичница с овощами",
+    "meal": "breakfast",
+    "price": 199,
+    "weight": 250,
+    "nutrition": {
+      "kcal": 320,
+      "protein": 18,
+      "fat": 21,
+      "carbs": 15
+    },
+    "image": "/images/eggs.webp",
+    "ingredients": [
+      "яйца куриные",
+      "сладкий перец",
+      "томаты",
+      "зелень",
+      "масло",
+      "соль"
+    ],
+    "components": [
+      "яйца"
+    ],
+    "allergens": [
+      "яйца"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "B08",
+    "name": "Овсяная каша с яблоком на воде",
+    "meal": "breakfast",
+    "price": 139,
+    "weight": 300,
+    "nutrition": {
+      "kcal": 280,
+      "protein": 8,
+      "fat": 5,
+      "carbs": 51
+    },
+    "image": "/images/oats.webp",
+    "ingredients": [
+      "овсяные хлопья",
+      "вода",
+      "яблоко",
+      "корица",
+      "сахар",
+      "соль"
+    ],
+    "components": [
+      "глютен"
+    ],
+    "allergens": [
+      "злаки, содержащие глютен"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "B09",
+    "name": "Йогурт с гранолой и орехами",
+    "meal": "breakfast",
+    "price": 219,
+    "weight": 250,
+    "nutrition": {
+      "kcal": 370,
+      "protein": 15,
+      "fat": 17,
+      "carbs": 39
+    },
+    "image": "/images/yogurt.webp",
+    "ingredients": [
+      "йогурт",
+      "овсяная гранола",
+      "миндаль",
+      "грецкий орех",
+      "мёд",
+      "ягоды"
+    ],
+    "components": [
+      "молоко",
+      "глютен",
+      "орехи"
+    ],
+    "allergens": [
+      "молоко и продукты его переработки",
+      "злаки, содержащие глютен",
+      "орехи"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "B10",
+    "name": "Тост с лососем и сливочным сыром",
+    "meal": "breakfast",
+    "price": 279,
+    "weight": 220,
+    "nutrition": {
+      "kcal": 390,
+      "protein": 22,
+      "fat": 20,
+      "carbs": 30
+    },
+    "image": "/images/salmon.webp",
+    "ingredients": [
+      "хлеб пшеничный",
+      "лосось",
+      "сливочный сыр",
+      "огурец",
+      "укроп"
+    ],
+    "components": [
+      "рыба",
+      "молоко",
+      "глютен"
+    ],
+    "allergens": [
+      "рыба",
+      "молоко и продукты его переработки",
+      "злаки, содержащие глютен"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "L01",
+    "name": "Куриное филе с рисом",
+    "meal": "lunch",
+    "price": 289,
+    "weight": 350,
+    "nutrition": {
+      "kcal": 490,
+      "protein": 36,
+      "fat": 14,
+      "carbs": 55
+    },
+    "image": "/images/chicken.webp",
+    "ingredients": [
+      "куриное филе",
+      "рис",
+      "морковь",
+      "зелень",
+      "масло растительное",
+      "соль"
+    ],
+    "components": [
+      "мясо"
+    ],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "L02",
+    "name": "Говядина с овощами",
+    "meal": "lunch",
+    "price": 329,
+    "weight": 350,
+    "nutrition": {
+      "kcal": 510,
+      "protein": 32,
+      "fat": 25,
+      "carbs": 39
+    },
+    "image": "/images/beef.webp",
+    "ingredients": [
+      "говядина",
+      "сладкий перец",
+      "морковь",
+      "лук",
+      "масло",
+      "соль"
+    ],
+    "components": [
+      "мясо"
+    ],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "L03",
+    "name": "Паста с томатами и базиликом",
+    "meal": "lunch",
+    "price": 269,
+    "weight": 320,
+    "nutrition": {
+      "kcal": 460,
+      "protein": 14,
+      "fat": 16,
+      "carbs": 65
+    },
+    "image": "/images/pasta.webp",
+    "ingredients": [
+      "макароны пшеничные",
+      "томаты",
+      "базилик",
+      "оливковое масло",
+      "соль"
+    ],
+    "components": [
+      "глютен"
+    ],
+    "allergens": [
+      "злаки, содержащие глютен"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "L04",
+    "name": "Лосось с овощами",
+    "meal": "lunch",
+    "price": 369,
+    "weight": 300,
+    "nutrition": {
+      "kcal": 430,
+      "protein": 30,
+      "fat": 25,
+      "carbs": 21
+    },
+    "image": "/images/salmon.webp",
+    "ingredients": [
+      "лосось",
+      "брокколи",
+      "сладкий перец",
+      "лимон",
+      "масло",
+      "соль"
+    ],
+    "components": [
+      "рыба"
+    ],
+    "allergens": [
+      "рыба"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "L05",
+    "name": "Рис с овощами и тофу",
+    "meal": "lunch",
+    "price": 249,
+    "weight": 350,
+    "nutrition": {
+      "kcal": 410,
+      "protein": 18,
+      "fat": 13,
+      "carbs": 55
+    },
+    "image": "/images/rice.webp",
+    "ingredients": [
+      "рис",
+      "тофу (соевые бобы)",
+      "сладкий перец",
+      "морковь",
+      "зелень",
+      "масло",
+      "соль"
+    ],
+    "components": [],
+    "allergens": [
+      "соя"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "L06",
+    "name": "Курица с запечёнными овощами",
+    "meal": "lunch",
+    "price": 309,
+    "weight": 350,
+    "nutrition": {
+      "kcal": 450,
+      "protein": 35,
+      "fat": 20,
+      "carbs": 32
+    },
+    "image": "/images/chicken.webp",
+    "ingredients": [
+      "курица",
+      "кабачок",
+      "томаты",
+      "морковь",
+      "масло растительное",
+      "соль"
+    ],
+    "components": [
+      "мясо"
+    ],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "L07",
+    "name": "Тёплый боул с нутом и рисом",
+    "meal": "lunch",
+    "price": 259,
+    "weight": 350,
+    "nutrition": {
+      "kcal": 440,
+      "protein": 17,
+      "fat": 14,
+      "carbs": 61
+    },
+    "image": "/images/bowl.webp",
+    "ingredients": [
+      "нут",
+      "рис",
+      "томаты",
+      "огурец",
+      "листья салата",
+      "оливковое масло",
+      "соль"
+    ],
+    "components": [],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "L08",
+    "name": "Овощной суп с фасолью",
+    "meal": "lunch",
+    "price": 219,
+    "weight": 350,
+    "nutrition": {
+      "kcal": 280,
+      "protein": 12,
+      "fat": 8,
+      "carbs": 40
+    },
+    "image": "/images/soup.webp",
+    "ingredients": [
+      "белая фасоль",
+      "морковь",
+      "картофель",
+      "лук",
+      "томаты",
+      "зелень",
+      "соль"
+    ],
+    "components": [],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "L09",
+    "name": "Говядина с рисом",
+    "meal": "lunch",
+    "price": 319,
+    "weight": 350,
+    "nutrition": {
+      "kcal": 520,
+      "protein": 33,
+      "fat": 19,
+      "carbs": 54
+    },
+    "image": "/images/beef.webp",
+    "ingredients": [
+      "говядина",
+      "рис",
+      "морковь",
+      "лук",
+      "масло",
+      "соль"
+    ],
+    "components": [
+      "мясо"
+    ],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "L10",
+    "name": "Паста с креветками",
+    "meal": "lunch",
+    "price": 349,
+    "weight": 320,
+    "nutrition": {
+      "kcal": 470,
+      "protein": 28,
+      "fat": 16,
+      "carbs": 53
+    },
+    "image": "/images/pasta.webp",
+    "ingredients": [
+      "макароны пшеничные",
+      "креветки",
+      "томаты",
+      "чеснок",
+      "оливковое масло",
+      "соль"
+    ],
+    "components": [
+      "глютен",
+      "морепродукты"
+    ],
+    "allergens": [
+      "злаки, содержащие глютен",
+      "ракообразные"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "D01",
+    "name": "Салат с курицей и овощами",
+    "meal": "dinner",
+    "price": 259,
+    "weight": 280,
+    "nutrition": {
+      "kcal": 310,
+      "protein": 28,
+      "fat": 16,
+      "carbs": 13
+    },
+    "image": "/images/salad.webp",
+    "ingredients": [
+      "куриное филе",
+      "листья салата",
+      "томаты",
+      "огурцы",
+      "оливковое масло",
+      "соль"
+    ],
+    "components": [
+      "мясо"
+    ],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "D02",
+    "name": "Овощной боул с киноа",
+    "meal": "dinner",
+    "price": 249,
+    "weight": 300,
+    "nutrition": {
+      "kcal": 360,
+      "protein": 12,
+      "fat": 14,
+      "carbs": 46
+    },
+    "image": "/images/vegetables.webp",
+    "ingredients": [
+      "киноа",
+      "авокадо",
+      "томаты",
+      "огурец",
+      "шпинат",
+      "оливковое масло",
+      "соль"
+    ],
+    "components": [],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "D03",
+    "name": "Салат с нутом и авокадо",
+    "meal": "dinner",
+    "price": 229,
+    "weight": 280,
+    "nutrition": {
+      "kcal": 330,
+      "protein": 11,
+      "fat": 18,
+      "carbs": 31
+    },
+    "image": "/images/vegetables.webp",
+    "ingredients": [
+      "нут",
+      "авокадо",
+      "томаты",
+      "огурец",
+      "листья салата",
+      "лимонный сок",
+      "соль"
+    ],
+    "components": [],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "D04",
+    "name": "Рыба с зелёными овощами",
+    "meal": "dinner",
+    "price": 319,
+    "weight": 300,
+    "nutrition": {
+      "kcal": 350,
+      "protein": 29,
+      "fat": 21,
+      "carbs": 12
+    },
+    "image": "/images/salmon.webp",
+    "ingredients": [
+      "лосось",
+      "брокколи",
+      "шпинат",
+      "лимон",
+      "масло",
+      "соль"
+    ],
+    "components": [
+      "рыба"
+    ],
+    "allergens": [
+      "рыба"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "D05",
+    "name": "Зелёный салат с фетой",
+    "meal": "dinner",
+    "price": 239,
+    "weight": 250,
+    "nutrition": {
+      "kcal": 290,
+      "protein": 13,
+      "fat": 21,
+      "carbs": 12
+    },
+    "image": "/images/vegetables.webp",
+    "ingredients": [
+      "листья салата",
+      "огурец",
+      "томаты",
+      "сыр фета",
+      "оливковое масло",
+      "соль"
+    ],
+    "components": [
+      "молоко"
+    ],
+    "allergens": [
+      "молоко и продукты его переработки"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "D06",
+    "name": "Крем-суп из овощей",
+    "meal": "dinner",
+    "price": 199,
+    "weight": 300,
+    "nutrition": {
+      "kcal": 240,
+      "protein": 7,
+      "fat": 12,
+      "carbs": 27
+    },
+    "image": "/images/soup.webp",
+    "ingredients": [
+      "тыква",
+      "морковь",
+      "картофель",
+      "овощной бульон",
+      "кокосовое молоко",
+      "соль"
+    ],
+    "components": [],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "D07",
+    "name": "Тёплый салат с говядиной",
+    "meal": "dinner",
+    "price": 299,
+    "weight": 280,
+    "nutrition": {
+      "kcal": 370,
+      "protein": 28,
+      "fat": 22,
+      "carbs": 16
+    },
+    "image": "/images/beef.webp",
+    "ingredients": [
+      "говядина",
+      "листья салата",
+      "сладкий перец",
+      "томаты",
+      "оливковое масло",
+      "соль"
+    ],
+    "components": [
+      "мясо"
+    ],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "D08",
+    "name": "Боул с курицей и рисом",
+    "meal": "dinner",
+    "price": 279,
+    "weight": 300,
+    "nutrition": {
+      "kcal": 410,
+      "protein": 30,
+      "fat": 14,
+      "carbs": 41
+    },
+    "image": "/images/bowl.webp",
+    "ingredients": [
+      "куриное филе",
+      "рис",
+      "томаты",
+      "огурец",
+      "зелень",
+      "масло",
+      "соль"
+    ],
+    "components": [
+      "мясо"
+    ],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "D09",
+    "name": "Салат с овощами и орехами",
+    "meal": "dinner",
+    "price": 249,
+    "weight": 250,
+    "nutrition": {
+      "kcal": 310,
+      "protein": 8,
+      "fat": 24,
+      "carbs": 17
+    },
+    "image": "/images/bowl.webp",
+    "ingredients": [
+      "листья салата",
+      "свёкла",
+      "авокадо",
+      "грецкий орех",
+      "оливковое масло",
+      "соль"
+    ],
+    "components": [
+      "орехи"
+    ],
+    "allergens": [
+      "орехи"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "D10",
+    "name": "Салат с креветками и авокадо",
+    "meal": "dinner",
+    "price": 329,
+    "weight": 280,
+    "nutrition": {
+      "kcal": 320,
+      "protein": 24,
+      "fat": 21,
+      "carbs": 9
+    },
+    "image": "/images/salad.webp",
+    "ingredients": [
+      "креветки",
+      "авокадо",
+      "огурец",
+      "листья салата",
+      "лимон",
+      "масло",
+      "соль"
+    ],
+    "components": [
+      "морепродукты"
+    ],
+    "allergens": [
+      "ракообразные"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "X01",
+    "name": "Овощной боул: неполные данные",
+    "meal": "dinner",
+    "price": 249,
+    "weight": 300,
+    "nutrition": null,
+    "image": "/images/vegetables.webp",
+    "ingredients": [
+      "киноа",
+      "авокадо",
+      "томаты",
+      "огурец",
+      "шпинат",
+      "оливковое масло",
+      "соль"
+    ],
+    "components": [],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true,
+    "demoOnly": true
+  },
+  {
+    "id": "X02",
+    "name": "Боул дня: состав уточняется",
+    "meal": "lunch",
+    "price": 259,
+    "weight": 350,
+    "nutrition": {
+      "kcal": 440,
+      "protein": 17,
+      "fat": 14,
+      "carbs": 61
+    },
+    "image": "/images/bowl.webp",
+    "ingredients": null,
+    "components": [],
+    "allergens": null,
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true,
+    "demoOnly": true
+  },
+  {
+    "id": "X03",
+    "name": "Куриное филе с рисом: закончилось",
+    "meal": "lunch",
+    "price": 289,
+    "weight": 350,
+    "nutrition": {
+      "kcal": 490,
+      "protein": 36,
+      "fat": 14,
+      "carbs": 55
+    },
+    "image": "/images/chicken.webp",
+    "ingredients": [
+      "куриное филе",
+      "рис",
+      "морковь",
+      "зелень",
+      "масло растительное",
+      "соль"
+    ],
+    "components": [
+      "мясо"
+    ],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": false,
+    "demoOnly": true
+  }
+]
