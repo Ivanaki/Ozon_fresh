@@ -6,25 +6,19 @@ import {
   CheckCircle2,
   ChevronRight,
   CircleAlert,
-  Clock3,
-  CookingPot,
-  Home,
   Leaf,
   MapPin,
   MonitorPlay,
-  PackageCheck,
   RefreshCw,
   Settings2,
   ShieldCheck,
   ShoppingBasket,
-  SlidersHorizontal,
-  Smartphone,
   Sparkles,
   Truck,
   Utensils,
   X,
 } from 'lucide-react';
-import { catalog, byId, catalogVersion } from '../shared/catalog';
+import { byId, catalogVersion } from '../shared/catalog';
 import {
   alternatives,
   dishNotices,
@@ -42,14 +36,14 @@ import {
   meals,
   money,
   shortDays,
-  type Dish,
-  type Exclusion,
   type Meal,
   type Notice,
   type Plan,
   type Scenario,
   type Settings,
 } from '../shared/types';
+
+import { FreshHeader, FreshHome, FreshMobileNavigation, type StoreTab } from './Storefront';
 
 type Stage = 'home' | 'form' | 'menu' | 'review' | 'confirmed';
 type DialogState =
@@ -59,6 +53,7 @@ type DialogState =
   | null;
 const storageKey = 'fresh-week-v1';
 interface Saved {
+  storeTab?: StoreTab;
   version: string;
   stage: Stage;
   settings: Settings;
@@ -212,6 +207,7 @@ const scenarioNames: Record<Scenario, string> = {
 export default function App({ onPhonePreview }: { onPhonePreview?: () => void }) {
   const [initial] = useState(load);
   const [stage, setStage] = useState<Stage>(initial.stage);
+  const [storeTab, setStoreTab] = useState<StoreTab>(initial.storeTab ?? 'products');
   const [settings, setSettings] = useState<Settings>(initial.settings);
   const [plan, setPlan] = useState<Plan | null>(initial.plan);
   const [confirmedAt, setConfirmedAt] = useState<string | null>(initial.confirmedAt);
@@ -226,12 +222,11 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
   const busyRef = useRef(false);
   const savedRef = useRef<Saved>(initial);
   const requestRef = useRef<AbortController | null>(null);
-  const pageHeading = useRef<HTMLHeadingElement>(null);
   const prices = plan ? totals(plan) : null;
   const notices = plan ? planNotices(plan) : [];
 
   useEffect(() => {
-    const value = { version: catalogVersion, stage, settings, plan, confirmedAt };
+    const value = { version: catalogVersion, stage, settings, plan, confirmedAt, storeTab };
     savedRef.current = value;
     try {
       localStorage.setItem(storageKey, JSON.stringify(value));
@@ -239,7 +234,7 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
     } catch {
       setStorageError(true);
     }
-  }, [stage, settings, plan, confirmedAt]);
+  }, [stage, settings, plan, confirmedAt, storeTab]);
   useEffect(() => {
     if (!loading) return;
     const timer = setInterval(() => setElapsed((n) => n + 1), 1000);
@@ -331,6 +326,7 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
     void generate(next);
   }
   function reset() {
+    setStoreTab('products');
     setPlan(null);
     setSettings({ ...defaultSettings });
     setConfirmedAt(null);
@@ -351,65 +347,21 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
       <a className="skip-link" href="#main-content">
         Перейти к содержимому
       </a>
-      <header className="site-header">
-        <div className="desktop-header wrap">
-          <button className="brand" aria-label="Ozon Fresh — главная" onClick={() => go('home')}>
-            <span>OZON</span>
-            <em>
-              fresh
-              <span className="brand-leaf" />
-            </em>
-          </button>
-          <div className="header-product">
-            <Utensils size={20} />
-            <div>
-              <strong>Готовая еда</strong>
-              <span>Ваши будни со вкусом</span>
-            </div>
-          </div>
-          <div className="header-address">
-            <MapPin size={19} />
-            <span>
-              {address}
-              <small>Адрес для демонстрации</small>
-            </span>
-          </div>
-          {onPhonePreview && (
-            <button className="phone-preview-button" onClick={onPhonePreview} disabled={loading}>
-              <Smartphone size={20} />
-              <span>Телефонная версия</span>
-            </button>
-          )}
-        </div>
-        <div className="mobile-header">
-          <button className="mobile-brand" onClick={() => go('home')} aria-label="Fresh — главная">
-            <span className="fresh-icon">
-              <Leaf size={23} />
-            </span>
-            <span>
-              <b>
-                fresh <span>· готовая еда</span>
-              </b>
-              <small>Тверская улица, 12, стр. 2</small>
-            </span>
-          </button>
-          <span className="demo-tag">Демо</span>
-        </div>
-        <nav className="top-nav wrap" aria-label="Разделы">
-          <button className={stage === 'home' ? 'active' : ''} onClick={() => go('home')}>
-            <Leaf size={17} />
-            Ozon fresh
-          </button>
-          <button
-            className={stage !== 'home' ? 'active' : ''}
-            onClick={() => go(plan ? 'menu' : 'form')}
-          >
-            <Utensils size={17} />
-            Рацион на неделю<span className="new-tag">Новое</span>
-          </button>
-          <span className="nav-note">Учебная демонстрация</span>
-        </nav>
-      </header>
+      <FreshHeader
+        onHome={() => {
+          setStoreTab('products');
+          go('home');
+        }}
+        onPhone={onPhonePreview}
+        busy={loading}
+        onCart={() => {
+          if (plan) go(confirmedAt ? 'confirmed' : 'review');
+          else {
+            setStoreTab('cart');
+            go('home');
+          }
+        }}
+      />
 
       <main id="main-content" className="wrap main-content">
         {storageError && (
@@ -419,165 +371,13 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
           </div>
         )}
         {stage === 'home' && (
-          <>
-            <div className="page-intro">
-              <h1 ref={pageHeading}>Ozon fresh</h1>
-              <span>Готовим мы. Живёте вы.</span>
-            </div>
-            {plan && (
-              <button
-                className="resume-banner"
-                onClick={() => go(confirmedAt ? 'confirmed' : 'menu')}
-              >
-                <PackageCheck size={24} />
-                <span>
-                  <strong>Ваш рацион сохранён</strong>
-                  <small>15 блюд · {money(prices!.week)}</small>
-                </span>
-                <span>
-                  Продолжить
-                  <ChevronRight size={20} />
-                </span>
-              </button>
-            )}
-            <section className="hero panel">
-              <div className="hero-copy">
-                <span className="hero-label">
-                  <Sparkles size={16} />
-                  Рацион на неделю
-                </span>
-                <h2>
-                  Будни заняты.
-                  <br />
-                  Меню уже готово.
-                </h2>
-                <p>
-                  Завтраки, обеды и ужины на 5 дней.
-                  <br />
-                  Подберём под ваш вкус и бюджет.
-                </p>
-                <button className="primary large" onClick={openForm}>
-                  Собрать мой рацион
-                  <ArrowRight size={20} />
-                </button>
-                <span className="hero-footnote">15 готовых блюд · 2 доставки без доплаты</span>
-              </div>
-              <div className="hero-art" aria-label="Готовые блюда для вашей недели">
-                <div className="hero-circle" />
-                <img
-                  className="hero-dish main-dish"
-                  src="/images/salad.webp"
-                  alt="Свежий салат в тарелке"
-                  fetchPriority="high"
-                />
-                <img
-                  className="hero-dish breakfast-dish"
-                  src="/images/pancakes.webp"
-                  alt="Готовый завтрак"
-                />
-                <span className="food-sticker">
-                  Вкусно.
-                  <br />
-                  Каждый день.
-                </span>
-                <span className="hero-price">
-                  <small>Ваш ориентир на неделю</small>
-                  <b>4 000 ₽</b>
-                </span>
-                <span className="fresh-word">fresh</span>
-              </div>
-            </section>
-            <div className="benefit-strip">
-              <div>
-                <Clock3 />
-                <span>
-                  <b>Без готовки</b>
-                  <small>Только разогреть и наслаждаться</small>
-                </span>
-              </div>
-              <div>
-                <SlidersHorizontal />
-                <span>
-                  <b>По вашему вкусу</b>
-                  <small>Любое блюдо можно заменить</small>
-                </span>
-              </div>
-              <div>
-                <Truck />
-                <span>
-                  <b>Свежая еда в два этапа</b>
-                  <small>В понедельник и среду, без доплаты</small>
-                </span>
-              </div>
-            </div>
-            <section className="panel taste-section">
-              <div className="section-heading">
-                <div>
-                  <h2>Вся неделя — на ваш вкус</h2>
-                  <p>Готовая еда для каждого момента дня</p>
-                </div>
-                <button className="text-button" onClick={openForm}>
-                  Выбрать своё
-                  <ChevronRight size={18} />
-                </button>
-              </div>
-              <div className="taste-grid">
-                {[
-                  {
-                    image: 'pancakes',
-                    title: 'Завтраки',
-                    text: 'Хорошее начало дня',
-                    meal: 'breakfast',
-                  },
-                  {
-                    image: 'chicken',
-                    title: 'Сытные обеды',
-                    text: 'Сил хватит на всё',
-                    meal: 'lunch',
-                  },
-                  {
-                    image: 'salad',
-                    title: 'Ужины с овощами',
-                    text: 'Вечер без хлопот',
-                    meal: 'dinner',
-                  },
-                ].map((item, i) => (
-                  <button key={item.meal} className={`taste-tile taste-${i}`} onClick={openForm}>
-                    <span>
-                      <b>{item.title}</b>
-                      <small>{item.text}</small>
-                    </span>
-                    <img src={`/images/${item.image}.webp`} alt="" loading="lazy" />
-                    <span className="tile-arrow">
-                      <ArrowRight size={20} />
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-            <section className="how-section">
-              <h2>От «что поесть?» до готовой недели</h2>
-              <div className="how-grid">
-                {[
-                  { title: 'Расскажите о себе', text: 'Укажите бюджет, исключения и пожелания.' },
-                  {
-                    title: 'Выберите свою неделю',
-                    text: 'Посмотрите меню и замените то, что хочется.',
-                  },
-                  {
-                    title: 'Встречайте доставки',
-                    text: 'Один рацион. Две доставки. Никакой подписки.',
-                  },
-                ].map((x, i) => (
-                  <div key={x.title}>
-                    <span className="step-number">{i + 1}</span>
-                    <h3>{x.title}</h3>
-                    <p>{x.text}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </>
+          <FreshHome
+            tab={storeTab}
+            onTab={setStoreTab}
+            start={openForm}
+            resume={plan ? () => go(confirmedAt ? 'confirmed' : 'menu') : undefined}
+            total={prices?.week}
+          />
         )}
 
         {stage !== 'home' && (
@@ -1173,31 +973,24 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
         </button>
       </footer>
       {!loading && (
-        <nav className="mobile-bottom-nav" aria-label="Мобильная навигация">
-          <button className={stage === 'home' ? 'active' : ''} onClick={() => go('home')}>
-            <Home size={22} />
-            <span>Главная</span>
-          </button>
-          <button className={stage === 'form' ? 'active' : ''} onClick={openForm}>
-            <SlidersHorizontal size={22} />
-            <span>Настройки</span>
-          </button>
-          <button
-            className={stage === 'menu' ? 'active' : ''}
-            onClick={() => go(plan ? 'menu' : 'form')}
-          >
-            <CookingPot size={24} />
-            <span>Мой рацион</span>
-          </button>
-          <button
-            className={stage === 'review' || stage === 'confirmed' ? 'active' : ''}
-            disabled={!plan}
-            onClick={() => go(confirmedAt ? 'confirmed' : 'review')}
-          >
-            <ShoppingBasket size={22} />
-            <span>Итог</span>
-          </button>
-        </nav>
+        <FreshMobileNavigation
+          tab={
+            stage === 'home'
+              ? storeTab
+              : stage === 'review' || stage === 'confirmed'
+                ? 'cart'
+                : 'ready'
+          }
+          showTerms={stage === 'home'}
+          onTab={(tab) => {
+            if (tab === 'cart' && plan) {
+              go(confirmedAt ? 'confirmed' : 'review');
+              return;
+            }
+            setStoreTab(tab);
+            go('home');
+          }}
+        />
       )}
       {toast && (
         <div className="toast" role="status">

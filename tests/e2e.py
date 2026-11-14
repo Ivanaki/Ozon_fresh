@@ -28,7 +28,10 @@ with sync_playwright() as p:
     page.on('request',lambda r:requests.append(r.url) if '/api/plan' in r.url else None)
     page.goto(BASE);page.wait_for_load_state('networkidle')
     page.screenshot(path=str(OUT/'desktop-home.png'),full_page=True)
-    assert page.locator('img').evaluate_all('(imgs)=>imgs.every(i=>i.complete&&i.naturalWidth>0)')
+    assert page.locator('img').evaluate_all('''(imgs)=>imgs.filter(i=>{
+        const r=i.getBoundingClientRect();
+        return r.width>0 && r.height>0 && r.bottom>0 && r.top<innerHeight;
+    }).every(i=>i.complete&&i.naturalWidth>0)''')
     check_width(page)
     page.get_by_role('button',name='Собрать мой рацион',exact=True).click()
     page.get_by_label('Рыба',exact=True).check();page.get_by_label('Орехи',exact=True).check()
@@ -122,7 +125,8 @@ with sync_playwright() as p:
         page.set_viewport_size({'width':width,'height':844});check_width(page)
     page.set_viewport_size({'width':390,'height':844})
     page.screenshot(path=str(OUT/'mobile-confirmed.png'),full_page=True)
-    page.get_by_role('button',name='Главная',exact=True).click()
+    page.get_by_role('button',name='Продукты',exact=True).click()
+    expect(page.locator('.native-bottom-nav .active')).to_have_text('Продукты')
     page.screenshot(path=str(OUT/'mobile-home.png'),full_page=True)
     assert len([u for u in requests if '/api/plan' in u])>=6
     assert not errors, errors

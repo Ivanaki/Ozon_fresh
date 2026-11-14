@@ -1,0 +1,1063 @@
+[
+  {
+    "file": "/storefront/ozon-logo.webp",
+    "source": "https://ir.ozone.ru/s3/cms/da/tcb/wc400/logo_ozon_rf.png"
+  },
+  {
+    "file": "/storefront/promo-care.webp",
+    "source": "https://ir.ozone.ru/s3/fresh-mark-images/wc600/308x308_1790867027896290532.jpg"
+  },
+  {
+    "file": "/storefront/promo-meat.webp",
+    "source": "https://ir.ozone.ru/s3/fresh-mark-images/wc600/373x148_1786360266240352233.jpg"
+  },
+  {
+    "file": "/storefront/promo-fish.webp",
+    "source": "https://ir.ozone.ru/s3/fresh-mark-images/wc300/373x148%20(4)_1794526336430268974.jpg"
+  },
+  {
+    "file": "/storefront/promo-energy.webp",
+    "source": "https://ir.ozone.ru/s3/fresh-mark-images/wc600/308x308_1793611937605759730.jpg"
+  },
+  {
+    "file": "/storefront/promo-yelli.webp",
+    "source": "https://ir.ozone.ru/s3/fresh-mark-images/wc600/308x308_1794223060503372888.jpg"
+  },
+  {
+    "file": "/storefront/quick-sale.webp",
+    "source": "https://ir.ozone.ru/s3/cms/4a/t14/wc500/frame_7105560.png"
+  },
+  {
+    "file": "/storefront/quick-past.webp",
+    "source": "https://ir.ozone.ru/s3/cms/79/t80/wc500/frame_11926.png"
+  },
+  {
+    "file": "/storefront/quick-soon.webp",
+    "source": "https://ir.ozone.ru/s3/cms/0e/tb5/wc500/400x400_today.jpg"
+  },
+  {
+    "file": "/storefront/quick-fresh.webp",
+    "source": "https://ir.ozone.ru/s3/cms/54/tea/wc500/400x400.jpg"
+  },
+  {
+    "file": "/storefront/quick-delivery.webp",
+    "source": "https://ir.ozone.ru/s3/cms/a6/td8/wc500/400x400_crab.jpg"
+  },
+  {
+    "file": "/storefront/quick-faq.webp",
+    "source": "https://ir.ozone.ru/s3/cms/32/t3e/wc500/frame_11922.png"
+  },
+  {
+    "file": "/storefront/sale-left.webp",
+    "source": "https://ir.ozone.ru/s3/cms/ac/te8/wc800/336x400_01.jpg"
+  },
+  {
+    "file": "/storefront/sale-right.webp",
+    "source": "https://ir.ozone.ru/s3/cms/3c/t2a/wc800/336x400_02.jpg"
+  },
+  {
+    "file": "/storefront/sale-coffee.webp",
+    "source": "https://ir.ozone.ru/s3/multimedia-1-7/wc400/14325190783.jpg"
+  },
+  {
+    "file": "/storefront/sale-ariel.webp",
+    "source": "https://ir.ozone.ru/s3/multimedia-1-j/wc400/14362065595.jpg"
+  },
+  {
+    "file": "/storefront/sale-sausage.webp",
+    "source": "https://ir.ozone.ru/s3/multimedia-1-9/wc400/12112984917.jpg"
+  },
+  {
+    "file": "/storefront/product-sausage.webp",
+    "source": "https://ir.ozone.ru/s3/multimedia-1-d/wc1000/9928553305.jpg"
+  },
+  {
+    "file": "/storefront/product-cheese.webp",
+    "source": "https://ir.ozone.ru/s3/multimedia-1-5/wc1000/13226109413.jpg"
+  },
+  {
+    "file": "/storefront/product-blueberry.webp",
+    "source": "https://ir.ozone.ru/s3/multimedia-1-j/wc1000/11987996815.jpg"
+  },
+  {
+    "file": "/storefront/product-turkey.webp",
+    "source": "https://ir.ozone.ru/s3/multimedia-1-c/wc1000/15420970488.jpg"
+  },
+  {
+    "file": "/storefront/product-tomato.webp",
+    "source": "https://ir.ozone.ru/s3/multimedia-1-3/wc1000/21043657623.jpg"
+  },
+  {
+    "file": "/storefront/product-russian-cheese.webp",
+    "source": "https://ir.ozone.ru/s3/multimedia-1-w/wc1000/14641329416.jpg"
+  },
+  {
+    "file": "/storefront/category-fresh.webp",
+    "source": "https://ir.ozone.ru/s3/cms/47/td6/wc500/400x400_fresh1-min.jpg"
+  },
+  {
+    "file": "/storefront/category-ready.webp",
+    "source": "https://ir.ozone.ru/s3/cms/8c/tfd/wc500/400x400_done_eat_5-min.jpg"
+  },
+  {
+    "file": "/storefront/category-vegetables.webp",
+    "source": "https://ir.ozone.ru/s3/cms/20/te0/wc500/untitled.jpg"
+  },
+  {
+    "file": "/storefront/category-milk.webp",
+    "source": "https://ir.ozone.ru/s3/cms/6a/t2a/wc500/untitled-3.jpg"
+  },
+  {
+    "file": "/storefront/category-meat.webp",
+    "source": "https://ir.ozone.ru/s3/cms/b5/t27/wc500/400x400_meat_fish.jpg"
+  },
+  {
+    "file": "/storefront/category-new.webp",
+    "source": "https://ir.ozone.ru/s3/cms/f9/t30/wc500/new.jpg"
+  },
+  {
+    "file": "/storefront/category-bakery.webp",
+    "source": "https://ir.ozone.ru/s3/cms/60/tc2/wc500/untitled-12.jpeg"
+  },
+  {
+    "file": "/storefront/category-pantry.webp",
+    "source": "https://ir.ozone.ru/s3/cms/1b/ta7/wc500/untitled-1.jpg"
+  },
+  {
+    "file": "/storefront/category-cakes.webp",
+    "source": "https://ir.ozone.ru/s3/cms/ce/t01/wc500/untitled-2.jpg"
+  },
+  {
+    "file": "/storefront/category-sweets.webp",
+    "source": "https://ir.ozone.ru/s3/cms/b6/t16/wc500/untitled-5.jpg"
+  },
+  {
+    "file": "/storefront/category-frozen.webp",
+    "source": "https://ir.ozone.ru/s3/cms/62/t0c/wc500/untitled-10.jpg"
+  },
+  {
+    "file": "/storefront/category-drinks.webp",
+    "source": "https://ir.ozone.ru/s3/cms/aa/tce/wc500/drinks1-min.jpg"
+  },
+  {
+    "file": "/storefront/category-coffee.webp",
+    "source": "https://ir.ozone.ru/s3/cms/30/tf2/wc500/coffee.jpg"
+  },
+  {
+    "file": "/storefront/category-nuts.webp",
+    "source": "https://ir.ozone.ru/s3/cms/52/t17/wc500/untitled-7.jpeg"
+  },
+  {
+    "file": "/storefront/mobile-fresh-icon.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 13,
+    "rect": [
+      23,
+      87,
+      51,
+      53
+    ]
+  },
+  {
+    "file": "/storefront/mobile-fridge.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 13,
+    "rect": [
+      173,
+      186,
+      245,
+      220
+    ]
+  },
+  {
+    "file": "/storefront/m-cozy.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 1,
+    "rect": [
+      13,
+      248,
+      376,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-new.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 1,
+    "rect": [
+      395,
+      248,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-healthy.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 1,
+    "rect": [
+      13,
+      440,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-luxury.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 1,
+    "rect": [
+      203,
+      440,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-energy.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 1,
+    "rect": [
+      395,
+      440,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-fresh-new.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 1,
+    "rect": [
+      13,
+      732,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-fresh-ready.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 1,
+    "rect": [
+      203,
+      732,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-fresh-products.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 1,
+    "rect": [
+      395,
+      732,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-main-dishes.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 2,
+    "rect": [
+      13,
+      273,
+      376,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-streetfood.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 2,
+    "rect": [
+      395,
+      273,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-breakfast.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 2,
+    "rect": [
+      13,
+      465,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-salads.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 2,
+    "rect": [
+      203,
+      465,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-restaurant.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 2,
+    "rect": [
+      395,
+      465,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-season.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 2,
+    "rect": [
+      13,
+      756,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-vegetables.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 2,
+    "rect": [
+      203,
+      756,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-fruit.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 2,
+    "rect": [
+      395,
+      756,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-bake-own.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 3,
+    "rect": [
+      13,
+      293,
+      376,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-bread.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 3,
+    "rect": [
+      395,
+      293,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-cookies.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 3,
+    "rect": [
+      13,
+      485,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-savory.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 3,
+    "rect": [
+      203,
+      485,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-crispbread.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 3,
+    "rect": [
+      395,
+      485,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-milk.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 3,
+    "rect": [
+      13,
+      778,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-cheese.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 3,
+    "rect": [
+      203,
+      778,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-yogurt.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 3,
+    "rect": [
+      395,
+      778,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-kefir.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "parts": [
+      {
+        "reference": 3,
+        "rect": [
+          13,
+          970,
+          184,
+          66
+        ]
+      },
+      {
+        "reference": 4,
+        "rect": [
+          13,
+          166,
+          184,
+          118
+        ]
+      }
+    ]
+  },
+  {
+    "file": "/storefront/m-altmilk.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "parts": [
+      {
+        "reference": 3,
+        "rect": [
+          203,
+          970,
+          184,
+          66
+        ]
+      },
+      {
+        "reference": 4,
+        "rect": [
+          203,
+          166,
+          184,
+          118
+        ]
+      }
+    ]
+  },
+  {
+    "file": "/storefront/m-kidsmilk.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "parts": [
+      {
+        "reference": 3,
+        "rect": [
+          395,
+          970,
+          184,
+          66
+        ]
+      },
+      {
+        "reference": 4,
+        "rect": [
+          395,
+          166,
+          184,
+          118
+        ]
+      }
+    ]
+  },
+  {
+    "file": "/storefront/m-lactose.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 4,
+    "rect": [
+      13,
+      288,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-dairy-breakfast.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 4,
+    "rect": [
+      203,
+      288,
+      376,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-meat.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 4,
+    "rect": [
+      13,
+      582,
+      184,
+      376
+    ]
+  },
+  {
+    "file": "/storefront/m-sausages.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 4,
+    "rect": [
+      203,
+      582,
+      376,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-fish.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 4,
+    "rect": [
+      203,
+      774,
+      376,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-icecream.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 5,
+    "rect": [
+      13,
+      400,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-frozenveg.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 5,
+    "rect": [
+      203,
+      400,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-seafood.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 5,
+    "rect": [
+      395,
+      400,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-dumplings.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 5,
+    "rect": [
+      13,
+      593,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-semi.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 5,
+    "rect": [
+      203,
+      593,
+      376,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-pasta.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 5,
+    "rect": [
+      13,
+      886,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-canned.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 5,
+    "rect": [
+      203,
+      886,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-oil.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 5,
+    "rect": [
+      395,
+      886,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-cereal.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 6,
+    "rect": [
+      13,
+      225,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-tea.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 6,
+    "rect": [
+      203,
+      225,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-spices.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 6,
+    "rect": [
+      395,
+      225,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-cold-drinks.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 6,
+    "rect": [
+      13,
+      518,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-soda.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 6,
+    "rect": [
+      203,
+      518,
+      376,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-water.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 6,
+    "rect": [
+      13,
+      710,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-wine.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 6,
+    "rect": [
+      203,
+      710,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-juice.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 6,
+    "rect": [
+      395,
+      710,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-chocolate.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 7,
+    "rect": [
+      13,
+      360,
+      376,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-biscuits.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 7,
+    "rect": [
+      395,
+      360,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-marshmallow.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 7,
+    "rect": [
+      13,
+      552,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-desserts.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 7,
+    "rect": [
+      203,
+      552,
+      376,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-jam.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 7,
+    "rect": [
+      13,
+      744,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-nuts.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 7,
+    "rect": [
+      203,
+      744,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-bars.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 7,
+    "rect": [
+      395,
+      744,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-snacks.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 8,
+    "rect": [
+      13,
+      268,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-chips.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 8,
+    "rect": [
+      203,
+      268,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-popcorn.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 8,
+    "rect": [
+      395,
+      268,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-cinema.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 8,
+    "rect": [
+      13,
+      460,
+      566,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-pharmacy.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 9,
+    "rect": [
+      13,
+      322,
+      376,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-beauty.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 9,
+    "rect": [
+      395,
+      322,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-baby.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 9,
+    "rect": [
+      13,
+      514,
+      184,
+      376
+    ]
+  },
+  {
+    "file": "/storefront/m-electronics.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 9,
+    "rect": [
+      203,
+      514,
+      376,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-pets.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 9,
+    "rect": [
+      203,
+      706,
+      376,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-home.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 9,
+    "rect": [
+      13,
+      898,
+      376,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/m-auto.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 9,
+    "rect": [
+      395,
+      898,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/r-new.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 10,
+    "rect": [
+      13,
+      248,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/r-sale.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 10,
+    "rect": [
+      203,
+      248,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/r-soon.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 10,
+    "rect": [
+      395,
+      248,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/r-taste.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 10,
+    "rect": [
+      13,
+      542,
+      376,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/r-combo.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 10,
+    "rect": [
+      395,
+      542,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/r-breakfast.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 10,
+    "rect": [
+      13,
+      836,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/r-main.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 10,
+    "rect": [
+      203,
+      836,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/r-street.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 10,
+    "rect": [
+      395,
+      836,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/r-soup.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 11,
+    "rect": [
+      13,
+      173,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/r-salads.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 11,
+    "rect": [
+      203,
+      173,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/storefront/r-dessert.webp",
+    "source": "User-provided Ozon Fresh mobile reference",
+    "reference": 11,
+    "rect": [
+      395,
+      173,
+      184,
+      184
+    ]
+  },
+  {
+    "file": "/fonts/Ozon-Sans-VF.woff2",
+    "source": "https://www.ozon.ru/category/supermarket-25000/?miniapp=supermarket",
+    "description": "Ozon-Sans-VF font used by the observed public storefront"
+  }
+]
