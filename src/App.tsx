@@ -247,7 +247,7 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
   }, [toast]);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [stage]);
+  }, [stage, storeTab]);
   useEffect(() => () => requestRef.current?.abort(), []);
 
   function go(next: Stage) {
