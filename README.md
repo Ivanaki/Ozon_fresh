@@ -2,6 +2,8 @@
 
 Работающий учебный MVP: готовая еда на пять будних дней, три приёма пищи в день, один демозаказ и две доставки. React + TypeScript + Vite, Node.js + Express. Настоящий подбор через Polza AI (`openai/gpt-oss-120b`, `primeintellect/fp4`, reasoning `low`).
 
+**[Открыть HTTPS-демонстрацию](https://capriciously-sturdy-borer.cloudpub.ru)** — доступна, пока ноутбук владельца включён и `start-demo.cmd` запущен. Исходники: [Ivanaki/Ozon_fresh](https://github.com/Ivanaki/Ozon_fresh).
+
 ## Запуск на подготовленном ноутбуке
 
 1. Откройте **`start-demo.cmd`**.
@@ -56,6 +58,7 @@ npm test             # правила планирования и замены, 
 npm run build        # TypeScript + production-сборка frontend и backend
 node tests/live-model.mjs # три дополнительных реальных сценария, расходует Polza
 python tests/e2e.py   # полный путь и панель показа с настоящей моделью
+python tests/tunnel-smoke.py # публичный туннель, задержка 35 с и перезапуск
 ```
 
 Для браузерных проверок нужны Python, пакет `playwright` и Google Chrome. Установить пакет: `python -m pip install playwright`. Скрипт запускает отдельный Chrome без окна, не использует пользовательский профиль. Результаты и скриншоты — в игнорируемой `test-results/`.

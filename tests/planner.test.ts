@@ -5,81 +5,154 @@ import { byId } from '../shared/catalog';
 import { alternatives, dishNotices, planNotices, replaceDish, totals } from '../shared/plan';
 import { defaultSettings, meals, type PlanDay, type Settings } from '../shared/types';
 
-const varied = () => ({days:[['B01','L01','D01'],['B02','L02','D02'],['B03','L03','D03'],['B04','L05','D05'],['B05','L06','D06']].map(([breakfast,lunch,dinner],i)=>({day:i+1,breakfast,lunch,dinner})),comment:'Разные блюда на пять дней.'});
-const repeat=(breakfast:string,lunch:string,dinner:string)=>({days:Array.from({length:5},(_,i)=>({day:i+1,breakfast,lunch,dinner})),comment:'Меню с повторами.'});
+const varied = () => ({
+  days: [
+    ['B01', 'L01', 'D01'],
+    ['B02', 'L02', 'D02'],
+    ['B03', 'L03', 'D03'],
+    ['B04', 'L05', 'D05'],
+    ['B05', 'L06', 'D06'],
+  ].map(([breakfast, lunch, dinner], i) => ({ day: i + 1, breakfast, lunch, dinner })),
+  comment: 'Разные блюда на пять дней.',
+});
+const repeat = (breakfast: string, lunch: string, dinner: string) => ({
+  days: Array.from({ length: 5 }, (_, i) => ({ day: i + 1, breakfast, lunch, dinner })),
+  comment: 'Меню с повторами.',
+});
 
-test('known exclusions, unknown composition and unavailable dishes never enter the AI catalog',async()=>{
-  const settings:Settings={...defaultSettings,exclusions:['яйца','молоко','рыба','орехи','глютен','мясо','морепродукты'],wishes:'Повторы разрешены'};
-  const model:ModelCall=async request=>{
-    const allowed=(request.user as {catalog:{id:string}[]}).catalog;
-    assert(allowed.length>0);
-    for(const d of allowed){assert(!byId[d.id].demoOnly);assert(byId[d.id].available);assert(byId[d.id].ingredients);assert(byId[d.id].allergens);assert(!byId[d.id].components.some(c=>settings.exclusions.includes(c)));}
-    return repeat('B06','L05','D02');
+test('known exclusions, unknown composition and unavailable dishes never enter the AI catalog', async () => {
+  const settings: Settings = {
+    ...defaultSettings,
+    exclusions: ['яйца', 'молоко', 'рыба', 'орехи', 'глютен', 'мясо', 'морепродукты'],
+    wishes: 'Повторы разрешены',
   };
-  const plan=await createPlan(settings,model);
-  assert.equal(planNotices(plan).length,0);
+  const model: ModelCall = async (request) => {
+    const allowed = (request.user as { catalog: { id: string }[] }).catalog;
+    assert(allowed.length > 0);
+    for (const d of allowed) {
+      assert(!byId[d.id].demoOnly);
+      assert(byId[d.id].available);
+      assert(byId[d.id].ingredients);
+      assert(byId[d.id].allergens);
+      assert(!byId[d.id].components.some((c) => settings.exclusions.includes(c)));
+    }
+    return repeat('B06', 'L05', 'D02');
+  };
+  const plan = await createPlan(settings, model);
+  assert.equal(planNotices(plan).length, 0);
 });
-test('invalid settings are rejected before any paid call',async()=>{
-  let calls=0;const model:ModelCall=async()=>{calls++;return varied();};
-  await assert.rejects(()=>createPlan({...defaultSettings,wishes:'x'.repeat(801)},model),e=>e instanceof PlanningError&&e.status===400);
-  await assert.rejects(()=>createPlan({...defaultSettings,exclusions:['несуществующее']},model));
-  assert.equal(calls,0);
-});
-test('unknown IDs and wrong meal types do not become a successful plan',async()=>{
-  let calls=0;
-  await assert.rejects(()=>createPlan(defaultSettings,async()=>{calls++;const response=varied();response.days[0].breakfast='L01';return response;}),e=>e instanceof PlanningError&&e.code==='INVALID_MODEL_RESULT');
-  assert.equal(calls,2);
-});
-test('over-budget model response is corrected once; catalog determines all sums',async()=>{
-  let calls=0;
-  const plan=await createPlan(defaultSettings,async request=>{
+test('invalid settings are rejected before any paid call', async () => {
+  let calls = 0;
+  const model: ModelCall = async () => {
     calls++;
-    if(calls===1)return repeat('B10','L04','D10');
-    assert('correction' in request.user);return varied();
+    return varied();
+  };
+  await assert.rejects(
+    () => createPlan({ ...defaultSettings, wishes: 'x'.repeat(801) }, model),
+    (e) => e instanceof PlanningError && e.status === 400
+  );
+  await assert.rejects(() =>
+    createPlan({ ...defaultSettings, exclusions: ['несуществующее'] }, model)
+  );
+  assert.equal(calls, 0);
+});
+test('unknown IDs and wrong meal types do not become a successful plan', async () => {
+  let calls = 0;
+  await assert.rejects(
+    () =>
+      createPlan(defaultSettings, async () => {
+        calls++;
+        const response = varied();
+        response.days[0].breakfast = 'L01';
+        return response;
+      }),
+    (e) => e instanceof PlanningError && e.code === 'INVALID_MODEL_RESULT'
+  );
+  assert.equal(calls, 2);
+});
+test('over-budget model response is corrected once; catalog determines all sums', async () => {
+  let calls = 0;
+  const plan = await createPlan(defaultSettings, async (request) => {
+    calls++;
+    if (calls === 1) return repeat('B10', 'L04', 'D10');
+    assert('correction' in request.user);
+    return varied();
   });
-  assert.equal(plan.source.attempts,2);assert.equal(totals(plan).week,3645);assert(totals(plan).days.every(n=>n<=1000));
+  assert.equal(plan.source.attempts, 2);
+  assert.equal(totals(plan).week, 3645);
+  assert(totals(plan).days.every((n) => n <= 1000));
 });
-test('insufficient budget is explicit, complete and uses the cheapest possible week',async()=>{
-  const settings={...defaultSettings,budget:1800,scenario:'budget' as const};
-  const minimum=planningContext(settings).minimum;
-  const plan=await createPlan(settings,async()=>repeat('B08','L08','D06'));
-  assert.equal(plan.days.length,5);assert.equal(totals(plan).week,minimum);assert(minimum>settings.budget);
-  assert(planNotices(plan).some(n=>n.code==='budget'&&n.message.includes('1800')));
+test('insufficient budget is explicit, complete and uses the cheapest possible week', async () => {
+  const settings = { ...defaultSettings, budget: 1800, scenario: 'budget' as const };
+  const minimum = planningContext(settings).minimum;
+  const plan = await createPlan(settings, async () => repeat('B08', 'L08', 'D06'));
+  assert.equal(plan.days.length, 5);
+  assert.equal(totals(plan).week, minimum);
+  assert(minimum > settings.budget);
+  assert(planNotices(plan).some((n) => n.code === 'budget' && n.message.includes('1800')));
 });
-test('missing KBJU, unknown composition and known conflict have different explanations',async()=>{
-  const settings:Settings={...defaultSettings,scenario:'incomplete',exclusions:['орехи']};
-  const plan=await createPlan(settings,async()=>varied());
-  const notices=planNotices(plan);
-  assert(notices.some(n=>n.code==='nutrition'&&n.day===0&&n.meal==='dinner'));
-  assert(notices.some(n=>n.code==='composition'&&n.day===1&&n.message.includes('орехи')));
-  assert(!notices.some(n=>n.code==='conflict'));
-  const conflicts=dishNotices(byId.B01,{...defaultSettings,exclusions:['яйца']});
-  assert.equal(conflicts[0].code,'conflict');assert(conflicts[0].message.includes('яйца'));
+test('missing KBJU, unknown composition and known conflict have different explanations', async () => {
+  const settings: Settings = { ...defaultSettings, scenario: 'incomplete', exclusions: ['орехи'] };
+  const plan = await createPlan(settings, async () => varied());
+  const notices = planNotices(plan);
+  assert(notices.some((n) => n.code === 'nutrition' && n.day === 0 && n.meal === 'dinner'));
+  assert(
+    notices.some((n) => n.code === 'composition' && n.day === 1 && n.message.includes('орехи'))
+  );
+  assert(!notices.some((n) => n.code === 'conflict'));
+  const conflicts = dishNotices(byId.B01, { ...defaultSettings, exclusions: ['яйца'] });
+  assert.equal(conflicts[0].code, 'conflict');
+  assert(conflicts[0].message.includes('яйца'));
 });
-test('replacement changes one slot, preserves 14 others and calculates the new week',async()=>{
-  const plan=await createPlan({...defaultSettings,exclusions:['рыба','орехи']},async()=>varied());
-  const next=replaceDish(plan,1,'lunch','L08');
-  let differences=0;plan.days.forEach((d,i)=>meals.forEach(m=>{if(d[m]!==next.days[i][m])differences++;}));
-  assert.equal(differences,1);assert.equal(next.days[1].lunch,'L08');assert.equal(next.changes,1);
-  assert.equal(totals(next).week,totals(plan).week-byId.L02.price+byId.L08.price);
-  assert.throws(()=>replaceDish(plan,0,'lunch','L04'));
-  assert.throws(()=>replaceDish(plan,0,'lunch','X03'));
-  assert(alternatives(plan,0,'lunch').every(o=>!o.dish.components.includes('рыба')));
+test('replacement changes one slot, preserves 14 others and calculates the new week', async () => {
+  const plan = await createPlan({ ...defaultSettings, exclusions: ['рыба', 'орехи'] }, async () =>
+    varied()
+  );
+  const next = replaceDish(plan, 1, 'lunch', 'L08');
+  let differences = 0;
+  plan.days.forEach((d, i) =>
+    meals.forEach((m) => {
+      if (d[m] !== next.days[i][m]) differences++;
+    })
+  );
+  assert.equal(differences, 1);
+  assert.equal(next.days[1].lunch, 'L08');
+  assert.equal(next.changes, 1);
+  assert.equal(totals(next).week, totals(plan).week - byId.L02.price + byId.L08.price);
+  assert.throws(() => replaceDish(plan, 0, 'lunch', 'L04'));
+  assert.throws(() => replaceDish(plan, 0, 'lunch', 'X03'));
+  assert(alternatives(plan, 0, 'lunch').every((o) => !o.dish.components.includes('рыба')));
 });
-test('higher-price replacement remains possible with an explicit budget warning',async()=>{
-  const plan=await createPlan({...defaultSettings,budget:2800,wishes:'Повторы разрешены'},async()=>repeat('B08','L08','D06'));
-  const next=replaceDish(plan,0,'lunch','L04');
-  assert(totals(next).week>2800);assert(planNotices(next).some(n=>n.code==='budget'));
+test('higher-price replacement remains possible with an explicit budget warning', async () => {
+  const plan = await createPlan(
+    { ...defaultSettings, budget: 2800, wishes: 'Повторы разрешены' },
+    async () => repeat('B08', 'L08', 'D06')
+  );
+  const next = replaceDish(plan, 0, 'lunch', 'L04');
+  assert(totals(next).week > 2800);
+  assert(planNotices(next).some((n) => n.code === 'budget'));
 });
-test('a model connection error is never replaced by a canned menu',async()=>{
-  const error=new PlanningError('Connection failure',504,'POLZA_CONNECTION');
-  await assert.rejects(()=>createPlan(defaultSettings,async()=>{throw error;}),e=>e===error);
+test('a model connection error is never replaced by a canned menu', async () => {
+  const error = new PlanningError('Connection failure', 504, 'POLZA_CONNECTION');
+  await assert.rejects(
+    () =>
+      createPlan(defaultSettings, async () => {
+        throw error;
+      }),
+    (e) => e === error
+  );
 });
-test('conflict scenario is injected separately after the filtered genuine response',async()=>{
-  const settings:Settings={...defaultSettings,scenario:'conflict',exclusions:['яйца'],wishes:'Повторы разрешены'};
-  const plan=await createPlan(settings,async request=>{
-    assert(!(request.user as {catalog:{id:string}[]}).catalog.some(d=>d.id==='B01'));
-    return repeat('B08','L08','D06');
+test('conflict scenario is injected separately after the filtered genuine response', async () => {
+  const settings: Settings = {
+    ...defaultSettings,
+    scenario: 'conflict',
+    exclusions: ['яйца'],
+    wishes: 'Повторы разрешены',
+  };
+  const plan = await createPlan(settings, async (request) => {
+    assert(!(request.user as { catalog: { id: string }[] }).catalog.some((d) => d.id === 'B01'));
+    return repeat('B08', 'L08', 'D06');
   });
-  assert.equal(plan.source.kind,'polza');assert(planNotices(plan).some(n=>n.code==='conflict'&&n.day===0));
+  assert.equal(plan.source.kind, 'polza');
+  assert(planNotices(plan).some((n) => n.code === 'conflict' && n.day === 0));
 });

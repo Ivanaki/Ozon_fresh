@@ -8,6 +8,7 @@ $statePath=Join-Path $runtime 'processes.json'
 $config=Join-Path $runtime 'cloudpub.toml'
 $clo=Join-Path $taskRoot '.tools\cloudpub\clo.exe'
 $serverFile=Join-Path $taskRoot 'dist\server\index.mjs'
+$tunnelRunner=Join-Path $taskRoot 'scripts\tunnel.mjs'
 $state=@{server=$null;tunnel=$null;url=$null}
 if(Test-Path -LiteralPath $statePath){try{$saved=Get-Content -Raw -LiteralPath $statePath | ConvertFrom-Json; $state.server=$saved.server;$state.tunnel=$saved.tunnel;$state.url=$saved.url}catch{}}
 function Save-State { $state | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $statePath -Encoding utf8 }
@@ -28,9 +29,15 @@ function Get-OwnedProcess($record,[string]$marker) {
 }
 if($Action -eq 'stop'){
   foreach($name in @('tunnel','server')){
-    $marker=if($name -eq 'tunnel'){$config}else{$serverFile}
+    $marker=if($name -eq 'tunnel'){$tunnelRunner}else{$serverFile}
     $proc=Get-OwnedProcess $state[$name] $marker
-    if($proc){Stop-Process -Id $proc.Id;$proc.WaitForExit(5000) | Out-Null;Write-Host "Stopped demo $name (PID $($proc.Id))."}
+    if($proc){
+      if($name -eq 'tunnel'){
+        $children=Get-CimInstance Win32_Process -Filter "ParentProcessId = $($proc.Id) AND Name = 'clo.exe'"
+        foreach($child in $children){if($child.CommandLine.Contains($config)){Stop-Process -Id $child.ProcessId -ErrorAction SilentlyContinue}}
+      }
+      Stop-Process -Id $proc.Id -ErrorAction SilentlyContinue;$proc.WaitForExit(5000) | Out-Null;Write-Host "Stopped demo $name (PID $($proc.Id))."
+    }
     $state[$name]=$null
   }
   Save-State
@@ -38,7 +45,7 @@ if($Action -eq 'stop'){
 }
 if($Action -eq 'status'){
   Write-Host ('Server: '+[bool](Get-OwnedProcess $state.server $serverFile))
-  Write-Host ('Tunnel: '+[bool](Get-OwnedProcess $state.tunnel $config))
+  Write-Host ('Tunnel: '+[bool](Get-OwnedProcess $state.tunnel $tunnelRunner))
   if($state.url){Write-Host ('Public URL: '+$state.url)}
   exit 0
 }
@@ -56,7 +63,7 @@ $localUrl='http://127.0.0.1:3000'
 if(!(Get-OwnedProcess $state.server $serverFile)){
   $occupied=Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue
   if($occupied){throw 'Port 3000 is used by another process. Close that server before starting the demo.'}
-  $proc=Start-Process -FilePath $node -ArgumentList @('"'+$serverFile+'"') -WorkingDirectory $taskRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runtime 'server.log') -RedirectStandardError (Join-Path $runtime 'server-error.log')
+  $proc=Start-Process -FilePath $node -ArgumentList ('"{0}"' -f $serverFile) -WorkingDirectory $taskRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runtime 'server.log') -RedirectStandardError (Join-Path $runtime 'server-error.log')
   $state.server=@{pid=$proc.Id;startedAt=$proc.StartTime.ToUniversalTime().ToString('o')};Save-State
 }
 $ready=$false
@@ -77,10 +84,11 @@ if(!$LocalOnly){
       Write-Host 'CloudPub needs sign-in. Run setup-cloudpub.cmd once, then start-demo.cmd again.' -ForegroundColor Yellow
       Write-Host 'The local demo is ready. No public URL has been issued yet.'
     }else{
-      if(!(Get-OwnedProcess $state.tunnel $config)){
+      if(!(Get-OwnedProcess $state.tunnel $tunnelRunner)){
         $hasPublication=$listing -match 'ozon-fresh|127\.0\.0\.1:3000'
-        $arguments=if($hasPublication){@('--conf','"'+$config+'"','run')}else{@('--conf','"'+$config+'"','publish','--auth','none','--name','ozon-fresh','http','127.0.0.1:3000')}
-        $proc=Start-Process -FilePath $clo -ArgumentList $arguments -WorkingDirectory $taskRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runtime 'tunnel.log') -RedirectStandardError (Join-Path $runtime 'tunnel-error.log')
+        $arguments=@(('"{0}"' -f $tunnelRunner))
+        if(!$hasPublication){$arguments+='--publish'}
+        $proc=Start-Process -FilePath $node -ArgumentList $arguments -WorkingDirectory $taskRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runtime 'tunnel.log') -RedirectStandardError (Join-Path $runtime 'tunnel-error.log')
         $state.tunnel=@{pid=$proc.Id;startedAt=$proc.StartTime.ToUniversalTime().ToString('o')};Save-State
       }
       for($i=0;$i -lt 35;$i++){
