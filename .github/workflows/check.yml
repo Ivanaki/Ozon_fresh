@@ -1,5 +1,7 @@
 name: Check MVP
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   check:
     runs-on: windows-latest
@@ -12,3 +14,50 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+
+      - name: Package the tested build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Ivanaki/Ozon_fresh'
+        shell: pwsh
+        run: tar -czf release.tar.gz package.json package-lock.json dist
+      - name: Upload release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Ivanaki/Ozon_fresh'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ozon-fresh-release
+          path: release.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    name: Deploy to HOSTKEY
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Ivanaki/Ozon_fresh'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    concurrency:
+      group: ozon-fresh-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ozon-fresh-release
+      - name: Activate release and verify HTTPS
+        env:
+          DEPLOY_KEY: ${{ secrets.OZON_FRESH_DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.OZON_FRESH_DEPLOY_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_KEY"
+          test -n "$DEPLOY_KNOWN_HOSTS"
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh -T -i "$ssh_dir/key" \
+            -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=20 \
+            -o ServerAliveInterval=10 -o ServerAliveCountMax=3 \
+            ozon-fresh-deploy@191.101.210.166 \
+            "deploy $GITHUB_SHA $GITHUB_RUN_NUMBER $GITHUB_RUN_ATTEMPT" < release.tar.gz
