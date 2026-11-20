@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { planningContext } from '../server/planner';
 import { catalog } from '../shared/catalog';
+import { defaultSettings } from '../shared/types';
+
+test('at least 100 distinct dishes are available for normal weekly planning', () => {
+  const { allowed } = planningContext(defaultSettings);
+  assert.ok(allowed.length >= 100);
+  assert.equal(new Set(allowed.map(dish => dish.id)).size, allowed.length);
+  assert.equal(new Set(allowed.map(dish => dish.name)).size, allowed.length);
+});
 
 test('each dish has a distinct local WebP photo', () => {
   const photos = new Map<string, string>();
