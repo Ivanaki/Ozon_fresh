@@ -11,7 +11,7 @@
       "fat": 24,
       "carbs": 11
     },
-    "image": "/images/eggs.webp",
+    "image": "/images/dishes/b01.webp",
     "ingredients": [
       "яйца куриные",
       "молоко",
@@ -169,7 +169,7 @@
       "fat": 11,
       "carbs": 48
     },
-    "image": "/images/oats.webp",
+    "image": "/images/dishes/b06.webp",
     "ingredients": [
       "рис",
       "кокосовое молоко",
@@ -195,7 +195,7 @@
       "fat": 21,
       "carbs": 15
     },
-    "image": "/images/eggs.webp",
+    "image": "/images/dishes/b07.webp",
     "ingredients": [
       "яйца куриные",
       "сладкий перец",
@@ -225,7 +225,7 @@
       "fat": 5,
       "carbs": 51
     },
-    "image": "/images/oats.webp",
+    "image": "/images/dishes/b08.webp",
     "ingredients": [
       "овсяные хлопья",
       "вода",
@@ -255,7 +255,7 @@
       "fat": 17,
       "carbs": 39
     },
-    "image": "/images/yogurt.webp",
+    "image": "/images/dishes/b09.webp",
     "ingredients": [
       "йогурт",
       "овсяная гранола",
@@ -289,7 +289,7 @@
       "fat": 20,
       "carbs": 30
     },
-    "image": "/images/salmon.webp",
+    "image": "/images/dishes/b10.webp",
     "ingredients": [
       "хлеб пшеничный",
       "лосось",
@@ -311,6 +311,131 @@
     "available": true
   },
   {
+    "id": "B11",
+    "name": "Сырники с малиновым вареньем",
+    "meal": "breakfast",
+    "price": 249,
+    "weight": 220,
+    "nutrition": {
+      "kcal": 437,
+      "protein": 22,
+      "fat": 17,
+      "carbs": 49
+    },
+    "image": "/images/dishes/b11.webp",
+    "ingredients": [
+      "творог",
+      "мука пшеничная",
+      "яйца",
+      "сметана",
+      "малиновое варенье",
+      "масло растительное",
+      "сахар"
+    ],
+    "components": [
+      "молоко",
+      "глютен",
+      "яйца"
+    ],
+    "allergens": [
+      "молоко и продукты его переработки",
+      "злаки, содержащие глютен",
+      "яйца"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "B12",
+    "name": "Шакшука со сладким перцем",
+    "meal": "breakfast",
+    "price": 229,
+    "weight": 260,
+    "nutrition": {
+      "kcal": 270,
+      "protein": 14,
+      "fat": 17,
+      "carbs": 15
+    },
+    "image": "/images/dishes/b12.webp",
+    "ingredients": [
+      "яйца",
+      "томаты",
+      "сладкий перец",
+      "лук",
+      "оливковое масло",
+      "паприка",
+      "соль"
+    ],
+    "components": [
+      "яйца"
+    ],
+    "allergens": [
+      "яйца"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "B13",
+    "name": "Гречневая каша с бананом и мёдом",
+    "meal": "breakfast",
+    "price": 159,
+    "weight": 270,
+    "nutrition": {
+      "kcal": 289,
+      "protein": 7,
+      "fat": 3,
+      "carbs": 59
+    },
+    "image": "/images/dishes/b13.webp",
+    "ingredients": [
+      "гречневая крупа",
+      "вода",
+      "банан",
+      "мёд",
+      "соль"
+    ],
+    "components": [],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "B14",
+    "name": "Буррито с индейкой и яйцом",
+    "meal": "breakfast",
+    "price": 299,
+    "weight": 240,
+    "nutrition": {
+      "kcal": 432,
+      "protein": 29,
+      "fat": 16,
+      "carbs": 43
+    },
+    "image": "/images/dishes/b14.webp",
+    "ingredients": [
+      "пшеничная лепёшка",
+      "филе индейки",
+      "яйца",
+      "шпинат",
+      "томаты",
+      "масло растительное",
+      "соль"
+    ],
+    "components": [
+      "глютен",
+      "мясо",
+      "яйца"
+    ],
+    "allergens": [
+      "злаки, содержащие глютен",
+      "яйца"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
     "id": "L01",
     "name": "Куриное филе с рисом",
     "meal": "lunch",
@@ -322,7 +447,7 @@
       "fat": 14,
       "carbs": 55
     },
-    "image": "/images/chicken.webp",
+    "image": "/images/dishes/l01.webp",
     "ingredients": [
       "куриное филе",
       "рис",
@@ -350,7 +475,7 @@
       "fat": 25,
       "carbs": 39
     },
-    "image": "/images/beef.webp",
+    "image": "/images/dishes/l02.webp",
     "ingredients": [
       "говядина",
       "сладкий перец",
@@ -378,7 +503,7 @@
       "fat": 16,
       "carbs": 65
     },
-    "image": "/images/pasta.webp",
+    "image": "/images/dishes/l03.webp",
     "ingredients": [
       "макароны пшеничные",
       "томаты",
@@ -437,7 +562,7 @@
       "fat": 13,
       "carbs": 55
     },
-    "image": "/images/rice.webp",
+    "image": "/images/dishes/l05.webp",
     "ingredients": [
       "рис",
       "тофу (соевые бобы)",
@@ -466,7 +591,7 @@
       "fat": 20,
       "carbs": 32
     },
-    "image": "/images/chicken.webp",
+    "image": "/images/dishes/l06.webp",
     "ingredients": [
       "курица",
       "кабачок",
@@ -494,7 +619,7 @@
       "fat": 14,
       "carbs": 61
     },
-    "image": "/images/bowl.webp",
+    "image": "/images/dishes/l07.webp",
     "ingredients": [
       "нут",
       "рис",
@@ -521,7 +646,7 @@
       "fat": 8,
       "carbs": 40
     },
-    "image": "/images/soup.webp",
+    "image": "/images/dishes/l08.webp",
     "ingredients": [
       "белая фасоль",
       "морковь",
@@ -548,7 +673,7 @@
       "fat": 19,
       "carbs": 54
     },
-    "image": "/images/beef.webp",
+    "image": "/images/dishes/l09.webp",
     "ingredients": [
       "говядина",
       "рис",
@@ -576,7 +701,7 @@
       "fat": 16,
       "carbs": 53
     },
-    "image": "/images/pasta.webp",
+    "image": "/images/dishes/l10.webp",
     "ingredients": [
       "макароны пшеничные",
       "креветки",
@@ -597,6 +722,139 @@
     "available": true
   },
   {
+    "id": "L11",
+    "name": "Борщ с говядиной и сметаной",
+    "meal": "lunch",
+    "price": 299,
+    "weight": 330,
+    "nutrition": {
+      "kcal": 279,
+      "protein": 16,
+      "fat": 15,
+      "carbs": 20
+    },
+    "image": "/images/dishes/l11.webp",
+    "ingredients": [
+      "говядина",
+      "свёкла",
+      "белокочанная капуста",
+      "картофель",
+      "морковь",
+      "лук",
+      "томатная паста",
+      "сметана",
+      "укроп",
+      "соль"
+    ],
+    "components": [
+      "мясо",
+      "молоко"
+    ],
+    "allergens": [
+      "молоко и продукты его переработки"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "L12",
+    "name": "Суп из красной чечевицы",
+    "meal": "lunch",
+    "price": 239,
+    "weight": 320,
+    "nutrition": {
+      "kcal": 274,
+      "protein": 14,
+      "fat": 6,
+      "carbs": 41
+    },
+    "image": "/images/dishes/l12.webp",
+    "ingredients": [
+      "красная чечевица",
+      "вода",
+      "морковь",
+      "лук",
+      "оливковое масло",
+      "лимон",
+      "зира",
+      "соль"
+    ],
+    "components": [],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "L13",
+    "name": "Пельмени с индейкой",
+    "meal": "lunch",
+    "price": 329,
+    "weight": 290,
+    "nutrition": {
+      "kcal": 504,
+      "protein": 28,
+      "fat": 16,
+      "carbs": 62
+    },
+    "image": "/images/dishes/l13.webp",
+    "ingredients": [
+      "филе индейки",
+      "мука пшеничная",
+      "вода",
+      "яйца",
+      "лук",
+      "сливочное масло",
+      "укроп",
+      "соль"
+    ],
+    "components": [
+      "мясо",
+      "глютен",
+      "яйца",
+      "молоко"
+    ],
+    "allergens": [
+      "злаки, содержащие глютен",
+      "яйца",
+      "молоко и продукты его переработки"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "L14",
+    "name": "Гречневая лапша с курицей и овощами",
+    "meal": "lunch",
+    "price": 339,
+    "weight": 330,
+    "nutrition": {
+      "kcal": 483,
+      "protein": 30,
+      "fat": 15,
+      "carbs": 57
+    },
+    "image": "/images/dishes/l14.webp",
+    "ingredients": [
+      "гречневая лапша (мука гречневая, мука пшеничная)",
+      "куриное филе",
+      "морковь",
+      "сладкий перец",
+      "зелёный лук",
+      "соевый соус",
+      "масло растительное"
+    ],
+    "components": [
+      "глютен",
+      "мясо"
+    ],
+    "allergens": [
+      "злаки, содержащие глютен",
+      "соя"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
     "id": "D01",
     "name": "Салат с курицей и овощами",
     "meal": "dinner",
@@ -608,7 +866,7 @@
       "fat": 16,
       "carbs": 13
     },
-    "image": "/images/salad.webp",
+    "image": "/images/dishes/d01.webp",
     "ingredients": [
       "куриное филе",
       "листья салата",
@@ -636,7 +894,7 @@
       "fat": 14,
       "carbs": 46
     },
-    "image": "/images/vegetables.webp",
+    "image": "/images/dishes/d02.webp",
     "ingredients": [
       "киноа",
       "авокадо",
@@ -663,7 +921,7 @@
       "fat": 18,
       "carbs": 31
     },
-    "image": "/images/vegetables.webp",
+    "image": "/images/dishes/d03.webp",
     "ingredients": [
       "нут",
       "авокадо",
@@ -690,7 +948,7 @@
       "fat": 21,
       "carbs": 12
     },
-    "image": "/images/salmon.webp",
+    "image": "/images/dishes/d04.webp",
     "ingredients": [
       "лосось",
       "брокколи",
@@ -720,7 +978,7 @@
       "fat": 21,
       "carbs": 12
     },
-    "image": "/images/vegetables.webp",
+    "image": "/images/dishes/d05.webp",
     "ingredients": [
       "листья салата",
       "огурец",
@@ -750,7 +1008,7 @@
       "fat": 12,
       "carbs": 27
     },
-    "image": "/images/soup.webp",
+    "image": "/images/dishes/d06.webp",
     "ingredients": [
       "тыква",
       "морковь",
@@ -776,7 +1034,7 @@
       "fat": 22,
       "carbs": 16
     },
-    "image": "/images/beef.webp",
+    "image": "/images/dishes/d07.webp",
     "ingredients": [
       "говядина",
       "листья салата",
@@ -804,7 +1062,7 @@
       "fat": 14,
       "carbs": 41
     },
-    "image": "/images/bowl.webp",
+    "image": "/images/dishes/d08.webp",
     "ingredients": [
       "куриное филе",
       "рис",
@@ -833,7 +1091,7 @@
       "fat": 24,
       "carbs": 17
     },
-    "image": "/images/bowl.webp",
+    "image": "/images/dishes/d09.webp",
     "ingredients": [
       "листья салата",
       "свёкла",
@@ -863,7 +1121,7 @@
       "fat": 21,
       "carbs": 9
     },
-    "image": "/images/salad.webp",
+    "image": "/images/dishes/d10.webp",
     "ingredients": [
       "креветки",
       "авокадо",
@@ -879,6 +1137,119 @@
     "allergens": [
       "ракообразные"
     ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "D11",
+    "name": "Рататуй с баклажаном и кабачком",
+    "meal": "dinner",
+    "price": 239,
+    "weight": 300,
+    "nutrition": {
+      "kcal": 181,
+      "protein": 5,
+      "fat": 9,
+      "carbs": 20
+    },
+    "image": "/images/dishes/d11.webp",
+    "ingredients": [
+      "баклажан",
+      "кабачок",
+      "томаты",
+      "лук",
+      "оливковое масло",
+      "соль"
+    ],
+    "components": [],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "D12",
+    "name": "Треска с картофельным пюре и стручковой фасолью",
+    "meal": "dinner",
+    "price": 349,
+    "weight": 310,
+    "nutrition": {
+      "kcal": 343,
+      "protein": 28,
+      "fat": 11,
+      "carbs": 33
+    },
+    "image": "/images/dishes/d12.webp",
+    "ingredients": [
+      "филе трески",
+      "картофель",
+      "стручковая фасоль",
+      "молоко",
+      "сливочное масло",
+      "соль"
+    ],
+    "components": [
+      "рыба",
+      "молоко"
+    ],
+    "allergens": [
+      "рыба",
+      "молоко и продукты его переработки"
+    ],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "D13",
+    "name": "Гречка с шампиньонами и луком",
+    "meal": "dinner",
+    "price": 229,
+    "weight": 300,
+    "nutrition": {
+      "kcal": 339,
+      "protein": 11,
+      "fat": 11,
+      "carbs": 49
+    },
+    "image": "/images/dishes/d13.webp",
+    "ingredients": [
+      "гречневая крупа",
+      "шампиньоны",
+      "лук",
+      "масло растительное",
+      "петрушка",
+      "соль"
+    ],
+    "components": [],
+    "allergens": [],
+    "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
+    "available": true
+  },
+  {
+    "id": "D14",
+    "name": "Перцы, фаршированные индейкой и рисом",
+    "meal": "dinner",
+    "price": 319,
+    "weight": 320,
+    "nutrition": {
+      "kcal": 375,
+      "protein": 24,
+      "fat": 11,
+      "carbs": 45
+    },
+    "image": "/images/dishes/d14.webp",
+    "ingredients": [
+      "сладкий перец",
+      "фарш из индейки",
+      "рис",
+      "томаты",
+      "лук",
+      "масло растительное",
+      "соль"
+    ],
+    "components": [
+      "мясо"
+    ],
+    "allergens": [],
     "storage": "72 часа при +2…+6 °C в закрытой упаковке. После вскрытия употребить сразу.",
     "available": true
   },

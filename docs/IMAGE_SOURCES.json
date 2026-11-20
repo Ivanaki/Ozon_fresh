@@ -73,5 +73,190 @@
     "file": "/images/yogurt.webp",
     "source": "https://images.weserv.nl/",
     "image_url": "https://images.weserv.nl/?url=images.unsplash.com/photo-1488477181946-6428a0291777&w=400&h=400&fit=cover&output=webp&q=45"
+  },
+  {
+    "file": "/images/dishes/b01.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of folded golden omelette with sliced cherry tomatoes and chopped parsley. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/b06.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of creamy white coconut rice pudding topped with fresh blueberries and raspberries. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/b07.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of two sunny-side-up eggs with roasted red bell pepper strips and diced tomatoes. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/b08.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of oatmeal topped with sautéed apple wedges and a dusting of cinnamon. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/b09.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of plain Greek yogurt with chunky granola, sliced almonds, walnuts and blueberries. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/b10.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of open-face toasted sourdough with smoked salmon, cream cheese and ribbons of cucumber. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/b11.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of three Russian syrniki, little round browned cottage cheese pancakes, with a spoon of sour cream and bright raspberry preserves. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/b12.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of shakshuka with two poached eggs in a chunky spiced tomato and red bell pepper sauce, served in a shallow dark skillet. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/b13.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of rustic toasted buckwheat porridge with visible brown grains, a fan of sliced banana and a thin drizzle of honey. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/b14.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of one grilled flour-tortilla breakfast wrap cut in two, visibly filled with scrambled eggs, pieces of roasted turkey breast, fresh spinach and tomato. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/l01.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of sliced golden chicken breast over a bed of white rice with little carrot cubes and chopped parsley, both chicken and rice clearly visible. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/l02.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of sautéed tender beef strips with red and yellow bell peppers, carrots and onions, no rice. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/l03.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of short pasta in a deep red rustic tomato sauce topped with bright whole basil leaves, no cheese. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/l05.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of stir-fried rice with clearly visible golden cubes of tofu, diced carrots, red pepper and chopped greens. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/l06.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of roasted chicken thigh with roasted zucchini rounds, cherry tomatoes and carrots, no rice. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/l07.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of warm grain bowl with cooked chickpeas, fluffy white rice, tomato, cucumber and lettuce in neighboring sections. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/l08.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of rustic tomato and vegetable soup with white beans, pieces of carrot and potato, and parsley. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/l09.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of braised beef cubes in their juices served with a mound of white rice, translucent onions and carrots. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/l10.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of linguine with several large sauteed pink shrimp, blistered cherry tomatoes and sliced garlic, no cheese. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/l11.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of deep red Russian beef borscht with visible strands of beet and cabbage, chunks of beef, fresh dill and a dollop of sour cream. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/l12.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of thick golden-orange red lentil soup with some visible red lentil texture, carrot, cumin and a lemon wedge; no dairy swirl. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/l13.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of Russian pelmeni, a plate of small boiled ring-shaped turkey dumplings glistening with butter, sprinkled with fresh dill. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/l14.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of stir-fried brown buckwheat soba noodles with golden chicken breast slices, carrots, sweet peppers and green onions, glossy soy sauce. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/d01.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of chopped chicken breast salad with romaine lettuce leaves, sliced cucumbers and tomato wedges, no cheese or croutons. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/d02.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of grain bowl with a visible bed of cooked quinoa, sliced avocado, diced cucumber, halved cherry tomatoes and raw baby spinach. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/d03.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of leafy salad with plenty of whole tan chickpeas, chunks of avocado, cucumber and cherry tomatoes. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/d04.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of pan-seared salmon fillet with steamed broccoli florets, wilted spinach and a lemon wedge, dark blue plate. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/d05.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of leafy green salad with crumbled white feta, cucumbers and quartered tomatoes. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/d06.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. Single photorealistic square menu-card photograph of Russian pumpkin and carrot creamy puréed soup, bright orange and smooth in a matte ivory bowl. A tiny elegant swirl of coconut cream, no seeds. Bowl centered near overhead on cool pale stone, natural diffused side light. Close framing with plenty of food visible in a square crop. No text, graphics, collage, watermark, utensils or human hands."
+  },
+  {
+    "file": "/images/dishes/d07.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of warm leafy salad topped with thin charred steak slices, bright red bell pepper strips and tomatoes. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/d08.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of white rice bowl with grilled chicken breast cubes, cherry tomatoes, diced cucumber and fresh herbs arranged in separate sections. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/d09.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of salad of dark ruby roasted beet wedges, avocado slices, abundant walnut pieces and mixed greens. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/d10.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of salad of pink seared shrimp, cubed avocado, sliced cucumber and tender lettuce. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/d11.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of rustic French ratatouille with rounds of baked eggplant, green zucchini and red tomato layered in a shallow pale ceramic baking dish. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/d12.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of one baked white cod fillet beside a mound of creamy mashed potatoes and bright green green beans, on a blue ceramic plate. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/d13.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of toasted buckwheat groats with plenty of sauteed champignon mushroom slices and browned onions, topped with parsley. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
+  },
+  {
+    "file": "/images/dishes/d14.webp",
+    "source": "OpenAI ImageGen",
+    "prompt": "Use case: photorealistic-natural. One photorealistic square food catalog photograph of two roasted red bell peppers neatly halved and stuffed with golden cooked ground turkey, rice and tomato, no cheese. One ceramic dish centered, mostly overhead, framed close so the food dominates at thumbnail size. Neutral light stone table, diffuse daylight, natural textures, approachable ready-to-eat serving. No people, hands, text, graphics, extra dishes, packaging or watermark."
   }
 ]

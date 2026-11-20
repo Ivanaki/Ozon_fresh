@@ -35,7 +35,11 @@ def photo(item):
     return {'file': '/images/' + path.name, 'source': f'https://unsplash.com/photos/{ident}', 'image_url': url}
 with ThreadPoolExecutor(max_workers=6) as pool:
     results = list(pool.map(photo, PHOTOS.items()))
-(ROOT / 'docs' / 'IMAGE_SOURCES.json').write_text(json.dumps(results, indent=2), encoding='utf-8')
+manifest = ROOT / 'docs' / 'IMAGE_SOURCES.json'
+existing = json.loads(manifest.read_text(encoding='utf-8')) if manifest.exists() else []
+prepared = {entry['file'] for entry in results}
+results.extend(entry for entry in existing if entry['file'] not in prepared)
+manifest.write_text(json.dumps(results, indent=2) + '\n', encoding='utf-8')
 print(f'Photos ready: {len(results)}')
 # Self-host the font; no third party requests from the visitor browser.
 fonts = ROOT / 'public' / 'fonts'
