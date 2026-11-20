@@ -39,10 +39,12 @@ function Field({
 
 export function AddressDialog({
   address,
+  demo,
   onSave,
   onClose,
 }: {
   address: DeliveryAddress | null;
+  demo: boolean;
   onSave: (address: DeliveryAddress) => void;
   onClose: () => void;
 }) {
@@ -111,7 +113,6 @@ export function AddressDialog({
         aria-labelledby="address-title"
       >
         <h2 id="address-title">Адрес доставки</h2>
-        <p>Укажите адрес вручную или выберите точку на демо-карте.</p>
         <div className="address-dialog-layout">
           <details
             className="address-map-panel"
@@ -176,16 +177,18 @@ export function AddressDialog({
             </div>
           </details>
           <div className="address-dialog-fields">
-            <button
-              type="button"
-              className="text-button checkout-demo-fill"
-              onClick={() => {
-                setDraft({ ...demoAddress });
-                setErrors({});
-              }}
-            >
-              Использовать демоадрес
-            </button>
+            {demo && (
+              <button
+                type="button"
+                className="text-button checkout-demo-fill"
+                onClick={() => {
+                  setDraft({ ...demoAddress });
+                  setErrors({});
+                }}
+              >
+                Использовать демоадрес
+              </button>
+            )}
             {field('city', 'Город', 80, 'shipping address-level2')}
             {field('street', 'Улица', 120, 'shipping address-line1')}
             {field('house', 'Дом, корпус или строение', 30, 'shipping address-line2')}

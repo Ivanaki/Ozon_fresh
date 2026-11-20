@@ -569,7 +569,6 @@ export function ShopCheckout({
               </span>
               <div>
                 <strong>Карта Ozon Банка</strong>
-                <small>Достаточно средств для оплаты</small>
               </div>
               <CheckCircle2 size={23} />
             </div>
@@ -611,7 +610,7 @@ export function ShopCheckout({
           <button className="primary full pay-button" onClick={onPay}>
             Оплатить {money(amount)}
           </button>
-          <p className="shop-muted shop-demo-note">Демо · без списания средств</p>
+          <p className="shop-muted shop-payment-note">Деньги не спишутся, доставка не состоится</p>
         </Summary>
       </div>
     </section>

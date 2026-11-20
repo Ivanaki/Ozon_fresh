@@ -54,6 +54,7 @@ with sync_playwright() as p:
     page.get_by_role('button', name='Телефонная версия', exact=True).click()
     phone = page.frame_locator('iframe')
     expect(phone.get_by_role('navigation', name='Мобильная навигация')).to_be_visible()
+    expect(phone.get_by_role('button', name='Панель показа')).to_have_count(0)
     expect(phone.locator('.native-bottom-nav .active')).to_have_text('Продукты')
     expect(phone.get_by_role('textbox', name='Найти с быстрой доставкой')).to_be_disabled()
     expect(phone.get_by_role('button', name='Уютные вечера', exact=True)).to_be_disabled()

@@ -8,17 +8,19 @@ import './checkout.css';
 import './shop.css';
 
 function Root() {
-  const embedded = new URLSearchParams(location.search).get('phone') === '1';
+  const params = new URLSearchParams(location.search);
+  const demo = params.get('demo') === '1';
+  const embedded = params.get('phone') === '1';
   useEffect(() => {
     document.documentElement.classList.toggle('phone-embedded', embedded);
     return () => document.documentElement.classList.remove('phone-embedded');
   }, [embedded]);
   const [phone, setPhone] = useState(false);
   if (!phone || embedded)
-    return <App onPhonePreview={embedded ? undefined : () => setPhone(true)} />;
+    return <App demo={demo} onPhonePreview={embedded ? undefined : () => setPhone(true)} />;
   return (
     <div className="showcase">
-      <div className="view-toggle phone-preview-switch" aria-label="Вид демонстрации">
+      <div className="view-toggle phone-preview-switch" aria-label="Режим просмотра">
         <button onClick={() => setPhone(false)}>
           <Monitor size={17} />
           Компьютер
@@ -39,7 +41,10 @@ function Root() {
               <BatteryFull size={19} />
             </span>
           </div>
-          <iframe title="Телефонная версия Ozon Fresh" src={`${location.pathname}?phone=1`} />
+          <iframe
+            title="Телефонная версия Ozon Fresh"
+            src={`${location.pathname}?${demo ? 'demo=1&' : ''}phone=1`}
+          />
           <div className="phone-home" />
         </div>
       </div>

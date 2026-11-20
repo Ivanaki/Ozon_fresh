@@ -40,12 +40,16 @@ with sync_playwright() as pw:
     page.route('**/api/plan', fixture)
     page.goto(BASE)
     page.wait_for_load_state('networkidle')
+    expect(page.get_by_role('button', name='Панель показа')).to_have_count(0)
+    expect(page.get_by_role('button', name='Телефонная версия')).to_be_visible()
+    expect(page.get_by_role('button', name='Сбросить прогресс')).to_be_visible()
 
     products = page.locator('.desktop-storefront .store-product')
     products.first.locator('.store-product-title').click()
     page.get_by_role('dialog').get_by_role('button', name=re.compile('^В корзину')).click()
     dialog = page.get_by_role('dialog')
     expect(dialog).to_have_accessible_name('Адрес доставки')
+    expect(dialog.get_by_role('button', name='Использовать демоадрес')).to_have_count(0)
     dialog.get_by_role('button', name='Сохранить адрес').click()
     expect(dialog.locator('#address-street')).to_be_focused()
     dialog.get_by_role('button', name='Москва, Тверская улица, 12, стр. 2').click()
@@ -61,8 +65,20 @@ with sync_playwright() as pw:
     expect(page.get_by_role('heading', name='Рацион на неделю', exact=True)).to_be_visible()
     page.get_by_role('button', name='Подобрать рацион', exact=True).click()
     page.get_by_label('Какие блюда вам нравятся?', exact=False).fill('Овощи на ужин')
+    page.route(
+        '**/api/plan',
+        lambda route: route.fulfill(
+            status=503, json={'code': 'NOT_CONFIGURED', 'error': 'Проверьте .env.local'}
+        ),
+        times=1,
+    )
     page.get_by_role('button', name='Подобрать мой рацион').click()
+    expect(page.get_by_role('alert')).to_contain_text('Попробуйте ещё раз через несколько секунд.')
+    expect(page.get_by_text('Проверьте .env.local')).to_have_count(0)
+    page.get_by_role('button', name='Повторить подбор').click()
     expect(page.get_by_role('heading', name=re.compile('^Меню на '))).to_be_visible()
+    expect(page.get_by_text(re.compile('Подобрано моделью|Можно выбрать время сейчас|Рацион для проверки оформления'))).to_have_count(0)
+    capture(page, 'clean-menu')
     first_week = saved(page)['week']
     first_delivery = page.locator('.shop-delivery-row').first
     first_delivery.get_by_role('button', name=re.compile('^Выбрать время')).click()
@@ -105,6 +121,7 @@ with sync_playwright() as pw:
     expect(page.get_by_role('heading', name='Оформление заказа')).to_be_visible()
     page.reload(wait_until='networkidle')
     expect(page.get_by_text('Карта Ozon Банка', exact=True)).to_be_visible()
+    expect(page.get_by_text('Деньги не спишутся, доставка не состоится')).to_be_visible()
     expect(page.locator('input[autocomplete^="cc-"]')).to_have_count(0)
     capture(page, 'payment')
     page.get_by_role('button', name=re.compile(r'^Оплатить .+ ₽$')).click()

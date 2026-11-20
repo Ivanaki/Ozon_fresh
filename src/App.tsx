@@ -18,7 +18,6 @@ import {
   X,
 } from 'lucide-react';
 import { byId, catalogVersion } from '../shared/catalog';
-import { mealModel } from '../shared/mealModel';
 import {
   alternatives,
   addDish,
@@ -105,12 +104,13 @@ const scenarioNames: Record<Scenario, string> = {
   budget: 'Недостаточный бюджет',
   unavailable: 'Блюдо закончилось',
 };
-const modelNames = new Map([
-  [mealModel.id, mealModel.name],
-  ['openai/gpt-oss-120b', 'GPT-OSS 120B'],
-]);
-
-export default function App({ onPhonePreview }: { onPhonePreview?: () => void }) {
+export default function App({
+  demo,
+  onPhonePreview,
+}: {
+  demo: boolean;
+  onPhonePreview?: () => void;
+}) {
   const [initial] = useState(loadProgress);
   const [stage, setStage] = useState<Stage>(initial.stage);
   const [storeTab, setStoreTab] = useState<StoreTab>(initial.storeTab);
@@ -134,13 +134,6 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
   const plan = ration?.plan;
   const prices = plan ? totals(plan) : null;
   const notices = plan ? planNotices(plan) : [];
-  const menuComment =
-    plan &&
-    /(?:дневн[а-яё]*\s+(?:лимит|бюджет|потолок)|(?:лимит|бюджет|потолок)\s+на\s+день)/i.test(
-      plan.comment
-    )
-      ? 'Меню заполнено на все 5 дней.'
-      : plan?.comment;
   const cartCount =
     Object.keys(shop.cart).length + shop.products.reduce((sum, p) => sum + p.quantity, 0);
 
@@ -256,24 +249,30 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
       const response = await fetch('/api/plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(next),
+        body: JSON.stringify(demo ? next : { ...next, scenario: 'normal' }),
         signal: controller.signal,
       });
       const body = await response.json();
       if (requestRef.current !== controller) return;
-      if (!response.ok) throw new Error(body.error || 'Подбор не выполнен. Попробуйте ещё раз.');
-      savePlan(target, body as Plan);
-      setSettings(next);
+      if (!response.ok) {
+        const message =
+          demo || ['INVALID_SETTINGS', 'NO_COMPATIBLE_DISHES', 'RATE_LIMIT'].includes(body.code)
+            ? body.error
+            : 'Попробуйте ещё раз через несколько секунд.';
+        setError(message || 'Попробуйте повторить подбор.');
+        return;
+      }
+      const generated = body as Plan;
+      savePlan(target, generated);
+      setSettings(generated.settings);
       setActiveDay(0);
       setStage('menu');
-    } catch (err) {
+    } catch {
       if (requestRef.current !== controller) return;
       setError(
         controller.signal.aborted
-          ? 'Время ожидания истекло. Проверьте интернет и повторите подбор.'
-          : err instanceof Error
-            ? err.message
-            : 'Проверьте подключение и повторите подбор.'
+          ? 'Подбор занял слишком много времени. Попробуйте ещё раз.'
+          : 'Проверьте подключение к интернету и попробуйте ещё раз.'
       );
     } finally {
       clearTimeout(timer);
@@ -465,7 +464,7 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
         {storageError && (
           <div className="notice-banner" role="status">
             <CircleAlert size={19} />
-            <span>Браузер не разрешает сохранять данные. Меню доступно до закрытия страницы.</span>
+            <span>Не удалось сохранить изменения. После закрытия страницы они могут потеряться.</span>
           </div>
         )}
         {stage === 'home' && (
@@ -553,7 +552,7 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
                 Бюджет на всю неделю
               </label>
               <p className="field-help">
-                Общий лимит на 5 дней. Стоимость каждого дня может отличаться.
+                Максимальная стоимость рациона на 5 дней.
               </p>
               <div className="budget-input">
                 <input
@@ -583,7 +582,6 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
               </div>
               <fieldset className="exclusion-fieldset">
                 <legend>Что исключить?</legend>
-                <p className="field-help">Эти компоненты не должны входить в состав блюд.</p>
                 <div className="exclusion-chips">
                   {exclusions.map((x) => (
                     <label key={x} className={settings.exclusions.includes(x) ? 'checked' : ''}>
@@ -623,11 +621,8 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
                 value={settings.wishes}
                 onChange={(e) => setSettings({ ...settings, wishes: e.target.value })}
               />
-              <div className="textarea-help">
-                <span>Пожелания учитывает ИИ. Строгие исключения выберите выше.</span>
-                <span>{settings.wishes.length}/800</span>
-              </div>
-              {settings.scenario !== 'normal' && (
+              <p className="textarea-help">{settings.wishes.length}/800</p>
+              {demo && settings.scenario !== 'normal' && (
                 <div className="scenario-tag">
                   <MonitorPlay size={16} />
                   Сценарий показа: {scenarioNames[settings.scenario]}
@@ -664,10 +659,6 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
                   Вернуться к сохранённому меню
                 </button>
               )}
-              <p className="privacy-note">
-                <ShieldCheck size={15} />
-                Настройки и меню сохраняются только в вашем браузере.
-              </p>
             </form>
           </div>
         )}
@@ -680,15 +671,7 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
                 <Sparkles size={24} />
               </span>
             </div>
-            <span className="hero-label">Немного заботы о вашей неделе</span>
-            <h1>Собираем вкусный план</h1>
-            <p>
-              {elapsed < 4
-                ? 'Передаём ваши предпочтения и подходящие блюда модели.'
-                : elapsed < 10
-                  ? 'Модель выбирает завтраки, обеды и ужины.'
-                  : 'Ждём ответ модели и проверяем состав и стоимость.'}
-            </p>
+            <h1>Подбираем блюда на неделю</h1>
             <div className="loading-days">
               {shortDays.map((d, i) => (
                 <span key={d} className={`loading-day delay-${i}`}>
@@ -697,27 +680,16 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
                 </span>
               ))}
             </div>
-            <p className="loading-note">
-              Настоящий подбор обычно занимает несколько секунд.
-              <br />
-              {elapsed >= 20
-                ? 'Сейчас ответ занимает дольше обычного. Не закрывайте страницу.'
-                : 'Проверим все блюда и пересчитаем всё до рубля.'}
-            </p>
+            {elapsed >= 20 && (
+              <p className="loading-note">Подбор занимает чуть больше времени. Оставьте страницу открытой.</p>
+            )}
           </section>
         )}
 
         {stage === 'menu' && ration && plan && prices && (
           <>
             <div className="menu-heading">
-              <div>
-                <span className="small-fresh-label">
-                  <CheckCircle2 size={16} />
-                  Ваша неделя готова
-                </span>
-                <h1>Меню на {weekLabel(week)}</h1>
-                <p>Добавляйте несколько блюд на один приём пищи, меняйте и убирайте лишнее.</p>
-              </div>
+              <h1>Меню на {weekLabel(week)}</h1>
               <button className="secondary" onClick={() => go('form')}>
                 <Settings2 size={18} />
                 Изменить настройки
@@ -728,37 +700,20 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
                 <ShoppingBasket size={16} />
                 {money(plan.settings.budget)} на неделю
               </span>
-              <span>
-                <Truck size={17} />2 доставки без доплаты
-              </span>
               {plan.settings.exclusions.length > 0 && (
                 <span>
                   <ShieldCheck size={16} />
                   Исключено: {plan.settings.exclusions.join(', ')}
                 </span>
               )}
-              <span className="saved-meta">
-                <Check size={15} />
-                Сохранено в браузере
-              </span>
             </div>
-            {plan.settings.scenario !== 'normal' && (
+            {demo && plan.settings.scenario !== 'normal' && (
               <div className="scenario-tag">
                 <MonitorPlay size={16} />
                 Сценарий показа: {scenarioNames[plan.settings.scenario]}. Проблемные блюда добавлены
                 после ИИ-подбора.
               </div>
             )}
-            <div className="ai-comment">
-              <Sparkles size={21} />
-              <p>
-                {notices.length
-                  ? 'Меню заполнено на все 5 дней. Проверьте замечания ниже: для проблемных блюд можно выбрать замену.'
-                  : plan.changes
-                    ? 'Вы изменили меню. Стоимость недели, КБЖУ и соответствие исключениям пересчитаны.'
-                    : menuComment}
-              </p>
-            </div>
             {notices.length > 0 && (
               <details className="warning-summary" open>
                 <summary>
@@ -778,12 +733,9 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
               onRemoveDish={applyRemoval}
             />
             <section className="menu-delivery-note menu-delivery-picker">
-              <div>
-                <h2>
-                  <Truck size={21} /> Две доставки без доплаты
-                </h2>
-                <p>Можно выбрать время сейчас или указать его позже в корзине.</p>
-              </div>
+              <h2>
+                <Truck size={21} /> Две доставки без доплаты
+              </h2>
               <RationSchedule
                 key={week}
                 ration={ration}
@@ -813,11 +765,6 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
                 <ArrowRight size={19} />
               </button>
             </div>
-            <p className="model-source">
-              Подобрано моделью {modelNames.get(plan.source.model) ?? plan.source.model} ·{' '}
-              {plan.source.seconds} с
-              {plan.changes ? ` · Изменений меню: ${plan.changes}` : ''}
-            </p>
           </>
         )}
 
@@ -897,25 +844,20 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
       </main>
 
       <footer className="site-footer wrap">
-        <div>
-          <b>Ozon fresh</b>
-          <p>
-            Учебный прототип «Рацион на неделю».
-            <br />
-            Цены, состав, КБЖУ и наличие — демонстрационные. Фотографии иллюстрируют блюда.
-          </p>
-        </div>
-        <button
-          className="presenter-button"
-          onClick={() => {
-            setDemoScenario(settings.scenario);
-            setDialog({ type: 'presenter' });
-          }}
-          disabled={loading}
-        >
-          <MonitorPlay size={17} />
-          Панель показа
-        </button>
+        <b>Ozon fresh</b>
+        {demo && (
+          <button
+            className="presenter-button"
+            onClick={() => {
+              setDemoScenario(settings.scenario);
+              setDialog({ type: 'presenter' });
+            }}
+            disabled={loading}
+          >
+            <MonitorPlay size={17} />
+            Панель показа
+          </button>
+        )}
         <button className="footer-reset" onClick={() => setDialog({ type: 'reset' })}>
           Сбросить прогресс
         </button>
@@ -943,6 +885,7 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
 
       {dialog?.type === 'address' && (
         <AddressDialog
+          demo={demo}
           address={shop.address}
           onClose={() => setDialog(null)}
           onSave={(address) => saveAddress(address, dialog.add)}
@@ -982,11 +925,8 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
             <span className="dialog-icon">
               <RefreshCw size={26} />
             </span>
-            <h2>Подобрать новую неделю?</h2>
-            <p>
-              Новое меню заменит все блюда, включая добавленные вами. Пока подбор идёт, прежнее меню
-              останется сохранённым. При ошибке вы сможете к нему вернуться.
-            </p>
+            <h2>Подобрать меню заново?</h2>
+            <p>Новое меню заменит все блюда, включая добавленные вами.</p>
             <div className="dialog-actions">
               <button className="secondary" onClick={() => setDialog(null)}>
                 Оставить меню
@@ -1146,14 +1086,11 @@ function DishDialog({
               {dish.allergens
                 ? dish.allergens.length
                   ? dish.allergens.join(', ') + '.'
-                  : 'В демонстрационном составе не указаны.'
+                  : 'В составе не указаны.'
                 : 'Сведения отсутствуют.'}
             </p>
             <h3>Хранение</h3>
             <p>{dish.storage}</p>
-            <p className="detail-demo">
-              Данные и пищевая ценность созданы для демонстрации. Фотография иллюстративная.
-            </p>
             <button className="primary full" onClick={onReplace}>
               <RefreshCw size={18} />
               Заменить это блюдо

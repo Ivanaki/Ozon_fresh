@@ -15,7 +15,7 @@ export function dishNotices(dish: Dish, settings: Settings): Notice[] {
   if (!dish.available)
     notices.push({
       code: 'unavailable',
-      message: 'Блюдо закончилось в демонстрационном каталоге. Выберите доступную замену.',
+      message: 'Блюдо закончилось. Выберите замену.',
     });
   if (!dish.nutrition)
     notices.push({

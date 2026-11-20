@@ -77,7 +77,7 @@
 .shop-summary > button {
   margin-top: 16px;
 }
-.shop-demo-note {
+.shop-payment-note {
   font-size: 13px;
   text-align: center;
 }
@@ -410,14 +410,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 5px;
+  margin: 0 0 12px;
   font-size: 19px;
 }
 .menu-delivery-picker h2 svg {
   flex-shrink: 0;
-}
-.menu-delivery-picker p {
-  margin: 0;
 }
 .menu-delivery-picker .shop-delivery-row {
   background: #f5faf8;

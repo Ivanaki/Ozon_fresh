@@ -1428,9 +1428,6 @@
     background: #f1f2f6;
     font-size: 9px;
   }
-  .stage-home .site-footer p {
-    max-width: 360px;
-  }
   .app:not(.stage-home) .site-footer {
     padding-bottom: 95px;
   }

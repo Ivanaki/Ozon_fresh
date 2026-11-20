@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     page = browser.new_page(viewport={'width': 1440, 'height': 1000}, locale='ru-RU')
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    page.goto(BASE)
+    page.goto(f'{BASE}?demo=1')
     page.wait_for_load_state('networkidle')
     # Discover catalog version from the app's real saved envelope.
     envelope = saved(page)
@@ -131,7 +131,7 @@ with sync_playwright() as pw:
     page.reload()
     page.wait_for_load_state('networkidle')
     expect(page.locator('.warning-summary')).to_have_count(0)
-    expect(page.locator('.ai-comment')).not_to_contain_text('дневного лимита')
+    expect(page.get_by_text('дневного лимита', exact=False)).to_have_count(0)
     page.get_by_role('button', name='Добавить блюдо: Понедельник, завтрак', exact=True).click()
     page.locator('.replacement-option').first.click()
     expect(page.locator('.replacement-confirm .red-text')).to_have_count(0)

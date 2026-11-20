@@ -27,7 +27,7 @@ with sync_playwright() as p:
     page=context.new_page(); errors=[]; requests=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('request',lambda r:requests.append(r.url) if '/api/plan' in r.url else None)
-    page.goto(BASE);page.wait_for_load_state('networkidle')
+    page.goto(f'{BASE}?demo=1');page.wait_for_load_state('networkidle')
     page.screenshot(path=str(OUT/'desktop-home.png'),full_page=True)
     assert page.locator('img').evaluate_all('''(imgs)=>imgs.filter(i=>{
         const r=i.getBoundingClientRect();
@@ -40,7 +40,7 @@ with sync_playwright() as p:
     page.get_by_label('Какие блюда вам нравятся?',exact=False).fill('Разнообразные завтраки, сытные обеды и ужины с овощами.')
     page.screenshot(path=str(OUT/'desktop-form.png'),full_page=True)
     page.get_by_role('button',name='Подобрать мой рацион',exact=True).click()
-    expect(page.get_by_role('heading',name='Собираем вкусный план')).to_be_visible()
+    expect(page.get_by_role('heading',name='Подбираем блюда на неделю')).to_be_visible()
     wait_menu(page)
     original=saved_plan(saved(page));assert original['source']['kind']=='polza'
     assert len(set(ids(original)))>=9;assert total(original)<=4000
