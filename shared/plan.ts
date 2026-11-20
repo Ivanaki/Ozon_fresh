@@ -1,14 +1,31 @@
 import { byId, catalog } from './catalog';
 import {
+  allergenLabels,
   dayNames,
   meals,
   mealNames,
+  type Allergen,
   type Dish,
+  type Exclusion,
   type Notice,
   type Plan,
   type Settings,
   type Meal,
 } from './types';
+
+const allergenComponents: Partial<Record<Allergen, Exclusion>> = {
+  'молоко и продукты его переработки': 'молоко',
+  'злаки, содержащие глютен': 'глютен',
+  ракообразные: 'морепродукты',
+};
+
+export function matchingAllergens(dish: Dish, settings: Settings) {
+  return (settings.allergens ?? []).filter(
+    (allergen) =>
+      dish.allergens?.includes(allergen) ||
+      dish.components.some((component) => component === (allergenComponents[allergen] ?? allergen))
+  );
+}
 
 export function dishNotices(dish: Dish, settings: Settings): Notice[] {
   const notices: Notice[] = [];
@@ -26,9 +43,17 @@ export function dishNotices(dish: Dish, settings: Settings): Notice[] {
   if (!dish.ingredients || !dish.allergens)
     notices.push({
       code: 'composition',
-      message: settings.exclusions.length
-        ? `Состав и аллергены неизвестны: нельзя подтвердить отсутствие компонентов «${settings.exclusions.join('», «')}».`
-        : 'Состав и аллергены неизвестны. Перед выбором требуется уточнение.',
+      message: settings.allergens?.length
+        ? 'Состав или аллергены неизвестны. Это блюдо не подходит при выбранной аллергии.'
+        : settings.exclusions.length
+          ? `Состав и аллергены неизвестны: нельзя подтвердить отсутствие компонентов «${settings.exclusions.join('», «')}».`
+          : 'Состав и аллергены неизвестны. Перед выбором требуется уточнение.',
+    });
+  const allergens = matchingAllergens(dish, settings);
+  if (allergens.length)
+    notices.push({
+      code: 'allergy',
+      message: `В блюде отмечены аллергены: ${allergens.map((x) => allergenLabels[x].toLowerCase()).join(', ')}.`,
     });
   const conflicts = settings.exclusions.filter((x) => dish.components.includes(x));
   if (conflicts.length)
@@ -43,6 +68,7 @@ export function allowedDish(dish: Dish, settings: Settings) {
     dish.available &&
     !!dish.ingredients &&
     !!dish.allergens &&
+    !matchingAllergens(dish, settings).length &&
     !settings.exclusions.some((x) => dish.components.includes(x))
   );
 }

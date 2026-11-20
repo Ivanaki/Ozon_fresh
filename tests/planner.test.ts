@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPlan, PlanningError, planningContext, type ModelCall } from '../server/planner';
 import { byId } from '../shared/catalog';
-import { alternatives, dishNotices, planNotices, replaceDish, totals } from '../shared/plan';
+import { restorePlan } from '../shared/checkout';
+import { addDish, alternatives, dishNotices, planNotices, replaceDish, totals } from '../shared/plan';
 import { defaultSettings, meals, type Settings } from '../shared/types';
 
 const varied = () => ({
@@ -54,7 +55,43 @@ test('invalid settings are rejected before any paid call', async () => {
   await assert.rejects(() =>
     createPlan({ ...defaultSettings, exclusions: ['несуществующее'] }, model)
   );
+  for (const preferences of [{ allergens: [] }, { allergens: ['неизвестный'] }, { dailyKcal: 0 }]) {
+    await assert.rejects(
+      () => createPlan({ ...defaultSettings, ...preferences }, model),
+      (e) => e instanceof PlanningError && e.status === 400
+    );
+  }
   assert.equal(calls, 0);
+});
+
+test('catalog allergens are enforced in the model response and in dish changes', async () => {
+  const settings: Settings = { ...defaultSettings, allergens: ['соя', 'ракообразные'] };
+  let calls = 0;
+  const plan = await createPlan(settings, async ({ user }) => {
+    const { catalog } = user as { catalog: { id: string }[] };
+    assert(!catalog.some(({ id }) => ['L05', 'L10', 'D10', 'X02'].includes(id)));
+    return repeat('B06', ++calls === 1 ? 'L05' : 'L07', 'D02');
+  });
+  assert.equal(calls, 2);
+  assert.deepEqual(plan.settings.allergens, settings.allergens);
+  for (const index of [0, null]) {
+    assert(!alternatives(plan, 0, 'lunch', index).some(({ dish }) => dish.id === 'L05'));
+  }
+  assert.throws(() => replaceDish(plan, 0, 'lunch', 'L05'));
+  assert.throws(() => addDish(plan, 0, 'dinner', 'D10'));
+});
+
+test('daily calorie goals reach the model with catalog calories and survive restoring a plan', async () => {
+  const plan = await createPlan({ ...defaultSettings, budget: 8000, dailyKcal: 1100 }, async ({ user }) => {
+    const request = user as { daily_kcal_target: number; catalog: { id: string; kcal: number }[] };
+    assert.equal(request.daily_kcal_target, 1100);
+    assert.equal(request.catalog.find((d) => d.id === 'B06')?.kcal, byId.B06.nutrition?.kcal);
+    return repeat('B06', 'L07', 'D02');
+  });
+  assert.equal(totals(plan).count, 15);
+  assert.equal(restorePlan(plan)?.settings.dailyKcal, 1100);
+  const { dailyKcal, allergens, ...oldSettings } = plan.settings;
+  assert.equal(restorePlan({ ...plan, settings: oldSettings })?.settings.dailyKcal, null);
 });
 test('unknown IDs and wrong meal types do not become a successful plan', async () => {
   let calls = 0;

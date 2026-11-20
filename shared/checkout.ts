@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { byId } from './catalog';
+import { dietSettingsSchema } from './dietSettings';
 import { exclusions, meals, type Plan } from './types';
 
 export const deliverySlots = [
@@ -151,6 +152,7 @@ export function createDemoOrder(plan: Plan, checkout: Checkout, now = new Date()
 }
 
 const settingsSchema = z.object({
+  ...dietSettingsSchema.shape,
   budget: z.number().int().min(300).max(15000),
   exclusions: z.array(z.enum(exclusions)),
   wishes: z.string(),

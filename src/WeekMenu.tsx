@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { CircleAlert, Moon, Plus, RefreshCw, Sun, Sunrise, Trash2 } from 'lucide-react';
 import { byId } from '../shared/catalog';
 import { dishNotices, type totals } from '../shared/plan';
-import { dayNames, mealNames, meals, money, shortDays, type Meal, type Plan } from '../shared/types';
+import { dayNames, formatNumber, mealNames, meals, money, shortDays, type Meal, type Plan } from '../shared/types';
 
 export type MealDialog = {
   type: 'dish' | 'replace' | 'add';
@@ -63,8 +63,10 @@ export function WeekMenu({
     return (
       <p className="day-nutrition">
         {complete ? '' : 'Известные КБЖУ: '}
-        {kcal} ккал · Б {Math.round(protein)} · Ж {Math.round(fat)} · У {Math.round(carbs)} г
-        {!complete && ' · часть данных отсутствует'}
+        {kcal} ккал
+        {plan.settings.dailyKcal != null && ` из ${formatNumber(plan.settings.dailyKcal)} ккал`}
+        <span>Б {Math.round(protein)} · Ж {Math.round(fat)} · У {Math.round(carbs)} г</span>
+        {!complete && <span>Часть данных отсутствует</span>}
       </p>
     );
   }

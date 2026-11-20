@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import { byId, catalog } from '../shared/catalog';
+import { dietSettingsSchema } from '../shared/dietSettings';
 import { mealModel } from '../shared/mealModel';
-import { allowedDish, totals } from '../shared/plan';
+import { allowedDish, matchingAllergens, totals } from '../shared/plan';
 import {
   exclusions,
   meals,
   dayNames,
   mealNames,
+  maxDailyKcal,
   type Plan,
   type Settings,
   type PlanDay,
@@ -16,6 +18,7 @@ import {
 
 export const settingsSchema = z
   .object({
+    ...dietSettingsSchema.shape,
     budget: z.number().int().min(300).max(15000),
     exclusions: z
       .array(z.enum(exclusions))
@@ -139,21 +142,38 @@ export async function createPlan(raw: unknown, call: ModelCall): Promise<Plan> {
   const parsed = settingsSchema.safeParse(raw);
   if (!parsed.success) {
     const field = parsed.error.issues[0].path[0];
+    const messages = new Map([
+      ['budget', 'Бюджет должен быть целым числом от 300 до 15 000 ₽.'],
+      ['wishes', 'Пожелания должны быть текстом длиной до 800 символов.'],
+      ['exclusions', 'Среди исключений есть неизвестный продукт. Выберите исключения из списка.'],
+      ['allergens', 'Выберите аллергены из списка.'],
+      ['dailyKcal', `Цель по калориям должна быть целым числом от 1 до ${maxDailyKcal} ккал.`],
+    ]);
     const reason =
-      field === 'budget'
-        ? 'Бюджет должен быть целым числом от 300 до 15 000 ₽.'
-        : field === 'wishes'
-          ? 'Пожелания должны быть текстом длиной до 800 символов.'
-          : field === 'exclusions'
-            ? 'Среди исключений есть неизвестный продукт. Выберите исключения из списка.'
-            : 'Настройки подбора переданы в неверном формате. Обновите страницу и повторите.';
+      messages.get(String(field)) ??
+      'Настройки подбора переданы в неверном формате. Обновите страницу и повторите.';
     throw new PlanningError(reason, 400, 'INVALID_SETTINGS');
   }
   const settings: Settings = parsed.data;
+  if (settings.allergens?.length === 0)
+    throw new PlanningError('Выберите хотя бы один аллерген.', 400, 'INVALID_SETTINGS');
+  if (settings.allergens) settings.scenario = 'normal';
   const context = planningContext(settings);
+  if (settings.allergens && context.emptyMeals.length) {
+    const meals = context.emptyMeals.map((meal) => mealNames[meal].toLowerCase()).join(', ');
+    throw new PlanningError(
+      `В каталоге нет подходящих блюд для следующих приёмов пищи: ${meals}. Проверьте остальные исключения.`,
+      422,
+      'NO_COMPATIBLE_DISHES'
+    );
+  }
   const affordable = context.minimum <= settings.budget;
   const canCompleteMenu =
-    affordable && settings.budget > 5000 && settings.scenario === 'normal' && !context.emptyMeals.length;
+    affordable &&
+    settings.dailyKcal === null &&
+    settings.budget > 5000 &&
+    settings.scenario === 'normal' &&
+    !context.emptyMeals.length;
   const includeExtraChoices = canCompleteMenu && settings.wishes.length > 0;
   const properties = Object.fromEntries(
     meals.map((m) => [
@@ -197,9 +217,11 @@ export async function createPlan(raw: unknown, call: ModelCall): Promise<Plan> {
   };
   const target = Math.round(settings.budget * 0.9);
   const portions =
-    settings.budget <= 5000
-      ? 'По умолчанию выбирай по одному блюду на приём пищи. '
-      : `Используй дополнительный бюджет для более полного меню. Ориентир стоимости всей недели — ${target} рублей, то есть около ${Math.round(target / 5)} рублей за день в среднем. Начни с одного блюда на завтрак и двух на обед (суп и основное, если подходят). Если бюджет позволяет, добавь второе блюдо к ужинам. При бюджете около 8 000 ₽ обычно получается примерно 25–30 блюд за неделю, при 10 000 ₽ и выше — около 30. Распредели дополнения по разным дням. Подбирай сочетающиеся блюда, учитывай пожелания о числе блюд, экономии и размере порций. Ориентир можно снизить, если так лучше соблюдаются пожелания или в каталоге мало подходящих сочетаний. `;
+    settings.dailyKcal !== null
+      ? 'Используй daily_kcal_target как цель для суммы kcal каждого дня. Подбирай количество и сочетания блюд так, чтобы каждый день был как можно ближе к цели в рамках бюджета и исключений. Добавляй блюда, если это приближает калорийность дня к цели. Если цель недостижима, подбери ближайший вариант. '
+      : settings.budget <= 5000
+        ? 'По умолчанию выбирай по одному блюду на приём пищи. '
+        : `Используй дополнительный бюджет для более полного меню. Ориентир стоимости всей недели — ${target} рублей, то есть около ${Math.round(target / 5)} рублей за день в среднем. Начни с одного блюда на завтрак и двух на обед (суп и основное, если подходят). Если бюджет позволяет, добавь второе блюдо к ужинам. При бюджете около 8 000 ₽ обычно получается примерно 25–30 блюд за неделю, при 10 000 ₽ и выше — около 30. Распредели дополнения по разным дням. Подбирай сочетающиеся блюда, учитывай пожелания о числе блюд, экономии и размере порций. Ориентир можно снизить, если так лучше соблюдаются пожелания или в каталоге мало подходящих сочетаний. `;
   const system =
     'Ты подбираешь демонстрационный рацион из готовых блюд. Верни JSON по схеме: ровно 5 дней по порядку 1..5, в каждом завтрак, обед и ужин соответствующего meal. Используй только точные ID переданного каталога. Цены — из каталога. Общая стоимость всех блюд за пять дней не выше planning_budget. Стоимость отдельных дней может различаться. ' +
     (affordable
@@ -215,6 +237,7 @@ export async function createPlan(raw: unknown, call: ModelCall): Promise<Plan> {
     planning_budget: Math.max(settings.budget, context.minimum),
     mode: affordable ? 'varied_menu' : 'cheapest_possible',
     excluded: settings.exclusions,
+    ...(settings.dailyKcal !== null && { daily_kcal_target: settings.dailyKcal }),
     wishes: settings.wishes,
     catalog: context.allowed.map((d) => ({
       id: d.id,
@@ -222,6 +245,7 @@ export async function createPlan(raw: unknown, call: ModelCall): Promise<Plan> {
       meal: d.meal,
       price: d.price,
       ingredients: d.ingredients,
+      ...(settings.dailyKcal !== null && { kcal: d.nutrition?.kcal ?? null }),
     })),
   };
   const started = Date.now();
@@ -255,6 +279,8 @@ export async function createPlan(raw: unknown, call: ModelCall): Promise<Plan> {
               const dish = Object.hasOwn(byId, id) ? byId[id] : undefined;
               if (!dish)
                 throw new Error(`${prefix}: модель выбрала блюдо, которого нет в каталоге`);
+              if (matchingAllergens(dish, settings).length)
+                throw new Error(`${prefix}: блюдо «${dish.name}» содержит отмеченный аллерген`);
               const conflicts = dish.components.filter((c) => settings.exclusions.includes(c));
               if (conflicts.length)
                 throw new Error(

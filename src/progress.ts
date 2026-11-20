@@ -1,5 +1,6 @@
 import { catalogVersion } from '../shared/catalog';
 import { nextDeliveryDates, restoreCheckout, restorePlan } from '../shared/checkout';
+import { dietSettingsSchema } from '../shared/dietSettings';
 import { defaultSettings, exclusions, meals, type Plan, type Settings } from '../shared/types';
 import type { StoreTab } from './Storefront';
 import {
@@ -45,18 +46,25 @@ export function loadProgress(): Saved {
       order?: unknown;
     };
     if (data.version !== catalogVersion) return empty;
-    const settings = data.settings;
+    const savedSettings = data.settings;
     if (
-      !settings ||
-      !Number.isInteger(settings.budget) ||
-      settings.budget < 300 ||
-      settings.budget > 15000 ||
-      typeof settings.wishes !== 'string' ||
-      !Array.isArray(settings.exclusions) ||
-      settings.exclusions.some((x) => !exclusions.includes(x)) ||
-      !['normal', 'incomplete', 'conflict', 'budget', 'unavailable'].includes(settings.scenario)
+      !savedSettings ||
+      !Number.isInteger(savedSettings.budget) ||
+      savedSettings.budget < 300 ||
+      savedSettings.budget > 15000 ||
+      typeof savedSettings.wishes !== 'string' ||
+      !Array.isArray(savedSettings.exclusions) ||
+      savedSettings.exclusions.some((x) => !exclusions.includes(x)) ||
+      !['normal', 'incomplete', 'conflict', 'budget', 'unavailable'].includes(savedSettings.scenario)
     )
       return empty;
+
+    const { allergens, dailyKcal } = dietSettingsSchema.shape;
+    const settings = {
+      ...savedSettings,
+      allergens: allergens.catch(null).parse(savedSettings.allergens),
+      dailyKcal: dailyKcal.catch(null).parse(savedSettings.dailyKcal),
+    };
 
     const storeTab =
       data.storeTab === 'ready' || data.storeTab === 'catalog' ? data.storeTab : 'products';

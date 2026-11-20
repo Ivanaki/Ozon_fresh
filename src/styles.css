@@ -66,11 +66,11 @@ h3 {
   line-height: 1.14;
 }
 h1 {
-  font-size: 38px;
+  font-size: 2.375rem;
   font-weight: 750;
 }
 h2 {
-  font-size: 27px;
+  font-size: 1.6875rem;
   font-weight: 700;
 }
 h3 {
@@ -148,7 +148,7 @@ button:hover:not(:disabled) {
   padding: 6px 0;
   background: none;
   color: var(--blue);
-  font-size: 14px;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 .icon-button {
@@ -165,7 +165,7 @@ button:hover:not(:disabled) {
   color: var(--muted);
 }
 .small {
-  font-size: 13px;
+  font-size: 0.9375rem;
 }
 .red-text {
   color: var(--red) !important;
@@ -186,14 +186,14 @@ button:hover:not(:disabled) {
 }
 .skip-link {
   position: fixed;
-  top: -100px;
+  top: 10px;
   left: 15px;
   z-index: 100;
   background: white;
   padding: 15px;
 }
-.skip-link:focus {
-  top: 10px;
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
 }
 .site-header {
   background: white;
@@ -214,7 +214,7 @@ button:hover:not(:disabled) {
 }
 .brand > span {
   font-family: Arial, sans-serif;
-  font-size: 35px;
+  font-size: 2.1875rem;
   font-style: italic;
   font-weight: 900;
   letter-spacing: -2.5px;
@@ -222,7 +222,7 @@ button:hover:not(:disabled) {
 }
 .brand em {
   position: relative;
-  font-size: 31px;
+  font-size: 1.9375rem;
   letter-spacing: -1.6px;
   font-style: normal;
   font-weight: 700;
@@ -253,10 +253,10 @@ button:hover:not(:disabled) {
   display: block;
 }
 .header-product strong {
-  font-size: 15px;
+  font-size: 1rem;
 }
 .header-product span {
-  font-size: 12px;
+  font-size: 0.875rem;
   color: var(--muted);
   margin-top: 3px;
 }
@@ -265,7 +265,7 @@ button:hover:not(:disabled) {
   gap: 10px;
   align-items: center;
   margin-left: auto;
-  font-size: 13px;
+  font-size: 0.9375rem;
 }
 .header-address > svg {
   color: var(--blue);
@@ -274,14 +274,14 @@ button:hover:not(:disabled) {
 .header-address small {
   display: block;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 0.875rem;
   margin-top: 3px;
 }
 .phone-preview-button {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 0.875rem;
   max-width: 155px;
   padding: 10px 12px;
   border-radius: 12px;
@@ -301,7 +301,7 @@ button:hover:not(:disabled) {
   gap: 8px;
   height: 49px;
   background: none;
-  font-size: 14px;
+  font-size: 0.9375rem;
   color: var(--muted);
   padding: 0;
   border-bottom: 3px solid transparent;
@@ -311,7 +311,7 @@ button:hover:not(:disabled) {
   border-bottom-color: var(--teal);
 }
 .new-tag {
-  font-size: 10px;
+  font-size: 0.8125rem;
   background: #e1f9f3;
   color: #008677;
   padding: 3px 7px;
@@ -319,7 +319,7 @@ button:hover:not(:disabled) {
   font-weight: 600;
 }
 .nav-note {
-  font-size: 12px;
+  font-size: 0.875rem;
   color: #8494a2;
   margin-left: auto;
 }
@@ -333,11 +333,11 @@ button:hover:not(:disabled) {
   margin: 0 0 22px;
 }
 .page-intro h1 {
-  font-size: 32px;
+  font-size: 2rem;
 }
 .page-intro > span {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.9375rem;
 }
 .hero {
   display: flex;
@@ -356,7 +356,7 @@ button:hover:not(:disabled) {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: #007f77;
   background: #ffffffb5;
@@ -364,14 +364,14 @@ button:hover:not(:disabled) {
   padding: 7px 10px;
 }
 .hero-copy h2 {
-  font-size: clamp(34px, 3.5vw, 52px);
+  font-size: clamp(2.125rem, 3.5vw, 3.25rem);
   letter-spacing: -0.045em;
   line-height: 1.04;
   margin: 20px 0 17px;
   font-weight: 800;
 }
 .hero-copy p {
-  font-size: 17px;
+  font-size: 1.0625rem;
   color: #355c5d;
   margin-bottom: 26px;
   line-height: 1.55;
@@ -384,7 +384,7 @@ button:hover:not(:disabled) {
 }
 .hero-footnote {
   display: block;
-  font-size: 12px;
+  font-size: 0.875rem;
   margin-top: 13px;
   color: #547978;
 }
@@ -434,7 +434,7 @@ button:hover:not(:disabled) {
   place-content: center;
   background: #fcf497;
   color: #17584f;
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 700;
   line-height: 1.1;
   text-align: center;
@@ -453,18 +453,18 @@ button:hover:not(:disabled) {
 }
 .hero-price small {
   display: block;
-  font-size: 10px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .hero-price b {
-  font-size: 29px;
+  font-size: 1.8125rem;
   letter-spacing: -0.05em;
 }
 .fresh-word {
   position: absolute;
   right: 18px;
   bottom: -14px;
-  font-size: 90px;
+  font-size: 5.625rem;
   line-height: 1;
   color: #ffffff27;
   font-weight: 800;
@@ -493,10 +493,10 @@ button:hover:not(:disabled) {
   display: block;
 }
 .benefit-strip b {
-  font-size: 14px;
+  font-size: 0.9375rem;
 }
 .benefit-strip small {
-  font-size: 12px;
+  font-size: 0.875rem;
   color: var(--muted);
   margin-top: 4px;
 }
@@ -511,7 +511,7 @@ button:hover:not(:disabled) {
   margin-bottom: 22px;
 }
 .section-heading p {
-  font-size: 14px;
+  font-size: 0.9375rem;
   color: var(--muted);
   margin-top: 7px;
 }
@@ -536,7 +536,7 @@ button:hover:not(:disabled) {
   max-width: 70%;
 }
 .taste-tile b {
-  font-size: 21px;
+  font-size: 1.3125rem;
   font-weight: 650;
   letter-spacing: -0.04em;
   display: block;
@@ -544,7 +544,7 @@ button:hover:not(:disabled) {
 .taste-tile small {
   display: block;
   color: #64778a;
-  font-size: 12px;
+  font-size: 0.875rem;
   margin-top: 7px;
 }
 .taste-tile img {
@@ -581,7 +581,7 @@ button:hover:not(:disabled) {
   padding: 38px 32px 10px;
 }
 .how-section h2 {
-  font-size: 26px;
+  font-size: 1.625rem;
   margin-bottom: 24px;
 }
 .how-grid {
@@ -604,15 +604,15 @@ button:hover:not(:disabled) {
   border-radius: 12px;
   width: 35px;
   height: 35px;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 600;
 }
 .how-grid h3 {
-  font-size: 17px;
+  font-size: 1.0625rem;
   margin: 2px 0 8px;
 }
 .how-grid p {
-  font-size: 13px;
+  font-size: 0.9375rem;
   color: var(--muted);
   max-width: 270px;
 }
@@ -640,14 +640,14 @@ button:hover:not(:disabled) {
   display: flex;
   align-items: center;
   margin-left: auto;
-  font-size: 13px;
+  font-size: 0.9375rem;
 }
 .breadcrumb {
   display: flex;
   align-items: center;
   gap: 8px;
   color: #7f8b9b;
-  font-size: 12px;
+  font-size: 0.875rem;
   margin-bottom: 20px;
 }
 .breadcrumb button {
@@ -666,7 +666,7 @@ button:hover:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 0.9375rem;
   color: #85909e;
 }
 .steps i {
@@ -675,7 +675,7 @@ button:hover:not(:disabled) {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  font-size: 12px;
+  font-size: 0.875rem;
   font-style: normal;
   background: #e4eaf0;
   color: #7f8c99;
@@ -707,6 +707,7 @@ button:hover:not(:disabled) {
   margin: auto;
 }
 .settings-story {
+  align-self: start;
   position: relative;
   overflow: hidden;
   padding: 32px;
@@ -714,12 +715,12 @@ button:hover:not(:disabled) {
   background: #dcf5ed;
 }
 .settings-story h1 {
-  font-size: 46px;
+  font-size: 2.875rem;
   line-height: 1.02;
   margin: 23px 0 15px;
 }
 .settings-story p {
-  font-size: 15px;
+  font-size: 1rem;
   color: #4d7370;
 }
 .settings-story > img {
@@ -747,7 +748,7 @@ button:hover:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: 0.875rem;
   color: #285e53;
 }
 .story-facts svg {
@@ -757,23 +758,23 @@ button:hover:not(:disabled) {
   padding: 32px 36px;
 }
 .settings-form h2 {
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 .settings-form .section-heading {
   margin-bottom: 28px;
 }
 .subtle {
-  font-size: 12px;
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 .field-label,
 legend {
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 .field-help {
-  font-size: 12px;
+  font-size: 0.875rem;
   color: var(--muted);
   margin: 6px 0 13px;
 }
@@ -795,14 +796,14 @@ legend {
   border: 0;
   color: var(--ink);
   font-weight: 650;
-  font-size: 28px;
+  font-size: 1.75rem;
   padding: 3px 0;
   outline-offset: 2px;
 }
 .budget-input span {
   margin-left: auto;
   color: #82909e;
-  font-size: 13px;
+  font-size: 0.9375rem;
 }
 .budget-presets {
   display: flex;
@@ -815,12 +816,75 @@ legend {
   background: #f3f5f8;
   border-radius: 8px;
   padding: 7px 12px;
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .budget-presets button.chosen {
   background: #e2f7f3;
   color: #008478;
   box-shadow: inset 0 0 0 1px #00b8a5;
+}
+.calorie-field,
+.allergy-fields {
+  margin-bottom: 1.75rem;
+}
+.budget-input.calorie-input {
+  width: min(100%, 18rem);
+}
+.allergy-fields {
+  padding: 1rem;
+  background: #f0faf7;
+  border: 1px solid #cde9e0;
+  border-radius: 14px;
+}
+.allergy-fields fieldset {
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.allergy-answers,
+.allergen-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.allergy-answers {
+  margin-top: 0.75rem;
+}
+.allergy-fields label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.75rem;
+  background: white;
+  border: 1px solid #cde9e0;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.allergy-fields label:has(input:checked) {
+  border-color: var(--teal-dark);
+  background: #e0f7f2;
+}
+.allergy-fields input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--teal-dark);
+}
+.allergy-fields .allergen-options {
+  margin-top: 1rem;
+}
+.settings-form .field-help:not(.red-text),
+.settings-form .field-label > span,
+.settings-form .textarea-help {
+  color: #53677b;
+}
+.settings-form textarea {
+  font-size: max(1rem, 1em);
+}
+.settings-form > .primary {
+  font-size: 1rem;
 }
 .exclusion-fieldset {
   padding: 0;
@@ -840,7 +904,7 @@ legend {
   background: #f4f6f9;
   border: 1px solid #e9edf3;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 0.9375rem;
   padding: 10px 12px;
   cursor: pointer;
 }
@@ -863,12 +927,12 @@ legend {
   border-color: #0dbda5;
 }
 .chip-plus {
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 14px;
   color: #7e8b9b;
 }
 .field-label > span {
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 400;
   letter-spacing: 0;
   color: #8592a0;
@@ -885,7 +949,7 @@ textarea {
   padding: 13px 14px;
   background: #fafbfd;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 0.9375rem;
   line-height: 1.55;
 }
 textarea::placeholder {
@@ -894,7 +958,7 @@ textarea::placeholder {
 .textarea-help {
   text-align: right;
   margin: 4px 0 25px;
-  font-size: 10px;
+  font-size: 0.8125rem;
   color: #8592a0;
 }
 .back-to-menu {
@@ -916,10 +980,10 @@ textarea::placeholder {
   flex-shrink: 0;
 }
 .error-box b {
-  font-size: 14px;
+  font-size: 0.9375rem;
 }
 .error-box p {
-  font-size: 12px;
+  font-size: 0.875rem;
   margin-top: 5px;
 }
 .scenario-tag {
@@ -929,7 +993,7 @@ textarea::placeholder {
   background: #fff5dd;
   color: #85600c;
   border-radius: 10px;
-  font-size: 12px;
+  font-size: 0.875rem;
   padding: 10px 13px;
   margin: 12px 0;
 }
@@ -978,12 +1042,12 @@ textarea::placeholder {
   border: 4px solid white;
 }
 .loading-panel h1 {
-  font-size: 33px;
+  font-size: 2.0625rem;
   margin-top: 8px;
 }
 .loading-panel > p {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.9375rem;
   margin-top: 13px;
 }
 .loading-days {
@@ -1003,7 +1067,7 @@ textarea::placeholder {
   gap: 8px;
   background: #e7f9f5;
   color: var(--teal-dark);
-  font-size: 12px;
+  font-size: 0.875rem;
   animation: day-pulse 1.8s ease-in-out infinite;
 }
 .delay-1 {
@@ -1019,7 +1083,7 @@ textarea::placeholder {
   animation-delay: 0.6s;
 }
 .loading-panel .loading-note {
-  font-size: 11px;
+  font-size: 0.875rem;
   line-height: 1.8;
   color: #92a0ad;
 }
@@ -1043,18 +1107,18 @@ textarea::placeholder {
 }
 .menu-heading h1 {
   margin-top: 7px;
-  font-size: 36px;
+  font-size: 2.25rem;
 }
 .small-fresh-label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   color: var(--teal-dark);
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .menu-heading .secondary {
-  font-size: 13px;
+  font-size: 0.9375rem;
   min-height: 43px;
 }
 .plan-meta {
@@ -1062,7 +1126,7 @@ textarea::placeholder {
   align-items: center;
   gap: 18px;
   flex-wrap: wrap;
-  font-size: 11px;
+  font-size: 0.875rem;
   color: #6e7f91;
   margin-bottom: 18px;
 }
@@ -1116,16 +1180,16 @@ textarea::placeholder {
   align-items: center;
   gap: 8px;
   color: var(--meal-accent);
-  font-size: 20px;
+  font-size: 1.25rem;
   letter-spacing: -0.025em;
   margin: 0 0 12px;
 }
 .week-menu-nutrition h2 {
   margin: 0 0 10px;
-  font-size: 15px;
+  font-size: 1rem;
 }
 .week-menu-nutrition h3 {
-  font-size: 11px;
+  font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
 .week-menu-nutrition .day-nutrition {
@@ -1142,17 +1206,17 @@ textarea::placeholder {
   padding: 2px 2px 15px;
 }
 .day-heading h2 {
-  font-size: 16px;
+  font-size: 1rem;
   letter-spacing: -0.04em;
 }
 .day-heading > span {
   text-align: right;
-  font-size: 13px;
+  font-size: 0.9375rem;
   font-weight: 600;
   white-space: nowrap;
 }
 .day-heading small {
-  font-size: 9px;
+  font-size: 0.8125rem;
   font-weight: 400;
   color: #8d98a4;
   display: block;
@@ -1171,7 +1235,7 @@ textarea::placeholder {
   overflow: hidden;
 }
 .meal-label {
-  font-size: 12px;
+  font-size: 0.875rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1179,7 +1243,7 @@ textarea::placeholder {
   margin-bottom: 11px;
 }
 .meal-label > span {
-  font-size: 8px;
+  font-size: 0.8125rem;
   font-weight: 400;
   color: #8b97a4;
   display: none;
@@ -1207,13 +1271,13 @@ textarea::placeholder {
   padding-top: 12px;
 }
 .dish-price {
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 750;
   line-height: 1.1;
   letter-spacing: -0.04em;
 }
 .dish-info h4 {
-  font-size: 13px;
+  font-size: 0.9375rem;
   font-weight: 500;
   letter-spacing: -0.015em;
   margin-top: 7px;
@@ -1221,7 +1285,7 @@ textarea::placeholder {
   line-height: 1.4;
 }
 .dish-info p {
-  font-size: 10px;
+  font-size: 0.8125rem;
   color: #8a96a2;
   margin: 7px 0 13px;
 }
@@ -1239,7 +1303,7 @@ textarea::placeholder {
   color: #00838b;
   border-radius: 9px;
   width: 100%;
-  font-size: 11px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .replace-button:hover {
@@ -1261,7 +1325,7 @@ textarea::placeholder {
   color: #b72242;
   background: #fff4f4f5;
   border-radius: 6px;
-  font-size: 9px;
+  font-size: 0.8125rem;
   padding: 5px 2px;
   font-weight: 600;
   white-space: nowrap;
@@ -1272,7 +1336,7 @@ textarea::placeholder {
   border-radius: 15px;
   margin: 16px 0 24px;
   color: #a72b45;
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .warning-summary summary {
   display: flex;
@@ -1287,7 +1351,7 @@ textarea::placeholder {
 }
 .warning-summary summary > span {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 0.875rem;
 }
 .notice-list {
   list-style: none;
@@ -1306,16 +1370,16 @@ textarea::placeholder {
   margin-top: 1px;
 }
 .notice-list strong {
-  font-size: 11px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .notice-list p {
-  font-size: 11px;
+  font-size: 0.875rem;
   margin-top: 3px;
   line-height: 1.6;
 }
 .notice-list .text-button {
-  font-size: 11px;
+  font-size: 0.875rem;
   color: #b02946;
   padding-top: 7px;
 }
@@ -1331,13 +1395,13 @@ textarea::placeholder {
   color: var(--teal-dark);
 }
 .menu-delivery-note > span {
-  font-size: 11px;
+  font-size: 0.875rem;
   color: #778a99;
 }
 .menu-delivery-note b {
   display: block;
   color: #526c76;
-  font-size: 12px;
+  font-size: 0.875rem;
   margin-bottom: 2px;
 }
 .menu-total-bar {
@@ -1363,22 +1427,22 @@ textarea::placeholder {
   gap: 2px 18px;
 }
 .menu-total-bar > div > span {
-  font-size: 12px;
+  font-size: 0.875rem;
   color: #64798c;
 }
 .menu-total-bar strong {
-  font-size: 29px;
+  font-size: 1.8125rem;
   line-height: 1.1;
   letter-spacing: -0.05em;
   grid-row: span 2;
 }
 .menu-total-bar small {
-  font-size: 10px;
+  font-size: 0.8125rem;
   color: #748d81;
 }
 .menu-total-bar .primary {
   min-height: 45px;
-  font-size: 13px;
+  font-size: 0.9375rem;
 }
 .review-layout {
   display: grid;
@@ -1391,12 +1455,12 @@ textarea::placeholder {
   padding: 3px 0 26px;
 }
 .review-heading h1 {
-  font-size: 38px;
+  font-size: 2.375rem;
   margin: 15px 0 13px;
 }
 .review-heading p {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.9375rem;
 }
 .delivery-grid {
   display: grid;
@@ -1426,17 +1490,17 @@ textarea::placeholder {
 }
 .free-label {
   color: #008c73;
-  font-size: 10px;
+  font-size: 0.8125rem;
   background: #effaf6;
   border-radius: 7px;
   padding: 5px 7px;
 }
 .delivery-card h3 {
-  font-size: 22px;
+  font-size: 1.375rem;
   margin-bottom: 7px;
 }
 .delivery-card p {
-  font-size: 11px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .delivery-bottom {
@@ -1446,13 +1510,13 @@ textarea::placeholder {
   border-top: 1px solid var(--line);
   padding-top: 17px;
   margin-top: 20px;
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .delivery-bottom > span {
   color: #7b8d9c;
 }
 .delivery-bottom b {
-  font-size: 18px;
+  font-size: 1.125rem;
   letter-spacing: -0.04em;
 }
 .address-card {
@@ -1467,10 +1531,10 @@ textarea::placeholder {
   flex-shrink: 0;
 }
 .address-card strong {
-  font-size: 13px;
+  font-size: 0.9375rem;
 }
 .address-card p {
-  font-size: 11px;
+  font-size: 0.875rem;
   color: var(--muted);
   margin-top: 4px;
 }
@@ -1478,7 +1542,7 @@ textarea::placeholder {
   padding: 25px;
 }
 .review-menu h2 {
-  font-size: 22px;
+  font-size: 1.375rem;
   margin-bottom: 15px;
 }
 .review-menu details {
@@ -1494,14 +1558,14 @@ textarea::placeholder {
   padding: 15px 0;
   gap: 15px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 0.9375rem;
 }
 .review-menu summary > span {
   min-width: 0;
 }
 .review-menu summary small {
   display: block;
-  font-size: 10px;
+  font-size: 0.8125rem;
   font-weight: 400;
   color: #8d99a5;
   margin-top: 6px;
@@ -1512,7 +1576,7 @@ textarea::placeholder {
 }
 .review-menu summary strong {
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 0.9375rem;
 }
 .review-day-dishes {
   padding-bottom: 10px;
@@ -1535,20 +1599,20 @@ textarea::placeholder {
   border-radius: 9px;
 }
 .review-day-dishes b {
-  font-size: 11px;
+  font-size: 0.875rem;
   font-weight: 500;
   display: block;
 }
 .review-day-dishes small {
   display: block;
   color: #8591a0;
-  font-size: 9px;
+  font-size: 0.8125rem;
   margin-bottom: 3px;
 }
 .review-day-dishes strong {
   margin-left: auto;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 0.875rem;
 }
 .order-summary {
   position: sticky;
@@ -1557,7 +1621,7 @@ textarea::placeholder {
   padding: 27px 25px;
 }
 .order-summary h2 {
-  font-size: 22px;
+  font-size: 1.375rem;
   margin-bottom: 27px;
 }
 .summary-line {
@@ -1565,7 +1629,7 @@ textarea::placeholder {
   justify-content: space-between;
   gap: 10px;
   margin: 13px 0;
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .summary-line > span {
   color: var(--muted);
@@ -1583,12 +1647,12 @@ textarea::placeholder {
   font-weight: 600;
 }
 .summary-total strong {
-  font-size: 30px;
+  font-size: 1.875rem;
   letter-spacing: -0.06em;
 }
 .order-summary .primary,
 .order-summary .secondary {
-  font-size: 12px;
+  font-size: 0.875rem;
   margin: 4px 0;
   min-height: 48px;
   padding-inline: 12px;
@@ -1596,7 +1660,7 @@ textarea::placeholder {
 .summary-note {
   text-align: center;
   color: #8a98a6;
-  font-size: 10px;
+  font-size: 0.8125rem;
   line-height: 1.7;
   margin-top: 12px;
 }
@@ -1608,7 +1672,7 @@ textarea::placeholder {
   background: var(--red-bg);
   padding: 12px;
   border-radius: 10px;
-  font-size: 11px;
+  font-size: 0.875rem;
   line-height: 1.6;
   margin-bottom: 15px;
 }
@@ -1625,11 +1689,11 @@ textarea::placeholder {
   display: flex;
   gap: 8px;
   color: #b02b46;
-  font-size: 18px;
+  font-size: 1.125rem;
   align-items: center;
 }
 .review-warnings > p {
-  font-size: 11px;
+  font-size: 0.875rem;
   color: #a85769;
   margin: 12px 0;
 }
@@ -1652,11 +1716,11 @@ textarea::placeholder {
   margin: 0 auto 20px;
 }
 .confirmation-hero h1 {
-  font-size: 35px;
+  font-size: 2.1875rem;
   margin: 9px 0 12px;
 }
 .confirmation-hero > p {
-  font-size: 12px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .confirmation-caveat {
@@ -1665,7 +1729,7 @@ textarea::placeholder {
   justify-content: center;
   gap: 9px;
   color: #5d7e72;
-  font-size: 11px;
+  font-size: 0.875rem;
   background: #f0faf5;
   border-radius: 11px;
   margin: 22px auto 0;
@@ -1683,7 +1747,7 @@ textarea::placeholder {
   color: #7e8b9b;
 }
 .site-footer b {
-  font-size: 17px;
+  font-size: 1.0625rem;
   color: #698792;
   letter-spacing: -0.03em;
 }
@@ -1693,7 +1757,7 @@ textarea::placeholder {
   gap: 7px;
   background: none;
   color: #6b7e91;
-  font-size: 11px;
+  font-size: 0.875rem;
   padding: 12px 0;
   white-space: nowrap;
 }
@@ -1711,7 +1775,7 @@ textarea::placeholder {
   box-shadow: 0 7px 28px #002b322c;
   padding: 14px 20px;
   border-radius: 13px;
-  font-size: 12px;
+  font-size: 0.875rem;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -1726,7 +1790,7 @@ textarea::placeholder {
   gap: 10px;
   padding: 15px;
   border-radius: 12px;
-  font-size: 12px;
+  font-size: 0.875rem;
   color: #7d6322;
   margin-bottom: 15px;
 }
@@ -1768,7 +1832,7 @@ textarea::placeholder {
   padding: 32px;
 }
 .dialog-content > h2 {
-  font-size: 28px;
+  font-size: 1.75rem;
   margin-bottom: 13px;
   margin-right: 25px;
 }
@@ -1776,7 +1840,7 @@ textarea::placeholder {
   margin-bottom: 14px;
 }
 .dialog-content > p {
-  font-size: 13px;
+  font-size: 0.9375rem;
   line-height: 1.7;
   color: #64788b;
 }
@@ -1797,7 +1861,7 @@ textarea::placeholder {
   margin-top: 26px;
 }
 .dialog-actions button {
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .scenario-options {
   border: 0;
@@ -1825,12 +1889,12 @@ textarea::placeholder {
   background: #f0fcf8;
 }
 .scenario-options b {
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 600;
   display: block;
 }
 .scenario-options small {
-  font-size: 10px;
+  font-size: 0.8125rem;
   color: #7b8d9b;
   display: block;
   margin-top: 3px;
@@ -1841,7 +1905,7 @@ textarea::placeholder {
   margin: 15px auto 0;
   padding: 9px 15px;
   color: #7c8c9c;
-  font-size: 11px;
+  font-size: 0.875rem;
   text-decoration: underline;
 }
 .detail-image {
@@ -1861,7 +1925,7 @@ textarea::placeholder {
   background: white;
   border-radius: 8px;
   padding: 6px 11px;
-  font-size: 11px;
+  font-size: 0.875rem;
 }
 .detail-heading {
   display: flex;
@@ -1870,25 +1934,25 @@ textarea::placeholder {
   align-items: start;
 }
 .detail-heading h2 {
-  font-size: 27px;
+  font-size: 1.6875rem;
   line-height: 1.15;
   max-width: 350px;
 }
 .detail-heading strong {
-  font-size: 25px;
+  font-size: 1.5625rem;
   white-space: nowrap;
   letter-spacing: -0.04em;
 }
 .dish-detail > p.muted {
-  font-size: 11px;
+  font-size: 0.875rem;
   margin: 12px 0 20px;
 }
 .dish-detail h3 {
-  font-size: 14px;
+  font-size: 0.9375rem;
   margin: 21px 0 9px;
 }
 .dish-detail > p {
-  font-size: 12px;
+  font-size: 0.875rem;
   color: #5c7082;
   line-height: 1.7;
 }
@@ -1904,14 +1968,14 @@ textarea::placeholder {
   text-align: center;
 }
 .nutrition b {
-  font-size: 22px;
+  font-size: 1.375rem;
   font-weight: 650;
   letter-spacing: -0.04em;
 }
 .nutrition small {
   display: block;
   color: #8b97a4;
-  font-size: 10px;
+  font-size: 0.8125rem;
   margin-top: 3px;
 }
 .detail-warnings {
@@ -1926,25 +1990,25 @@ textarea::placeholder {
   align-items: center;
   gap: 8px;
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size: 0.9375rem;
 }
 .detail-warnings p {
-  font-size: 11px;
+  font-size: 0.875rem;
   line-height: 1.7;
   margin-top: 6px;
 }
 .dish-detail .primary {
   margin-top: 19px;
-  font-size: 13px;
+  font-size: 0.9375rem;
 }
 .replacement-dialog > .small-fresh-label {
   margin: 3px 0 8px;
 }
 .replacement-dialog > h2 {
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 .replacement-dialog > p {
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .replacement-grid {
   display: grid;
@@ -1992,25 +2056,25 @@ textarea::placeholder {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 18px;
+  font-size: 1.125rem;
   letter-spacing: -0.03em;
   margin: 11px 0 6px;
 }
 .replacement-option > strong > small {
-  font-size: 10px;
+  font-size: 0.8125rem;
   color: #7e919b;
   font-weight: 400;
   letter-spacing: 0;
 }
 .replacement-option h3 {
-  font-size: 12px;
+  font-size: 0.875rem;
   line-height: 1.45;
   letter-spacing: -0.02em;
   min-height: 35px;
   font-weight: 500;
 }
 .replacement-option p {
-  font-size: 10px;
+  font-size: 0.8125rem;
   color: #8a98a5;
   margin: 7px 0;
 }
@@ -2019,7 +2083,7 @@ textarea::placeholder {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 9px;
+  font-size: 0.8125rem;
   line-height: 1.5;
   padding-bottom: 3px;
 }
@@ -2044,20 +2108,20 @@ textarea::placeholder {
 .replacement-confirm > div > span,
 .replacement-confirm > div > small {
   display: block;
-  font-size: 10px;
+  font-size: 0.8125rem;
   color: #7c8d9b;
 }
 .replacement-confirm > div > b {
-  font-size: 26px;
+  font-size: 1.625rem;
   letter-spacing: -0.04em;
 }
 .replacement-confirm > div > p {
-  font-size: 10px;
+  font-size: 0.8125rem;
   margin-top: 6px;
   max-width: 330px;
 }
 .replacement-confirm .primary {
-  font-size: 12px;
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 .empty-options {
@@ -2070,11 +2134,11 @@ textarea::placeholder {
   margin: auto auto 14px;
 }
 .empty-options h3 {
-  font-size: 19px;
+  font-size: 1.1875rem;
   margin-bottom: 12px;
 }
 .empty-options p {
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 .showcase {
   min-height: 100dvh;
@@ -2096,11 +2160,11 @@ textarea::placeholder {
 }
 .showcase-brand > strong {
   color: var(--teal);
-  font-size: 24px;
+  font-size: 1.5rem;
   letter-spacing: -1px;
 }
 .showcase-brand > span {
-  font-size: 12px;
+  font-size: 0.875rem;
   color: #7c8d9b;
   border-left: 1px solid #dde3eb;
   padding-left: 18px;
@@ -2118,7 +2182,7 @@ textarea::placeholder {
   gap: 8px;
   padding: 10px 18px;
   border-radius: 9px;
-  font-size: 12px;
+  font-size: 0.875rem;
   background: none;
   color: #718090;
 }
@@ -2143,7 +2207,7 @@ textarea::placeholder {
   place-items: center;
   background: var(--teal);
   color: white;
-  font-size: 40px;
+  font-size: 2.5rem;
   font-style: italic;
   font-weight: 800;
   width: 64px;
@@ -2152,19 +2216,19 @@ textarea::placeholder {
   margin-bottom: 32px;
 }
 .phone-side h1 {
-  font-size: 44px;
+  font-size: 2.75rem;
   letter-spacing: -0.055em;
   line-height: 1.07;
 }
 .phone-side p {
-  font-size: 14px;
+  font-size: 0.9375rem;
   line-height: 1.8;
   color: #7a8b9c;
   margin-top: 20px;
 }
 .phone-hint {
   display: block;
-  font-size: 11px;
+  font-size: 0.875rem;
   color: #9da8b3;
   margin-top: 42px;
 }
@@ -2194,7 +2258,7 @@ textarea::placeholder {
   padding: 5px 20px 0;
   position: relative;
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: 0.875rem;
 }
 .phone-status > span:last-child {
   display: flex;
@@ -2264,17 +2328,17 @@ textarea::placeholder {
     height: 245px;
   }
   .dish-info h4 {
-    font-size: 14px;
+    font-size: 0.9375rem;
     min-height: 40px;
   }
   .dish-price {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
   .dish-card {
     padding: 14px;
   }
   .day-heading h2 {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
 }
 @media (max-width: 1150px) {
@@ -2307,7 +2371,7 @@ textarea::placeholder {
   .food-sticker {
     width: 78px;
     height: 78px;
-    font-size: 14px;
+    font-size: 0.9375rem;
     right: 15px;
     top: 20px;
   }
@@ -2335,13 +2399,13 @@ textarea::placeholder {
     bottom: -40px;
   }
   .taste-tile b {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .benefit-strip {
     padding-inline: 15px;
   }
   .benefit-strip small {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .dish-card {
     padding: 10px 8px;
@@ -2358,21 +2422,21 @@ textarea::placeholder {
     gap: 4px;
   }
   .day-heading h2 {
-    font-size: 15px;
+    font-size: 1rem;
     margin-bottom: 4px;
   }
   .dish-info h4 {
-    font-size: 11px;
+    font-size: 0.875rem;
     min-height: 33px;
   }
   .dish-info p {
-    font-size: 9px;
+    font-size: 0.8125rem;
   }
   .dish-price {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .dish-alert {
-    font-size: 8px;
+    font-size: 0.8125rem;
   }
   .review-layout {
     grid-template-columns: minmax(0, 1fr) 300px;
@@ -2382,10 +2446,10 @@ textarea::placeholder {
     padding: 19px;
   }
   .delivery-card h3 {
-    font-size: 20px;
+    font-size: 1.25rem;
   }
   .review-heading h1 {
-    font-size: 34px;
+    font-size: 2.125rem;
   }
   .settings-layout {
     grid-template-columns: 300px minmax(0, 1fr);
@@ -2394,7 +2458,7 @@ textarea::placeholder {
     padding: 27px;
   }
   .settings-form h2 {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
   .settings-form .section-heading {
     gap: 10px;
@@ -2407,7 +2471,7 @@ textarea::placeholder {
     max-width: 280px;
   }
   .phone-side h1 {
-    font-size: 38px;
+    font-size: 2.375rem;
   }
 }
 @media (max-width: 800px) and (min-width: 701px) {
@@ -2419,14 +2483,14 @@ textarea::placeholder {
     padding: 25px;
   }
   .settings-story h1 {
-    font-size: 38px;
+    font-size: 2.375rem;
   }
   .settings-form {
     padding: 24px;
   }
   .story-facts {
     left: 25px;
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .settings-story > img {
     width: 250px;
@@ -2442,10 +2506,10 @@ textarea::placeholder {
     padding: 30px;
   }
   .hero-copy h2 {
-    font-size: 34px;
+    font-size: 2.125rem;
   }
   .hero-copy p {
-    font-size: 14px;
+    font-size: 0.9375rem;
   }
   .hero-art {
     overflow: hidden;
@@ -2462,22 +2526,22 @@ textarea::placeholder {
     left: 10px;
   }
   .hero-price b {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
   .dish-card {
     padding: 7px 6px;
   }
   .dish-info h4 {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .dish-info p {
-    font-size: 8px;
+    font-size: 0.8125rem;
   }
   .replace-button {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .day-heading h2 {
-    font-size: 12px;
+    font-size: 0.875rem;
   }
 }
 @media (max-width: 700px) {
@@ -2491,10 +2555,10 @@ textarea::placeholder {
     border-radius: 24px;
   }
   h1 {
-    font-size: 29px;
+    font-size: 1.8125rem;
   }
   h2 {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
   .desktop-header,
   .top-nav {
@@ -2532,25 +2596,25 @@ textarea::placeholder {
   }
   .mobile-brand b {
     display: block;
-    font-size: 18px;
+    font-size: 1.125rem;
     letter-spacing: -0.035em;
   }
   .mobile-brand b > span {
-    font-size: 13px;
+    font-size: 0.9375rem;
     font-weight: 500;
     letter-spacing: 0;
     color: #e5e5e5;
   }
   .mobile-brand small {
     display: block;
-    font-size: 11px;
+    font-size: 0.875rem;
     color: #93969d;
     margin-top: 3px;
   }
   .demo-tag {
     border: 1px solid #3e4148;
     color: #b4b7be;
-    font-size: 9px;
+    font-size: 0.8125rem;
     padding: 4px 7px;
     border-radius: 7px;
   }
@@ -2570,11 +2634,11 @@ textarea::placeholder {
     gap: 8px;
   }
   .page-intro h1 {
-    font-size: 25px;
+    font-size: 1.5625rem;
     letter-spacing: -0.04em;
   }
   .page-intro > span {
-    font-size: 10px;
+    font-size: 0.8125rem;
     max-width: 115px;
     text-align: right;
   }
@@ -2590,27 +2654,27 @@ textarea::placeholder {
     padding: 25px 23px 23px;
   }
   .hero-label {
-    font-size: 11px;
+    font-size: 0.875rem;
     padding: 6px 9px;
   }
   .hero-copy h2 {
-    font-size: 35px;
+    font-size: 2.1875rem;
     line-height: 1.05;
     letter-spacing: -0.05em;
     margin: 18px 0 12px;
   }
   .hero-copy p {
-    font-size: 13px;
+    font-size: 0.9375rem;
     margin-bottom: 21px;
   }
   .hero-copy .primary {
-    font-size: 12px;
+    font-size: 0.875rem;
     padding: 13px 17px;
     min-height: 45px;
     background: var(--teal);
   }
   .hero-footnote {
-    font-size: 9px;
+    font-size: 0.8125rem;
     margin-top: 10px;
   }
   .hero-art {
@@ -2644,7 +2708,7 @@ textarea::placeholder {
     height: 65px;
     right: 13px;
     top: 5px;
-    font-size: 11px;
+    font-size: 0.875rem;
     transform: rotate(9deg);
   }
   .hero-price {
@@ -2654,13 +2718,13 @@ textarea::placeholder {
     border-radius: 11px;
   }
   .hero-price small {
-    font-size: 8px;
+    font-size: 0.8125rem;
   }
   .hero-price b {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
   .fresh-word {
-    font-size: 70px;
+    font-size: 4.375rem;
     right: 8px;
     bottom: -9px;
     letter-spacing: -5px;
@@ -2680,10 +2744,10 @@ textarea::placeholder {
     margin-left: 6px;
   }
   .benefit-strip b {
-    font-size: 12px;
+    font-size: 0.875rem;
   }
   .benefit-strip small {
-    font-size: 10px;
+    font-size: 0.8125rem;
     margin-top: 2px;
   }
   .taste-section {
@@ -2696,17 +2760,17 @@ textarea::placeholder {
     gap: 10px;
   }
   .section-heading h2 {
-    font-size: 23px;
+    font-size: 1.4375rem;
     max-width: 220px;
     line-height: 1.12;
   }
   .section-heading p {
-    font-size: 11px;
+    font-size: 0.875rem;
     line-height: 1.5;
     margin-top: 6px;
   }
   .section-heading > .text-button {
-    font-size: 10px;
+    font-size: 0.8125rem;
     white-space: nowrap;
     padding-top: 4px;
   }
@@ -2723,7 +2787,7 @@ textarea::placeholder {
     max-width: 100%;
   }
   .taste-tile b {
-    font-size: 13px;
+    font-size: 0.9375rem;
     letter-spacing: -0.025em;
     line-height: 1.15;
     min-height: 31px;
@@ -2745,7 +2809,7 @@ textarea::placeholder {
     padding: 26px 5px 9px;
   }
   .how-section h2 {
-    font-size: 24px;
+    font-size: 1.5rem;
     margin-bottom: 20px;
     max-width: 300px;
   }
@@ -2757,37 +2821,37 @@ textarea::placeholder {
     padding-left: 48px;
   }
   .how-grid h3 {
-    font-size: 15px;
+    font-size: 1rem;
     margin-bottom: 6px;
   }
   .how-grid p {
-    font-size: 11px;
+    font-size: 0.875rem;
   }
   .step-number {
     width: 32px;
     height: 32px;
-    font-size: 16px;
+    font-size: 1rem;
   }
   .resume-banner {
     padding: 13px;
     gap: 10px;
-    font-size: 11px;
+    font-size: 0.875rem;
     border-radius: 13px;
   }
   .resume-banner strong {
-    font-size: 12px;
+    font-size: 0.875rem;
   }
   .resume-banner small {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .resume-banner > span:last-child {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .resume-banner > span:last-child > svg {
     width: 15px;
   }
   .breadcrumb {
-    font-size: 10px;
+    font-size: 0.8125rem;
     margin: 1px 0 15px;
     gap: 5px;
   }
@@ -2797,14 +2861,14 @@ textarea::placeholder {
     justify-content: space-between;
   }
   .steps > span {
-    font-size: 9px;
+    font-size: 0.8125rem;
     gap: 5px;
     white-space: nowrap;
   }
   .steps i {
     width: 19px;
     height: 19px;
-    font-size: 10px;
+    font-size: 0.8125rem;
     flex-shrink: 0;
   }
   .steps > span > svg {
@@ -2826,28 +2890,28 @@ textarea::placeholder {
     align-items: baseline;
   }
   .settings-form .section-heading h2 {
-    font-size: 23px;
+    font-size: 1.4375rem;
   }
   .subtle {
-    font-size: 9px;
+    font-size: 0.8125rem;
   }
   .field-label,
   legend {
-    font-size: 14px;
+    font-size: 0.9375rem;
   }
   .field-help {
-    font-size: 10px;
+    font-size: 0.8125rem;
     line-height: 1.6;
   }
   .budget-input {
     padding: 8px 12px;
   }
   .budget-input input {
-    font-size: 28px;
+    font-size: 1.75rem;
     width: 130px;
   }
   .budget-input > span {
-    font-size: 11px;
+    font-size: 0.875rem;
   }
   .budget-presets {
     gap: 6px;
@@ -2855,7 +2919,7 @@ textarea::placeholder {
   }
   .budget-presets button {
     padding: 7px 10px;
-    font-size: 11px;
+    font-size: 0.875rem;
   }
   .exclusion-fieldset {
     margin-bottom: 23px;
@@ -2864,16 +2928,16 @@ textarea::placeholder {
     gap: 7px;
   }
   .exclusion-chips label {
-    font-size: 11px;
+    font-size: 0.875rem;
     padding: 9px 10px;
     border-radius: 9px;
   }
   .field-label > span {
-    font-size: 10px;
+    font-size: 0.8125rem;
     margin-left: 3px;
   }
   textarea {
-    font-size: 12px;
+    font-size: 0.875rem;
     min-height: 110px;
     padding: 12px;
   }
@@ -2882,11 +2946,11 @@ textarea::placeholder {
   }
   .settings-form .primary {
     min-height: 48px;
-    font-size: 12px;
+    font-size: 0.875rem;
     padding: 12px;
   }
   .scenario-tag {
-    font-size: 10px;
+    font-size: 0.8125rem;
     align-items: start;
     padding: 10px;
   }
@@ -2894,10 +2958,10 @@ textarea::placeholder {
     padding: 13px;
   }
   .error-box b {
-    font-size: 12px;
+    font-size: 0.875rem;
   }
   .error-box p {
-    font-size: 11px;
+    font-size: 0.875rem;
   }
   .loading-panel {
     min-height: 490px;
@@ -2906,12 +2970,12 @@ textarea::placeholder {
     margin: 10px -6px 0;
   }
   .loading-panel h1 {
-    font-size: 27px;
+    font-size: 1.6875rem;
     line-height: 1.15;
     margin-top: 10px;
   }
   .loading-panel > p {
-    font-size: 12px;
+    font-size: 0.875rem;
     line-height: 1.7;
   }
   .plate-loader,
@@ -2927,7 +2991,7 @@ textarea::placeholder {
     height: 58px;
   }
   .loading-panel .loading-note {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .menu-heading {
     align-items: start;
@@ -2936,7 +3000,7 @@ textarea::placeholder {
     margin-bottom: 16px;
   }
   .menu-heading h1 {
-    font-size: 29px;
+    font-size: 1.8125rem;
     letter-spacing: -0.045em;
     line-height: 1.06;
     margin: 9px 0;
@@ -2944,13 +3008,13 @@ textarea::placeholder {
   .menu-heading .secondary {
     padding: 9px 13px;
     min-height: 36px;
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .small-fresh-label {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .plan-meta {
-    font-size: 10px;
+    font-size: 0.8125rem;
     gap: 9px 14px;
     margin-bottom: 14px;
     line-height: 1.6;
@@ -2966,10 +3030,10 @@ textarea::placeholder {
     padding: 13px 11px;
     gap: 6px;
     flex-wrap: wrap;
-    font-size: 11px;
+    font-size: 0.875rem;
   }
   .warning-summary summary > span {
-    font-size: 9px;
+    font-size: 0.8125rem;
     margin-left: 26px;
     width: 100%;
     margin-top: -4px;
@@ -2981,14 +3045,14 @@ textarea::placeholder {
     padding: 12px;
   }
   .notice-list strong {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .notice-list p {
-    font-size: 10px;
+    font-size: 0.8125rem;
     line-height: 1.7;
   }
   .notice-list .text-button {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .mobile-days {
     display: grid;
@@ -3018,11 +3082,11 @@ textarea::placeholder {
     border-color: #001a34;
   }
   .mobile-days b {
-    font-size: 13px;
+    font-size: 0.9375rem;
     font-weight: 600;
   }
   .mobile-days small {
-    font-size: 8px;
+    font-size: 0.8125rem;
   }
   .day-column {
     display: none;
@@ -3036,15 +3100,15 @@ textarea::placeholder {
     padding: 4px 3px 15px;
   }
   .day-heading h2 {
-    font-size: 21px;
+    font-size: 1.3125rem;
     margin: 0;
   }
   .day-heading > span {
-    font-size: 17px;
+    font-size: 1.0625rem;
     display: block;
   }
   .day-heading > span > small {
-    font-size: 9px;
+    font-size: 0.8125rem;
   }
   .day-meals {
     gap: 12px;
@@ -3055,12 +3119,12 @@ textarea::placeholder {
     position: relative;
   }
   .meal-label {
-    font-size: 12px;
+    font-size: 0.875rem;
     margin-bottom: 12px;
   }
   .meal-label > span {
     display: block;
-    font-size: 9px;
+    font-size: 0.8125rem;
   }
   .dish-open {
     display: grid;
@@ -3079,17 +3143,17 @@ textarea::placeholder {
     min-height: 114px;
   }
   .dish-price {
-    font-size: 22px;
+    font-size: 1.375rem;
     font-weight: 750;
   }
   .dish-info h4 {
-    font-size: 12px;
+    font-size: 0.875rem;
     line-height: 1.45;
     margin-top: 6px;
     min-height: 0;
   }
   .dish-info p {
-    font-size: 9px;
+    font-size: 0.8125rem;
     line-height: 1.5;
     margin: 6px 0 0;
   }
@@ -3098,13 +3162,13 @@ textarea::placeholder {
     margin-left: 128px;
     min-height: 31px;
     margin-top: -31px;
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .dish-alert {
     bottom: 4px;
     left: 3px;
     right: 3px;
-    font-size: 7px;
+    font-size: 0.8125rem;
     gap: 2px;
     white-space: normal;
     padding: 4px 2px;
@@ -3123,11 +3187,11 @@ textarea::placeholder {
     flex-shrink: 0;
   }
   .menu-delivery-note > span {
-    font-size: 9px;
+    font-size: 0.8125rem;
     line-height: 1.7;
   }
   .menu-delivery-note b {
-    font-size: 10px;
+    font-size: 0.8125rem;
     margin-bottom: 3px;
   }
   .menu-total-bar {
@@ -3146,17 +3210,17 @@ textarea::placeholder {
     min-width: 0;
   }
   .menu-total-bar > div > span {
-    font-size: 9px;
+    font-size: 0.8125rem;
   }
   .menu-total-bar strong {
-    font-size: 25px;
+    font-size: 1.5625rem;
     line-height: 1.05;
   }
   .menu-total-bar small {
-    font-size: 8px;
+    font-size: 0.8125rem;
   }
   .menu-total-bar .primary {
-    font-size: 10px;
+    font-size: 0.8125rem;
     min-height: 43px;
     padding: 11px 12px;
     gap: 6px;
@@ -3171,15 +3235,15 @@ textarea::placeholder {
     gap: 17px;
   }
   .review-heading h1 {
-    font-size: 31px;
+    font-size: 1.9375rem;
     margin-top: 14px;
     line-height: 1.08;
   }
   .review-heading p {
-    font-size: 12px;
+    font-size: 0.875rem;
   }
   .review-heading .text-button {
-    font-size: 11px;
+    font-size: 0.875rem;
   }
   .review-heading {
     padding: 0 0 22px;
@@ -3206,24 +3270,24 @@ textarea::placeholder {
     width: 19px;
   }
   .free-label {
-    font-size: 8px;
+    font-size: 0.8125rem;
     padding: 4px 5px;
   }
   .delivery-card h3 {
-    font-size: 19px;
+    font-size: 1.1875rem;
     margin-bottom: 8px;
   }
   .delivery-card p {
-    font-size: 9px;
+    font-size: 0.8125rem;
     line-height: 1.6;
   }
   .delivery-bottom {
     padding-top: 13px;
     margin-top: 16px;
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .delivery-bottom b {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .address-card {
     padding: 18px 17px;
@@ -3232,29 +3296,29 @@ textarea::placeholder {
     gap: 10px;
   }
   .address-card strong {
-    font-size: 11px;
+    font-size: 0.875rem;
   }
   .address-card p {
-    font-size: 9px;
+    font-size: 0.8125rem;
   }
   .review-menu {
     padding: 20px;
     border-radius: 20px;
   }
   .review-menu h2 {
-    font-size: 21px;
+    font-size: 1.3125rem;
   }
   .review-menu summary {
-    font-size: 12px;
+    font-size: 0.875rem;
     padding: 14px 0;
     gap: 10px;
   }
   .review-menu summary small {
-    font-size: 9px;
+    font-size: 0.8125rem;
     max-width: 210px;
   }
   .review-menu summary strong {
-    font-size: 11px;
+    font-size: 0.875rem;
   }
   .review-day-dishes button {
     padding: 7px;
@@ -3265,10 +3329,10 @@ textarea::placeholder {
     height: 39px;
   }
   .review-day-dishes b {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .review-day-dishes strong {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .order-summary {
     position: static;
@@ -3277,20 +3341,20 @@ textarea::placeholder {
     border-radius: 22px;
   }
   .order-summary h2 {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
   .summary-line {
-    font-size: 12px;
+    font-size: 0.875rem;
   }
   .summary-total strong {
-    font-size: 31px;
+    font-size: 1.9375rem;
   }
   .order-summary .primary,
   .order-summary .secondary {
-    font-size: 12px;
+    font-size: 0.875rem;
   }
   .summary-note {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .review-warnings {
     padding: 18px;
@@ -3298,7 +3362,7 @@ textarea::placeholder {
     margin-bottom: 14px;
   }
   .review-warnings h2 {
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1.3;
     align-items: start;
   }
@@ -3307,7 +3371,7 @@ textarea::placeholder {
     width: 20px;
   }
   .review-warnings > p {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .confirmation-hero {
     padding: 28px 19px;
@@ -3321,14 +3385,14 @@ textarea::placeholder {
     margin-bottom: 16px;
   }
   .confirmation-hero h1 {
-    font-size: 29px;
+    font-size: 1.8125rem;
     line-height: 1.1;
   }
   .confirmation-hero > p {
-    font-size: 11px;
+    font-size: 0.875rem;
   }
   .confirmation-caveat {
-    font-size: 10px;
+    font-size: 0.8125rem;
     padding: 11px;
     margin-top: 19px;
   }
@@ -3341,10 +3405,10 @@ textarea::placeholder {
     background: #f2f3f7;
   }
   .site-footer b {
-    font-size: 15px;
+    font-size: 1rem;
   }
   .presenter-button {
-    font-size: 10px;
+    font-size: 0.8125rem;
     padding: 8px 0;
   }
   .mobile-bottom-nav {
@@ -3368,7 +3432,7 @@ textarea::placeholder {
     align-items: center;
     justify-content: center;
     gap: 5px;
-    font-size: 9px;
+    font-size: 0.8125rem;
     color: #929ba6;
     background: none;
     padding: 0;
@@ -3383,7 +3447,7 @@ textarea::placeholder {
   .toast {
     bottom: 85px;
     width: 90%;
-    font-size: 10px;
+    font-size: 0.8125rem;
     padding: 13px 15px;
     line-height: 1.6;
   }
@@ -3396,13 +3460,13 @@ textarea::placeholder {
     padding: 26px 21px;
   }
   .dialog-content > h2 {
-    font-size: 25px;
+    font-size: 1.5625rem;
   }
   .dialog-content > p {
-    font-size: 12px;
+    font-size: 0.875rem;
   }
   .dialog-content .primary {
-    font-size: 11px;
+    font-size: 0.875rem;
   }
   .dialog-actions {
     gap: 8px;
@@ -3410,55 +3474,55 @@ textarea::placeholder {
   }
   .dialog-actions button {
     width: 100%;
-    font-size: 11px;
+    font-size: 0.875rem;
   }
   .detail-image {
     height: 230px;
   }
   .detail-image > span {
-    font-size: 10px;
+    font-size: 0.8125rem;
     left: 15px;
   }
   .detail-heading h2 {
-    font-size: 24px;
+    font-size: 1.5rem;
     line-height: 1.12;
   }
   .detail-heading strong {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
   .dish-detail > p.muted {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .dish-detail h3 {
-    font-size: 13px;
+    font-size: 0.9375rem;
   }
   .dish-detail > p {
-    font-size: 11px;
+    font-size: 0.875rem;
   }
   .nutrition {
     padding: 12px 6px;
     gap: 3px;
   }
   .nutrition b {
-    font-size: 20px;
+    font-size: 1.25rem;
   }
   .nutrition small {
-    font-size: 9px;
+    font-size: 0.8125rem;
   }
   .detail-warnings {
     padding: 13px;
   }
   .detail-warnings p {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .replacement-dialog > .small-fresh-label {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .replacement-dialog > h2 {
-    font-size: 25px;
+    font-size: 1.5625rem;
   }
   .replacement-dialog > p {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .replacement-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3470,22 +3534,22 @@ textarea::placeholder {
     border-radius: 13px;
   }
   .replacement-option > strong {
-    font-size: 17px;
+    font-size: 1.0625rem;
     margin-top: 9px;
   }
   .replacement-option > strong > small {
-    font-size: 9px;
+    font-size: 0.8125rem;
   }
   .replacement-option h3 {
-    font-size: 10px;
+    font-size: 0.8125rem;
     min-height: 29px;
   }
   .replacement-option p {
-    font-size: 8px;
+    font-size: 0.8125rem;
   }
   .option-budget-ok,
   .option-budget-warning {
-    font-size: 8px;
+    font-size: 0.8125rem;
   }
   .replacement-confirm {
     align-items: center;
@@ -3494,13 +3558,13 @@ textarea::placeholder {
   }
   .replacement-confirm > div > span,
   .replacement-confirm > div > small {
-    font-size: 8px;
+    font-size: 0.8125rem;
   }
   .replacement-confirm > div > b {
-    font-size: 22px;
+    font-size: 1.375rem;
   }
   .replacement-confirm .primary {
-    font-size: 9px;
+    font-size: 0.8125rem;
     min-height: 43px;
     padding: 10px;
     gap: 4px;
@@ -3509,17 +3573,17 @@ textarea::placeholder {
     width: 15px;
   }
   .replacement-confirm > span {
-    font-size: 10px;
+    font-size: 0.8125rem;
   }
   .scenario-options > label {
     padding: 12px 10px;
     gap: 10px;
   }
   .scenario-options b {
-    font-size: 11px;
+    font-size: 0.875rem;
   }
   .scenario-options small {
-    font-size: 9px;
+    font-size: 0.8125rem;
   }
   .showcase-toolbar {
     height: auto;
@@ -3548,7 +3612,7 @@ textarea::placeholder {
   }
   .view-toggle button {
     padding: 9px 15px;
-    font-size: 11px;
+    font-size: 0.875rem;
   }
   .phone-status {
     padding-inline: 17px;
@@ -3587,17 +3651,22 @@ textarea::placeholder {
 
 /* Each meal keeps its own list and add action as the menu grows. */
 .meal-group { min-width: 0; }
-.meal-group-title { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 13px; margin: 0 3px 9px; }
-.meal-group-title span { font-size: 10px; font-weight: 400; color: #63758a; }
+.meal-group-title { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 0.9375rem; margin: 0 3px 9px; }
+.meal-group-title span { font-size: 0.8125rem; font-weight: 400; color: #63758a; }
 .meal-dishes { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
-.add-dish { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin-top: 8px; padding: 9px 5px; border: 1px dashed #00838b; border-radius: 11px; background: #e8f8f7; color: #00747b; font-size: 12px; }
+.add-dish { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin-top: 8px; padding: 9px 5px; border: 1px dashed #00838b; border-radius: 11px; background: #e8f8f7; color: #00747b; font-size: 0.875rem; }
 .add-dish:hover { background: #cdf3ef; }
-.remove-dish { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 32px; margin-top: 5px; background: transparent; color: #735264; font-size: 11px; }
+.remove-dish { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 32px; margin-top: 5px; background: transparent; color: #735264; font-size: 0.875rem; }
 .remove-dish:hover { background: #fff0f3; border-radius: 8px; }
-.day-nutrition { font-size: 10px; line-height: 1.6; color: #63758a; padding: 10px 3px; }
+.day-nutrition { font-size: 0.8125rem; line-height: 1.6; color: #63758a; padding: 10px 3px; }
+.day-nutrition span { display: block; }
+.week-menu-desktop .day-heading {
+  flex-wrap: wrap;
+  align-items: baseline;
+}
 .week-menu-desktop .meal-group-title {
   color: var(--meal-accent);
-  font-size: clamp(11px, 1vw, 13px);
+  font-size: clamp(0.875rem, 1vw, 0.9375rem);
   margin: 0 1px 7px;
   overflow-wrap: anywhere;
 }
@@ -3624,6 +3693,6 @@ textarea::placeholder {
   background: var(--section-background);
 }
 @media (max-width: 700px) {
-  .meal-group-title { font-size: 15px; }
+  .meal-group-title { font-size: 1rem; }
   .remove-dish { min-height: 44px; }
 }

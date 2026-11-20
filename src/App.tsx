@@ -29,9 +29,13 @@ import {
   totals,
 } from '../shared/plan';
 import {
+  allergenLabels,
+  allergens,
   dayNames,
   defaultSettings,
   exclusions,
+  formatNumber,
+  maxDailyKcal,
   mealNames,
   money,
   shortDays,
@@ -115,6 +119,7 @@ export default function App({
   const [stage, setStage] = useState<Stage>(initial.stage);
   const [storeTab, setStoreTab] = useState<StoreTab>(initial.storeTab);
   const [settings, setSettings] = useState(initial.settings);
+  const [allergenError, setAllergenError] = useState(false);
   const [shop, setShop] = useState(initial.shop);
   const [week, setWeek] = useState(initial.week);
   const [orderId, setOrderId] = useState(initial.orderId);
@@ -285,6 +290,11 @@ export default function App({
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (settings.allergens?.length === 0) {
+      setAllergenError(true);
+      document.getElementById('allergen-0')?.focus();
+      return;
+    }
     if (plan) setDialog({ type: 'regenerate' });
     else void generate();
   }
@@ -316,6 +326,7 @@ export default function App({
 
   function startScenario() {
     const next: Settings = {
+      ...defaultSettings,
       budget: demoScenario === 'budget' ? 1800 : 4000,
       exclusions:
         demoScenario === 'conflict'
@@ -543,9 +554,9 @@ export default function App({
                 </span>
               </div>
             </section>
-            <form className="settings-form panel" onSubmit={submit}>
+            <form className="settings-form panel" aria-labelledby="preferences-title" onSubmit={submit}>
               <div className="section-heading">
-                <h2>Ваши предпочтения</h2>
+                <h2 id="preferences-title">Ваши предпочтения</h2>
                 <span className="subtle">На одного человека</span>
               </div>
               <label className="field-label" htmlFor="budget">
@@ -579,6 +590,88 @@ export default function App({
                     {money(n)}
                   </button>
                 ))}
+              </div>
+              <div className="calorie-field">
+                <label className="field-label" htmlFor="daily-kcal">
+                  Цель по калориям <span>Необязательно</span>
+                </label>
+                <p id="daily-kcal-help" className="field-help">
+                  Подберём блюда с учётом дневной цели.
+                </p>
+                <div className="budget-input calorie-input">
+                  <input
+                    id="daily-kcal"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={maxDailyKcal}
+                    step={1}
+                    aria-describedby="daily-kcal-help"
+                    value={settings.dailyKcal ?? ''}
+                    onChange={(e) => setSettings({
+                      ...settings,
+                      dailyKcal: e.target.value === '' ? null : e.target.valueAsNumber,
+                    })}
+                  />
+                  <span>ккал / день</span>
+                </div>
+              </div>
+              <div className="allergy-fields">
+                <fieldset className="allergy-question">
+                  <legend>Есть ли у вас пищевая аллергия?</legend>
+                  <div className="allergy-answers">
+                    {([true, false] as const).map((yes) => (
+                      <label key={String(yes)}>
+                        <input
+                          type="radio"
+                          name="has-allergy"
+                          checked={(settings.allergens !== null) === yes}
+                          onChange={() => {
+                            setAllergenError(false);
+                            setSettings({ ...settings, allergens: yes ? [] : null });
+                          }}
+                        />
+                        {yes ? 'Да' : 'Нет'}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                {settings.allergens !== null && (
+                  <fieldset className="allergen-options" aria-describedby="allergens-help">
+                    <legend>На какие продукты?</legend>
+                    <p id="allergens-help" className="field-help">
+                      Выберите аллергены. Перед едой проверьте состав на упаковке.
+                    </p>
+                    <div className="allergen-list">
+                      {allergens.map((allergen, i) => (
+                        <label key={allergen}>
+                          <input
+                            id={`allergen-${i}`}
+                            type="checkbox"
+                            checked={settings.allergens?.includes(allergen)}
+                            aria-describedby={allergenError ? 'allergens-error' : undefined}
+                            onChange={(e) => {
+                              const selected = settings.allergens ?? [];
+                              setAllergenError(false);
+                              setSettings({
+                                ...settings,
+                                allergens: e.target.checked
+                                  ? [...selected, allergen]
+                                  : selected.filter((x) => x !== allergen),
+                              });
+                            }}
+                          />
+                          {allergenLabels[allergen]}
+                        </label>
+                      ))}
+                    </div>
+                    {allergenError && (
+                      <p id="allergens-error" className="field-help red-text" role="alert">
+                        Выберите хотя бы один аллерген.
+                      </p>
+                    )}
+                  </fieldset>
+                )}
               </div>
               <fieldset className="exclusion-fieldset">
                 <legend>Что исключить?</legend>
@@ -704,6 +797,18 @@ export default function App({
                 <span>
                   <ShieldCheck size={16} />
                   Исключено: {plan.settings.exclusions.join(', ')}
+                </span>
+              )}
+              {!!plan.settings.allergens?.length && (
+                <span>
+                  <ShieldCheck size={16} />
+                  Учтены аллергии: {plan.settings.allergens.map((x) => allergenLabels[x].toLowerCase()).join(', ')}
+                </span>
+              )}
+              {plan.settings.dailyKcal != null && (
+                <span>
+                  <Utensils size={16} />
+                  Цель {formatNumber(plan.settings.dailyKcal)} ккал в день
                 </span>
               )}
             </div>

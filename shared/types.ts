@@ -17,10 +17,24 @@ export const exclusions = [
   'морепродукты',
 ] as const;
 export type Exclusion = (typeof exclusions)[number];
+export const allergenLabels = {
+  'молоко и продукты его переработки': 'Молоко',
+  яйца: 'Яйца',
+  'злаки, содержащие глютен': 'Глютен',
+  орехи: 'Орехи',
+  рыба: 'Рыба',
+  соя: 'Соя',
+  ракообразные: 'Ракообразные',
+} as const;
+export type Allergen = keyof typeof allergenLabels;
+export const allergens = Object.keys(allergenLabels) as Allergen[];
+export const maxDailyKcal = 9999;
 export type Scenario = 'normal' | 'incomplete' | 'conflict' | 'budget' | 'unavailable';
 export interface Settings {
   budget: number;
   exclusions: Exclusion[];
+  allergens: Allergen[] | null;
+  dailyKcal: number | null;
   wishes: string;
   scenario: Scenario;
 }
@@ -64,8 +78,11 @@ export interface Notice {
 export const defaultSettings: Settings = {
   budget: 4000,
   exclusions: [],
+  allergens: null,
+  dailyKcal: null,
   wishes: '',
   scenario: 'normal',
 };
-export const money = (amount: number) => `${new Intl.NumberFormat('ru-RU').format(amount)} ₽`;
+export const formatNumber = new Intl.NumberFormat('ru-RU').format;
+export const money = (amount: number) => `${formatNumber(amount)} ₽`;
 export const address = 'Москва, Тверская улица, 12, стр. 2';
