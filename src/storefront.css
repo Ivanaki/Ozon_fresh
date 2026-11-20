@@ -510,54 +510,75 @@
   font-size: 11px;
   gap: 5px;
 }
-.store-promo-grid > .weekly-integration {
+.weekly-integration.weekly-promo {
+  background: radial-gradient(ellipse at bottom right, #945b75, #6b3d59 70%);
   margin: 0;
 }
+.weekly-promo .weekly-integration-copy {
+  max-inline-size: 52%;
+}
+.weekly-promo h2 {
+  color: #fff;
+}
+.weekly-promo p {
+  color: #fff4f6;
+  font-size: 0.875rem;
+}
+.weekly-promo .primary {
+  background: #fff;
+  color: #512b45;
+}
+.weekly-promo .primary:hover:not(:disabled) {
+  background: #f9e8ed;
+}
+.weekly-promo button:focus-visible {
+  outline-color: #fff;
+}
+.weekly-promo-dish {
+  position: absolute;
+  inset-inline-end: 4%;
+  inset-block-start: 50%;
+  inline-size: clamp(235px, 43%, 390px);
+  block-size: auto;
+  translate: 0 -40%;
+  pointer-events: none;
+}
 @media (min-width: 1281px) {
-  .store-promo-grid > .weekly-integration {
+  .weekly-integration.weekly-promo {
     container-type: inline-size;
     display: block;
     min-block-size: 0;
     padding: clamp(12px, 1.2vw, 24px);
     border-radius: 24px;
   }
-  .store-promo-grid .weekly-integration-copy {
+  .weekly-promo .weekly-integration-copy {
     max-inline-size: none;
   }
-  .store-promo-grid .weekly-integration h2 {
-    font-size: clamp(20px, 10cqi, 34px);
+  .weekly-integration.weekly-promo h2 {
+    font-size: clamp(1.25rem, 10cqi, 2.125rem);
+    max-inline-size: 7em;
   }
-  .store-promo-grid .weekly-integration p {
-    font-size: clamp(11px, 4.5cqi, 14px);
+  .weekly-integration.weekly-promo p {
+    font-size: clamp(0.875rem, 4.5cqi, 0.9375rem);
+    max-inline-size: 19em;
+    margin-block: 7px 11px;
   }
-  .store-promo-grid .weekly-integration .primary {
-    inline-size: 100%;
-    padding-inline: 8px;
-    font-size: clamp(10px, 4.5cqi, 13px);
+  .weekly-integration.weekly-promo .primary {
+    min-block-size: 36px;
+    padding: 8px 12px;
+    gap: 7px;
   }
-  .store-promo-grid .weekly-integration-images {
-    inset: auto 10px 0;
-    inline-size: auto;
-  }
-  .store-promo-grid .weekly-integration-images > img {
-    inline-size: 51%;
-    block-size: auto;
-    aspect-ratio: 1;
-    inset: auto auto 0 0;
-    border-width: 3px;
-    transform: translateY(25%) rotate(-12deg);
-  }
-  .store-promo-grid .weekly-integration-images > img + img {
-    inline-size: 40%;
-    inset: auto 0 0 auto;
-    transform: translateY(7%) rotate(12deg);
+  .weekly-promo-dish {
+    inset: auto -9% -12% auto;
+    inline-size: 91%;
+    translate: none;
   }
 }
 @media (min-width: 701px) and (max-width: 1280px) {
   .store-promo-grid {
     grid-template-columns: minmax(0, 1.175fr) repeat(2, minmax(0, 1fr));
   }
-  .store-promo-grid > .weekly-integration {
+  .weekly-promo {
     grid-column: 1 / -1;
   }
   .store-carousel-next {
@@ -565,7 +586,8 @@
   }
 }
 @media (forced-colors: active) {
-  .weekly-integration {
+  .weekly-integration,
+  .weekly-integration.weekly-promo {
     background: Canvas;
     border: 1px solid CanvasText;
   }

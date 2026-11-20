@@ -179,14 +179,22 @@ const quick = [
   ['quick-faq', 'Вопросы и ответы'],
 ];
 
-function WeeklyEntry({ start, compact = false }: { start: () => void; compact?: boolean }) {
+function WeeklyEntry({
+  start,
+  variant = 'banner',
+}: {
+  start: () => void;
+  variant?: 'banner' | 'compact' | 'promo';
+}) {
   return (
-    <section className={`weekly-integration ${compact ? 'weekly-compact' : ''}`}>
+    <section className={`weekly-integration weekly-${variant}`}>
       <div className="weekly-integration-copy">
-        <span className="weekly-new">
-          <Sparkles size={14} />
-          Новое в Ozon fresh
-        </span>
+        {variant !== 'promo' && (
+          <span className="weekly-new">
+            <Sparkles size={14} />
+            Новое в Ozon fresh
+          </span>
+        )}
         <h2>Рацион на неделю</h2>
         <p>5 дней, 15 приёмов пищи и две доставки без доплаты</p>
         <button className="primary" onClick={start}>
@@ -194,10 +202,14 @@ function WeeklyEntry({ start, compact = false }: { start: () => void; compact?: 
           <ArrowRight size={18} />
         </button>
       </div>
-      <div className="weekly-integration-images">
-        <img src="/images/salad.webp" alt="" />
-        <img src="/images/pancakes.webp" alt="" />
-      </div>
+      {variant === 'promo' ? (
+        <img className="weekly-promo-dish" src="/storefront/promo-weekly-salmon.webp" alt="" />
+      ) : (
+        <div className="weekly-integration-images">
+          <img src="/images/salad.webp" alt="" />
+          <img src="/images/pancakes.webp" alt="" />
+        </div>
+      )}
     </section>
   );
 }
@@ -341,7 +353,7 @@ function DesktopStorefront({
       </nav>
       <section className="store-promo-panel store-white">
         <div className="store-promo-grid">
-          <WeeklyEntry start={start} />
+          <WeeklyEntry variant="promo" start={start} />
           <div className="store-stacked-promos">
             <button type="button" disabled>
               <img src={image('promo-meat')} alt="Мясная лавка" />
@@ -652,7 +664,7 @@ function MobileStorefront({
           />
         </section>
         <div className="native-weekly-wrap">
-          <WeeklyEntry compact start={start} />
+          <WeeklyEntry variant="compact" start={start} />
         </div>
         <section className="native-section">
           <h2>Основное меню</h2>
@@ -677,7 +689,7 @@ function MobileStorefront({
         <MobileTiles tiles={lifestyle} onReady={() => onTab('ready')} priority />
       </section>
       <div className="native-weekly-wrap">
-        <WeeklyEntry compact start={start} />
+        <WeeklyEntry variant="compact" start={start} />
       </div>
       <StoreProducts onProduct={onProduct} onAdd={onAdd} />
       {mobileSections.map((section) => (
