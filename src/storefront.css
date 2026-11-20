@@ -66,6 +66,15 @@
   flex: 1;
   padding: 3px;
 }
+.ozon-search,
+.native-search-bar > div {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.ozon-search input:disabled,
+.native-search-bar input:disabled {
+  cursor: inherit;
+}
 .ozon-search-scope {
   display: flex;
   align-items: center;
@@ -112,6 +121,7 @@
   border-radius: 0 9px 9px 0;
   display: grid;
   place-items: center;
+  opacity: 1;
 }
 .ozon-account-actions {
   display: flex;
@@ -122,7 +132,7 @@
   flex-shrink: 0;
   width: 280px;
 }
-.ozon-account-actions > a,
+
 .ozon-account-actions > button {
   display: flex;
   flex-direction: column;
@@ -162,7 +172,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 24px 14px;
+  padding: 0 24px 8px;
   min-height: 42px;
 }
 .ozon-service-row > nav {
@@ -172,7 +182,7 @@
   white-space: nowrap;
   min-width: 0;
 }
-.ozon-service-row nav > a,
+
 .ozon-service-row nav > button {
   display: inline-flex;
   align-items: center;
@@ -202,6 +212,32 @@
   font-size: 14px;
   font-weight: 600;
   margin-left: auto;
+}
+.ozon-address-button {
+  background: none;
+  color: #005bff;
+  padding: 8px 0;
+  min-height: 38px;
+  max-width: 270px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: inherit;
+  text-align: left;
+}
+.fresh-native-brand {
+  min-width: 0;
+}
+.fresh-native-brand > span {
+  min-width: 0;
+}
+.fresh-native-brand small > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fresh-native-brand small > svg {
+  flex-shrink: 0;
 }
 .ozon-language {
   display: flex;
@@ -296,8 +332,9 @@
   margin-bottom: 8px;
   box-shadow: 0 2px 28px #001a3406;
 }
-.store-category-bar a {
-  text-decoration: none;
+.store-category-bar button {
+  padding: 0;
+  background: none;
   color: #111;
   font-size: 12px;
   font-weight: 600;
@@ -312,43 +349,48 @@
   margin-bottom: 8px;
 }
 .store-promo-grid {
+  --promo-gap: 12px;
   display: grid;
-  grid-template-columns: 1fr 1.175fr 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.175fr) repeat(2, minmax(0, 1fr));
+  gap: var(--promo-gap);
   position: relative;
 }
-.store-promo-grid > a {
-  aspect-ratio: 1;
-  overflow: hidden;
+.store-promo-grid > button:disabled,
+.store-stacked-promos > button,
+.store-quick-grid > button,
+.sale-side,
+.flash-products > button {
+  padding: 0;
+  background: none;
+  opacity: 0.7;
+}
+.store-promo-grid > button:disabled,
+.store-stacked-promos > button {
+  overflow: clip;
   border-radius: 24px;
   display: block;
 }
-.store-promo-grid > a > img {
+.store-promo-grid > button:disabled {
+  aspect-ratio: 1;
+}
+.store-promo-grid > button:disabled > img,
+.store-stacked-promos img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 .store-stacked-promos {
   display: grid;
-  grid-template-rows: 1fr 1fr;
-  gap: 12px;
-  min-width: 0;
-  min-height: 0;
+  align-content: space-between;
+  gap: var(--promo-gap);
 }
-.store-stacked-promos > a {
-  overflow: hidden;
-  border-radius: 24px;
-  min-height: 0;
-  position: relative;
-}
-.store-stacked-promos img {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.store-stacked-promos > button {
+  aspect-ratio: 300 / 119;
 }
 .store-carousel-next {
   position: absolute;
+  grid-area: 1 / -2 / 2 / -1;
   right: 12px;
   top: 50%;
   transform: translateY(-50%);
@@ -367,7 +409,7 @@
   gap: 20px;
   margin-top: 24px;
 }
-.store-quick-grid a {
+.store-quick-grid > button {
   display: block;
   border-radius: 18px;
   overflow: hidden;
@@ -384,7 +426,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 184px;
-  background: #dcf7ef;
+  background: #d5f83a;
   border-radius: 25px;
   margin: 8px 0;
   padding: 25px 34px;
@@ -400,27 +442,37 @@
   align-items: center;
   gap: 5px;
   font-size: 11px;
-  color: #007c75;
+  font-weight: 600;
+  color: #25420b;
   margin-bottom: 7px;
 }
 .weekly-integration h2 {
   font-size: 28px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0;
-  color: #001a34;
+  color: #153321;
   line-height: 1.1;
 }
 .weekly-integration p {
   font-size: 13px;
-  color: #46726f;
+  color: #345126;
   margin: 9px 0 15px;
 }
 .weekly-integration .primary {
-  background: #00b9c2;
+  background: #153321;
+  color: #fff;
   min-height: 40px;
   padding: 10px 17px;
   font-size: 12px;
   border-radius: 10px;
+}
+.weekly-integration .primary:hover:not(:disabled) {
+  background: #244d30;
+  box-shadow: none;
+}
+.weekly-integration button:focus-visible {
+  outline: 2px solid #153321;
+  outline-offset: 3px;
 }
 .weekly-integration-images {
   position: absolute;
@@ -434,29 +486,95 @@
   object-fit: cover;
   border-radius: 50%;
   border: 5px solid white;
-  width: 165px;
-  height: 165px;
+  width: 195px;
+  height: 195px;
   right: -15px;
-  top: 20px;
+  top: 8px;
   transform: rotate(15deg);
   box-shadow: 0 8px 15px #007f8617;
 }
 .weekly-integration-images > img + img {
-  width: 125px;
-  height: 125px;
-  right: 130px;
-  top: 57px;
+  width: 145px;
+  height: 145px;
+  right: 140px;
+  top: 49px;
   transform: rotate(-12deg);
 }
 .weekly-resume {
   background: none;
   display: flex;
   align-items: center;
-  color: #007d77;
+  color: #25420b;
   padding: 5px 0 0;
   margin-top: 7px;
   font-size: 11px;
   gap: 5px;
+}
+.store-promo-grid > .weekly-integration {
+  margin: 0;
+}
+@media (min-width: 1281px) {
+  .store-promo-grid > .weekly-integration {
+    container-type: inline-size;
+    display: block;
+    min-block-size: 0;
+    padding: clamp(12px, 1.2vw, 24px);
+    border-radius: 24px;
+  }
+  .store-promo-grid .weekly-integration-copy {
+    max-inline-size: none;
+  }
+  .store-promo-grid .weekly-integration h2 {
+    font-size: clamp(20px, 10cqi, 34px);
+  }
+  .store-promo-grid .weekly-integration p {
+    font-size: clamp(11px, 4.5cqi, 14px);
+  }
+  .store-promo-grid .weekly-integration .primary {
+    inline-size: 100%;
+    padding-inline: 8px;
+    font-size: clamp(10px, 4.5cqi, 13px);
+  }
+  .store-promo-grid .weekly-integration-images {
+    inset: auto 10px 0;
+    inline-size: auto;
+  }
+  .store-promo-grid .weekly-integration-images > img {
+    inline-size: 51%;
+    block-size: auto;
+    aspect-ratio: 1;
+    inset: auto auto 0 0;
+    border-width: 3px;
+    transform: translateY(25%) rotate(-12deg);
+  }
+  .store-promo-grid .weekly-integration-images > img + img {
+    inline-size: 40%;
+    inset: auto 0 0 auto;
+    transform: translateY(7%) rotate(12deg);
+  }
+}
+@media (min-width: 701px) and (max-width: 1280px) {
+  .store-promo-grid {
+    grid-template-columns: minmax(0, 1.175fr) repeat(2, minmax(0, 1fr));
+  }
+  .store-promo-grid > .weekly-integration {
+    grid-column: 1 / -1;
+  }
+  .store-carousel-next {
+    grid-row: 2 / 3;
+  }
+}
+@media (forced-colors: active) {
+  .weekly-integration {
+    background: Canvas;
+    border: 1px solid CanvasText;
+  }
+  .weekly-integration button:focus-visible {
+    outline-color: Highlight;
+  }
+  .weekly-integration .primary {
+    border: 1px solid ButtonText;
+  }
 }
 .store-flash-sale {
   display: grid;
@@ -496,7 +614,7 @@
 .flash-heading > svg {
   color: #c9d0d6;
 }
-.flash-heading > a {
+.flash-heading > button {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -513,8 +631,9 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
-.flash-products > a {
-  text-decoration: none;
+.flash-products > button {
+  text-align: left;
+  align-self: start;
   color: #001a34;
   font-size: 14px;
   min-width: 0;
@@ -527,7 +646,7 @@
   background: #f4f6f9;
   border-radius: 12px;
 }
-.flash-products a > div {
+.flash-product-prices {
   display: flex;
   align-items: baseline;
   gap: 5px;
@@ -536,7 +655,7 @@
   margin: 5px 0;
   font-size: 12px;
 }
-.flash-products a > div b {
+.flash-product-prices b {
   font-size: 16px;
   font-weight: 700;
 }
@@ -544,12 +663,13 @@
   color: #99a3ae;
   font-size: 11px;
 }
-.flash-products p {
+.flash-product-limit {
+  display: block;
   color: #99a3ae;
   font-size: 14px;
   line-height: 18px;
 }
-.flash-products a > span {
+.flash-product-stock {
   display: block;
   font-size: 14px;
   margin-top: 3px;
@@ -571,9 +691,10 @@
   letter-spacing: 0;
   line-height: 30px;
 }
-.store-products-block > a {
+.store-see-all {
+  padding: 0;
+  background: none;
   font-size: 14px;
-  text-decoration: none;
   color: #707f8d;
   display: inline-block;
   margin: 6px 0 18px;
@@ -696,6 +817,10 @@
   min-width: 0;
   text-align: left;
 }
+.store-desktop-categories button:disabled,
+.native-category-tile:disabled {
+  opacity: 0.7;
+}
 .store-desktop-categories img {
   width: 100%;
   aspect-ratio: 1;
@@ -775,7 +900,7 @@
   .ozon-service-row nav {
     gap: 8px;
   }
-  .ozon-service-row nav > a,
+
   .ozon-service-row nav > button {
     font-size: 12px;
     gap: 4px;
@@ -793,7 +918,7 @@
     gap: 7px;
     padding-inline: 20px;
   }
-  .store-category-bar a {
+  .store-category-bar button {
     font-size: 11px;
   }
 }
@@ -813,7 +938,7 @@
   .ozon-account-actions {
     width: 205px;
   }
-  .ozon-account-actions > a,
+
   .ozon-account-actions > button {
     font-size: 10px;
     min-width: 40px;
@@ -831,7 +956,7 @@
   .ozon-service-row {
     padding-inline: 10px;
   }
-  .ozon-service-row nav > a:nth-last-child(-n + 3) {
+  .ozon-service-row nav > button:nth-last-child(-n + 3) {
     display: none;
   }
   .ozon-locale {
@@ -843,7 +968,7 @@
     gap: 10px 20px;
     padding: 13px;
   }
-  .store-category-bar a {
+  .store-category-bar button {
     font-size: 10px;
   }
   .store-product-grid,
@@ -876,18 +1001,18 @@
   .flash-heading h2 {
     font-size: 22px;
   }
-  .flash-products a > div {
+  .flash-product-prices {
     flex-wrap: wrap;
     font-size: 10px;
     gap: 2px 4px;
   }
-  .flash-products a > div b {
+  .flash-product-prices b {
     font-size: 13px;
   }
   .flash-products del {
     font-size: 9px;
   }
-  .flash-heading > a {
+  .flash-heading > button {
     font-size: 13px;
   }
   .store-flash-sale {
@@ -901,7 +1026,7 @@
   .ozon-account-actions {
     display: none;
   }
-  .ozon-service-row nav > a:nth-last-child(-n + 4) {
+  .ozon-service-row nav > button:nth-last-child(-n + 4) {
     display: none;
   }
   .ozon-locale {
@@ -914,13 +1039,10 @@
     padding: 16px;
   }
   .store-promo-grid {
-    gap: 8px;
+    --promo-gap: 8px;
   }
-  .store-stacked-promos {
-    gap: 8px;
-  }
-  .store-promo-grid > a,
-  .store-stacked-promos > a {
+  .store-promo-grid > button:disabled,
+  .store-stacked-promos > button {
     border-radius: 16px;
   }
   .store-quick-grid {
@@ -1128,7 +1250,6 @@
     padding: 17px 15px;
     border-radius: 20px;
     margin: 0;
-    background: #ddf7ef;
   }
   .weekly-compact .weekly-integration-copy {
     max-width: 76%;

@@ -22,6 +22,10 @@ def capture(page, name, surface=None):
     visible_images_loaded(surface or page)
     page.screenshot(path=str(OUT / f'storefront-{name}.png'), animations='disabled')
 
+def expect_disabled_group(surface, selector, count):
+    expect(surface.locator(selector)).to_have_count(count)
+    expect(surface.locator(f'{selector}:disabled')).to_have_count(count)
+
 with sync_playwright() as p:
     browser = p.chromium.launch(channel='chrome', headless=True)
     page = browser.new_page(viewport={'width':1707, 'height':932}, locale='ru-RU')
@@ -30,12 +34,29 @@ with sync_playwright() as p:
     page.goto(BASE)
     expect(page.get_by_role('heading', name='Ozon fresh', exact=True)).to_be_visible()
     capture(page, 'desktop')
-    assert page.locator('.store-promo-grid > a').count() == 3
-    assert page.locator('.store-quick-grid a').count() == 6
+    expect_disabled_group(page, '.store-promo-grid > button:has(img)', 2)
+    expect_disabled_group(page, '.store-stacked-promos > button', 2)
+    expect(page.locator('.store-promo-grid > .weekly-integration')).to_be_visible()
+    expect(page.locator('.desktop-storefront > .weekly-integration')).to_be_visible()
+    expect_disabled_group(page, '.store-quick-grid > button', 6)
+    expect_disabled_group(page, '.store-category-bar > button', 8)
+    expect_disabled_group(page, '.flash-products > button', 3)
+    expect_disabled_group(page, '.sale-side', 2)
+    expect(page.get_by_role('button', name='Каталог', exact=True)).to_be_disabled()
+    expect(page.get_by_role('button', name='Избранное', exact=True)).to_be_disabled()
+    expect(page.get_by_role('button', name='Ozon Банк', exact=True)).to_be_disabled()
+    expect(page.get_by_role('textbox', name='Найти с быстрой доставкой')).to_be_disabled()
+    expect(page.get_by_role('button', name='Поиск', exact=True)).to_be_disabled()
+    expect(page.locator('a[href*="ozon.ru"], form[action*="ozon.ru"]')).to_have_count(0)
+    expect(page.get_by_role('button', name='Следующие предложения')).to_be_enabled()
+    expect(page.get_by_role('button', name='Заказы', exact=True)).to_be_enabled()
+    expect(page.get_by_role('button', name='Корзина', exact=True)).to_be_enabled()
     page.get_by_role('button', name='Телефонная версия', exact=True).click()
     phone = page.frame_locator('iframe')
     expect(phone.get_by_role('navigation', name='Мобильная навигация')).to_be_visible()
     expect(phone.locator('.native-bottom-nav .active')).to_have_text('Продукты')
+    expect(phone.get_by_role('textbox', name='Найти с быстрой доставкой')).to_be_disabled()
+    expect(phone.get_by_role('button', name='Уютные вечера', exact=True)).to_be_disabled()
     capture(page, 'phone-preview', phone)
     bounds = page.locator('.phone-device').bounding_box()
     assert abs(bounds['x'] + bounds['width'] / 2 - 1707 / 2) < 1
@@ -52,9 +73,21 @@ with sync_playwright() as p:
     for width in [360, 390, 430, 768, 1024, 1440, 1707]:
         page.set_viewport_size({'width':width, 'height':844})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'{width}px overflow'
+        if width > 700:
+            for promo in page.locator('.store-promo-grid :is(a, button:disabled):has(> img)').all():
+                box = promo.bounding_box()
+                image = promo.locator('img')
+                ratio = image.evaluate('img => img.naturalWidth / img.naturalHeight')
+                assert box and abs(box['width'] - box['height'] * ratio) < 1, (
+                    f'{width}px: cropped promo {image.get_attribute("src")}'
+                )
     page.set_viewport_size({'width':390, 'height':844})
     page.get_by_role('button', name='Продукты', exact=True).click()
     expect(page.locator('.native-bottom-nav .active')).to_have_text('Продукты')
+    expect(page.get_by_role('button', name='Уютные вечера', exact=True)).to_be_disabled()
+    page.get_by_role('button', name='Готовая еда Ozon fresh', exact=True).click()
+    expect(page.get_by_role('heading', name='Вся готовая еда', exact=True)).to_be_visible()
+    page.get_by_role('button', name='Продукты', exact=True).click()
     capture(page, 'mobile')
     for heading in ['Хлеб и выпечка', 'Молочное и яйца', 'Вода и напитки', 'И ещё много всего']:
         page.get_by_role('heading', name=heading, exact=True).evaluate('(e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 78)')
@@ -63,20 +96,21 @@ with sync_playwright() as p:
     expect(page.locator('.native-bottom-nav .active')).to_have_text('Каталог')
     page.wait_for_function('scrollY === 0')
     page.get_by_role('button', name='Корзина', exact=True).click()
-    expect(page.get_by_role('heading', name='Здесь пока пусто', exact=True)).to_be_visible()
+    expect(page.get_by_role('heading', name='Корзина пока пуста', exact=True)).to_be_visible()
     capture(page, 'mobile-cart')
-    page.get_by_role('button', name='Начать покупки', exact=True).click()
+    page.get_by_role('button', name='За продуктами', exact=True).click()
     expect(page.locator('.native-bottom-nav .active')).to_have_text('Продукты')
     page.get_by_role('button', name='Готовое', exact=True).click()
     expect(page.get_by_role('heading', name='Вся готовая еда', exact=True)).to_be_visible()
     expect(page.locator('.native-bottom-nav .active')).to_have_text('Готовое')
     page.wait_for_function('scrollY === 0')
     capture(page, 'mobile-ready')
-    page.get_by_role('button', name='Собрать мой рацион', exact=True).click()
+    page.get_by_role('button', name='Открыть рацион', exact=True).click()
+    page.get_by_role('button', name='Подобрать рацион', exact=True).click()
     expect(page.get_by_role('heading', name='Ваши предпочтения', exact=True)).to_be_visible()
     capture(page, 'mobile-settings')
-    page.get_by_role('button', name='Панель показа', exact=True).click()
-    page.get_by_role('button', name='Сбросить демонстрацию к началу', exact=True).click()
+    page.get_by_role('button', name='Сбросить прогресс', exact=True).click()
+    page.get_by_role('button', name='Сбросить и начать заново', exact=True).click()
     expect(page.locator('.native-bottom-nav .active')).to_have_text('Продукты')
     assert not errors, errors
     report = {'passed':True, 'base':BASE, 'centered_phone':True, 'phone_scrollbar':'hidden, scrolling works', 'widths':[360,390,430,768,1024,1440,1707], 'console_errors':errors}

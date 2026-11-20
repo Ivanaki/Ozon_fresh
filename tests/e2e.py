@@ -2,17 +2,18 @@
 import json, re, os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from checkout_flow import add_ration, fill_checkout, pay, saved_plan
 
 ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'test-results'; OUT.mkdir(exist_ok=True)
 CAT={d['id']:d for d in json.loads((ROOT/'shared/catalog.json').read_text(encoding='utf-8'))}
 BASE=os.environ.get('DEMO_TEST_URL','http://127.0.0.1:3000')
 def saved(page): return page.evaluate("JSON.parse(localStorage.getItem('fresh-week-v1'))")
-def ids(plan): return [d[m] for d in plan['days'] for m in ['breakfast','lunch','dinner']]
+def ids(plan): return [dish for d in plan['days'] for m in ['breakfast','lunch','dinner'] for dish in d[m]]
 def total(plan): return sum(CAT[x]['price'] for x in ids(plan))
 def check_width(page): assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), 'Horizontal overflow'
 def wait_menu(page):
-    target=page.get_by_role('heading',name='Пять дней. Всё вкусное.')
+    target=page.get_by_role('heading',name=re.compile(r'^Меню на '))
     expect(target.or_(page.get_by_role('alert'))).to_be_visible(timeout=105000)
     if page.get_by_role('alert').count():
         print('A genuine connection error was shown; checking the explicit retry action.',flush=True)
@@ -33,14 +34,15 @@ with sync_playwright() as p:
         return r.width>0 && r.height>0 && r.bottom>0 && r.top<innerHeight;
     }).every(i=>i.complete&&i.naturalWidth>0)''')
     check_width(page)
-    page.get_by_role('button',name='Собрать мой рацион',exact=True).click()
+    page.locator('.store-promo-grid').get_by_role('button',name='Открыть рацион',exact=True).click()
+    page.get_by_role('button',name='Подобрать рацион',exact=True).click()
     page.get_by_label('Рыба',exact=True).check();page.get_by_label('Орехи',exact=True).check()
     page.get_by_label('Какие блюда вам нравятся?',exact=False).fill('Разнообразные завтраки, сытные обеды и ужины с овощами.')
     page.screenshot(path=str(OUT/'desktop-form.png'),full_page=True)
     page.get_by_role('button',name='Подобрать мой рацион',exact=True).click()
     expect(page.get_by_role('heading',name='Собираем вкусный план')).to_be_visible()
     wait_menu(page)
-    original=saved(page)['plan'];assert original['source']['kind']=='polza'
+    original=saved_plan(saved(page));assert original['source']['kind']=='polza'
     assert len(set(ids(original)))>=9;assert total(original)<=4000
     assert all(not set(CAT[x]['components']).intersection(['рыба','орехи']) for x in ids(original))
     assert page.locator('.dish-card').count()==15
@@ -55,13 +57,13 @@ with sync_playwright() as p:
     page.locator('.replacement-option').first.click()
     page.screenshot(path=str(OUT/'desktop-replacement.png'),full_page=True)
     page.get_by_role('button',name='Выбрать замену',exact=True).click()
-    updated=saved(page)['plan']
+    updated=saved_plan(saved(page))
     assert sum(a!=b for a,b in zip(ids(original),ids(updated)))==1
     assert updated['changes']==1
-    page.reload();page.wait_for_load_state('networkidle');assert ids(saved(page)['plan'])==ids(updated)
+    page.reload();page.wait_for_load_state('networkidle');assert ids(saved_plan(saved(page)))==ids(updated)
     page.get_by_role('button',name='Телефонная версия',exact=True).click()
     phone=page.frame_locator('iframe')
-    expect(phone.get_by_role('heading',name='Пять дней. Всё вкусное.')).to_be_visible()
+    expect(phone.get_by_role('heading',name=re.compile(r'^Меню на '))).to_be_visible()
     assert phone.locator('.day-column:visible').count()==1
     phone.get_by_role('tab',name=re.compile('Пт')).click()
     expect(phone.locator('.day-active').get_by_role('heading',name='Пятница',exact=True)).to_be_visible()
@@ -70,28 +72,23 @@ with sync_playwright() as p:
     phone.get_by_role('button',name='Выбрать замену',exact=True).click()
     page.screenshot(path=str(OUT/'phone-preview.png'),full_page=True)
     page.get_by_role('button',name='Компьютер',exact=True).click()
-    expect(page.get_by_role('heading',name='Пять дней. Всё вкусное.')).to_be_visible()
-    assert saved(page)['plan']['changes']==2
-    page.get_by_role('button',name='К двум доставкам',exact=True).click()
-    assert page.locator('.delivery-card').count()==2
+    expect(page.get_by_role('heading',name=re.compile(r'^Меню на '))).to_be_visible()
+    assert saved_plan(saved(page))['changes']==2
+    add_ration(page)
+    assert page.locator('.cart-ration .shop-delivery-row').count()==2
     page.screenshot(path=str(OUT/'desktop-review.png'),full_page=True)
-    page.get_by_role('button',name='Подтвердить демозаказ',exact=True).click()
-    expect(page.get_by_role('heading',name='Неделя под заботой.')).to_be_visible()
-    assert saved(page)['confirmedAt']
+    fill_checkout(page)
+    pay(page)
+    preserved=saved(page)['shop']['orders'][0]
     page.reload();page.wait_for_load_state('networkidle')
-    expect(page.get_by_role('heading',name='Неделя под заботой.')).to_be_visible()
+    expect(page.get_by_role('heading',name='Заказ оплачен')).to_be_visible()
     page.screenshot(path=str(OUT/'desktop-confirmed.png'),full_page=True)
-    # A network failure must leave the old plan intact and offer a retry.
-    preserved=ids(saved(page)['plan'])
-    page.get_by_role('button',name='Собрать следующую неделю',exact=True).click()
-    page.get_by_role('button',name='Подобрать заново',exact=True).click()
-    page.get_by_role('button',name='Оставить меню',exact=True).click()
-    assert ids(saved(page)['plan'])==preserved
+    # A network failure offers a retry and preserves the paid plan.
+    page.get_by_role('button',name='Заказать на следующую неделю',exact=True).click()
     page.route('**/api/plan',lambda route:route.fulfill(status=503,content_type='application/json',body=json.dumps({'error':'Проверка ошибки соединения Polza. Повторите подбор.'})))
-    page.get_by_role('button',name='Подобрать заново',exact=True).click()
-    page.get_by_role('dialog').get_by_role('button',name='Подобрать заново',exact=True).click()
+    page.get_by_role('button',name='Подобрать мой рацион',exact=True).click()
     expect(page.get_by_role('alert')).to_contain_text('Проверка ошибки соединения')
-    assert ids(saved(page)['plan'])==preserved
+    assert saved(page)['shop']['orders'][0]==preserved
     page.screenshot(path=str(OUT/'connection-error.png'),full_page=True)
     page.unroute('**/api/plan')
     # Presenter scenarios run real model selection, then inject labelled problems.
@@ -103,7 +100,7 @@ with sync_playwright() as p:
         wait_menu(page)
         assert page.locator('.dish-card').count()==15
         expect(page.locator('.warning-summary')).to_be_visible()
-        result=saved(page)['plan']
+        result=saved_plan(saved(page))
         (OUT/('scenario-'+result['settings']['scenario']+'.json')).write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
         if name=='Неполные данные':
             assert page.locator('.dish-warning').count()==2
@@ -115,11 +112,11 @@ with sync_playwright() as p:
             page.keyboard.press('Escape');check_width(page)
             page.set_viewport_size({'width':1440,'height':1000})
         if name=='Недостаточный бюджет': assert total(result)>1800
-        if name=='Блюдо закончилось': assert result['days'][0]['lunch']=='X03'
-        page.get_by_role('button',name='К двум доставкам',exact=True).click()
-        expect(page.locator('.review-warnings')).to_be_visible()
-        page.get_by_role('button',name='Подтвердить демозаказ',exact=True).click()
-        expect(page.get_by_role('heading',name='Неделя под заботой.')).to_be_visible()
+        if name=='Блюдо закончилось': assert result['days'][0]['lunch'][0]=='X03'
+        add_ration(page)
+        fill_checkout(page)
+        expect(page.locator('.shop-ration-notices')).to_be_visible()
+        pay(page)
     # Responsive layouts and persisted results on actual mobile viewports.
     for width in [360,390,430,768,1024]:
         page.set_viewport_size({'width':width,'height':844});check_width(page)

@@ -4,6 +4,8 @@ import { Monitor, Smartphone, Wifi, BatteryFull, Signal } from 'lucide-react';
 import App from './App';
 import './styles.css';
 import './storefront.css';
+import './checkout.css';
+import './shop.css';
 
 function Root() {
   const embedded = new URLSearchParams(location.search).get('phone') === '1';

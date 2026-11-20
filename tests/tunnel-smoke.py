@@ -24,13 +24,13 @@ def health(url):
 url=state()['url'];assert url and url.startswith('https://')
 health(url)
 plan=json.loads((ROOT/'test-results/live-porridge-salads.json').read_text(encoding='utf-8'))
-saved={'version':'2026-11-demo-1','stage':'confirmed','settings':plan['settings'],'plan':plan,'confirmedAt':plan['createdAt']}
+saved={'version':'2026-11-demo-1','stage':'menu','settings':plan['settings'],'plan':plan}
 with sync_playwright() as p:
     browser=p.chromium.launch(channel='chrome',headless=True)
     page=browser.new_page(viewport={'width':390,'height':844})
     page.goto(url);page.wait_for_load_state('networkidle')
     page.evaluate('(v)=>localStorage.setItem("fresh-week-v1",JSON.stringify(v))',saved)
-    page.reload();expect(page.get_by_role('heading',name='Неделя под заботой.')).to_be_visible()
+    page.reload();expect(page.get_by_role('heading',name='Меню на',exact=False)).to_be_visible()
     command('stop')
     probe_env=dict(os.environ,DEMO_DELAY_PROBE='1')
     command('start',probe_env);health(url)
@@ -50,9 +50,9 @@ with sync_playwright() as p:
         raise AssertionError('Diagnostic route must be disabled after testing')
     except urllib.error.HTTPError as error:assert error.code==404
     page.reload();page.wait_for_load_state('networkidle')
-    expect(page.get_by_role('heading',name='Неделя под заботой.')).to_be_visible()
+    expect(page.get_by_role('heading',name='Меню на',exact=False)).to_be_visible()
     after=page.evaluate('JSON.parse(localStorage.getItem("fresh-week-v1"))')
-    assert after['plan']['days']==plan['days'] and after['confirmedAt']==plan['createdAt']
+    assert after['shop']['drafts'][after['week']]['plan']['days']==plan['days'] and after['stage']=='menu'
     previous=state();command('start',clean_env);current=state()
     assert previous['server']['pid']==current['server']['pid']
     assert previous['tunnel']['pid']==current['tunnel']['pid']

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createPlan, PlanningError, planningContext, type ModelCall } from '../server/planner';
 import { byId } from '../shared/catalog';
 import { alternatives, dishNotices, planNotices, replaceDish, totals } from '../shared/plan';
-import { defaultSettings, meals, type PlanDay, type Settings } from '../shared/types';
+import { defaultSettings, meals, type Settings } from '../shared/types';
 
 const varied = () => ({
   days: [
@@ -80,7 +80,86 @@ test('over-budget model response is corrected once; catalog determines all sums'
   });
   assert.equal(plan.source.attempts, 2);
   assert.equal(totals(plan).week, 3645);
-  assert(totals(plan).days.every((n) => n <= 1000));
+});
+
+test('soup at every lunch is accepted alongside varied breakfasts without a corrective call', async () => {
+  // Captured from the real model for the failed request in the screenshot.
+  const response = {
+    days: [
+      ['B02', 'L08', 'D01'],
+      ['B04', 'L08', 'D04'],
+      ['B07', 'L08', 'D06'],
+      ['B08', 'L08', 'D08'],
+      ['B10', 'L08', 'D09'],
+    ].map(([breakfast, lunch, dinner], i) => ({ day: i + 1, breakfast, lunch, dinner })),
+    comment: 'Суп выбран каждый день, так как к обеду он обязателен по пожеланию.',
+  };
+  let calls = 0;
+  const plan = await createPlan(
+    {
+      ...defaultSettings,
+      budget: 8000,
+      wishes:
+        'Разнообразные завтраки, сытные обеды и ужины с овощами, давай еще добавим к обеду суп обязательно',
+    },
+    async () => {
+      calls++;
+      return response;
+    }
+  );
+  assert.equal(calls, 1);
+  assert.equal(plan.source.attempts, 1);
+  assert.deepEqual(plan.days, response.days.map((d) => ({ ...d, breakfast: [d.breakfast], lunch: [d.lunch], dinner: [d.dinner] })));
+  assert.equal(totals(plan).week, 3425);
+  assert.equal(planNotices(plan).length, 0);
+});
+
+test('variety is a preference, while the weekly price limit remains strict', async () => {
+  const repeated = await createPlan(defaultSettings, async () => repeat('B02', 'L08', 'D01'));
+  assert.equal(repeated.days.length, 5);
+  assert.deepEqual(planNotices(repeated), []);
+  await assert.rejects(
+    () => createPlan(defaultSettings, async () => repeat('B10', 'L04', 'D10')),
+    (error) =>
+      error instanceof PlanningError &&
+      error.code === 'INVALID_MODEL_RESULT' &&
+      error.message.includes('Стоимость 4885 ₽ выше бюджета 4000 ₽')
+  );
+});
+
+test('rejected model replies explain the exact problem in Russian without raw model data', async () => {
+  const cases = [
+    { response: repeat('missing-secret-marker', 'L08', 'D06'), reason: 'Понедельник, завтрак: модель выбрала блюдо, которого нет в каталоге' },
+    { response: repeat('__proto__', 'L08', 'D06'), reason: 'Понедельник, завтрак: модель выбрала блюдо, которого нет в каталоге' },
+    { response: repeat('L01', 'L08', 'D06'), reason: 'относится к другому приёму пищи — «Обед»' },
+    { response: repeat('B10', 'L08', 'D06'), exclusions: ['рыба'] as const, reason: 'содержит исключённые продукты: рыба' },
+    { response: repeat('B02', 'X03', 'D06'), reason: 'блюдо «Куриное филе с рисом: закончилось» закончилось' },
+    { response: repeat('B02', 'X02', 'D06'), reason: 'неизвестны состав или аллергены' },
+    { response: { ...varied(), days: varied().days.slice(0, 4) }, reason: 'ровно на пять дней' },
+    { response: { ...varied(), days: [{day: 1, lunch: 'L08', dinner: 'D06'}, ...varied().days.slice(1)] }, reason: 'Понедельник, завтрак: модель не передала блюдо' },
+    { response: 'missing-secret-marker', reason: 'нельзя прочитать список блюд' },
+  ];
+  for (const sample of cases) {
+    let calls = 0;
+    await assert.rejects(
+      () => createPlan({ ...defaultSettings, exclusions: [...(sample.exclusions || [])] }, async (request) => {
+        calls++;
+        if (calls === 2) {
+          assert('correction' in request.user);
+          assert(String(request.user.correction).includes(sample.reason));
+        }
+        return sample.response;
+      }),
+      (error) => {
+        assert(error instanceof PlanningError);
+        assert(error.message.includes(sample.reason), error.message);
+        assert(!error.message.includes('missing-secret-marker'));
+        assert(!error.message.includes('breakfast'));
+        return true;
+      }
+    );
+    assert.equal(calls, 2);
+  }
 });
 test('insufficient budget is explicit, complete and uses the cheapest possible week', async () => {
   const settings = { ...defaultSettings, budget: 1800, scenario: 'budget' as const };
@@ -112,11 +191,11 @@ test('replacement changes one slot, preserves 14 others and calculates the new w
   let differences = 0;
   plan.days.forEach((d, i) =>
     meals.forEach((m) => {
-      if (d[m] !== next.days[i][m]) differences++;
+      if (JSON.stringify(d[m]) !== JSON.stringify(next.days[i][m])) differences++;
     })
   );
   assert.equal(differences, 1);
-  assert.equal(next.days[1].lunch, 'L08');
+  assert.deepEqual(next.days[1].lunch, ['L08']);
   assert.equal(next.changes, 1);
   assert.equal(totals(next).week, totals(plan).week - byId.L02.price + byId.L08.price);
   assert.throws(() => replaceDish(plan, 0, 'lunch', 'L04'));

@@ -1,0 +1,787 @@
+import { useId, useState, type ReactNode } from 'react';
+import {
+  ArrowLeft,
+  CalendarDays,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  CreditCard,
+  MapPin,
+  Minus,
+  Plus,
+  ShoppingBasket,
+  Trash2,
+  Truck,
+} from 'lucide-react';
+import {
+  addCalendarDays,
+  addressDetails,
+  addressLabel,
+  deliverySlots,
+  moscowDate,
+} from '../shared/checkout';
+import { byId } from '../shared/catalog';
+import { planNotices, totals } from '../shared/plan';
+import { dayNames, meals, money, type Plan } from '../shared/types';
+import {
+  bookableWeeks,
+  freshDeliveryDate,
+  freshSlots,
+  orderForWeek,
+  rationDeliveryStatus,
+  selectedItems,
+  weekLabel,
+  type FreshSlot,
+  type Ration,
+  type Shop,
+  type ShopOrder,
+} from './shop';
+
+const dateLabel = (date: string) =>
+  new Intl.DateTimeFormat('ru-RU', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'Europe/Moscow',
+  }).format(new Date(`${date}T12:00:00Z`));
+const paidDateLabel = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Europe/Moscow',
+});
+const dishPlural = new Intl.PluralRules('ru-RU');
+export const slotControlId = (week: string, index: number) => `ration-slot-${week}-${index}`;
+
+function dishCount(count: number) {
+  const endings = {
+    one: 'блюдо',
+    few: 'блюда',
+    many: 'блюд',
+    other: 'блюд',
+    zero: 'блюд',
+    two: 'блюда',
+  };
+  return `${count} ${endings[dishPlural.select(count)]}`;
+}
+
+function deliveryContents(plan: Plan, index: 0 | 1) {
+  const count = plan.days
+    .slice(index ? 3 : 0, index ? 5 : 3)
+    .reduce((sum, day) => sum + meals.reduce((total, meal) => total + day[meal].length, 0), 0);
+  return `${index ? 'Еда на четверг и пятницу' : 'Еда на понедельник–среду'} · ${dishCount(count)}`;
+}
+
+function SlotPicker({
+  ration,
+  index,
+  invalid,
+  onSlot,
+}: {
+  ration: Ration;
+  index: 0 | 1;
+  invalid: boolean;
+  onSlot: (index: 0 | 1, slot: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const slot = ration.slots[index];
+  return (
+    <div className="shop-delivery-row">
+      <div className="shop-delivery-line">
+        <CalendarDays size={20} aria-hidden="true" />
+        <div>
+          <strong className="shop-date">
+            {dateLabel(addCalendarDays(ration.week, index * 2))}
+          </strong>
+          <small>{deliveryContents(ration.plan, index)}</small>
+        </div>
+        <button
+          type="button"
+          id={slotControlId(ration.week, index)}
+          className={invalid && !slot ? 'shop-slot-toggle shop-slot-invalid' : 'shop-slot-toggle'}
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen(!open)}
+        >
+          {slot || 'Выбрать время'}
+          <span className="sr-only">, {dateLabel(addCalendarDays(ration.week, index * 2))}</span>
+          <ChevronDown size={15} />
+        </button>
+      </div>
+      <fieldset id={id} className="shop-slot-options" hidden={!open}>
+        <legend className="sr-only">
+          Время доставки, {dateLabel(addCalendarDays(ration.week, index * 2))}
+        </legend>
+        <div>
+          {deliverySlots[index].map((option) => (
+            <label key={option}>
+              <input
+                type="radio"
+                name={id}
+                value={option}
+                checked={slot === option}
+                onChange={() => onSlot(index, option)}
+              />
+              {option}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </div>
+  );
+}
+
+export function RationSchedule({
+  ration,
+  onSlot,
+  invalid = false,
+}: {
+  ration: Ration;
+  onSlot: (index: 0 | 1, slot: string) => void;
+  invalid?: boolean;
+}) {
+  return (
+    <div className="shop-schedule">
+      {([0, 1] as const).map((index) => (
+        <SlotPicker key={index} ration={ration} index={index} invalid={invalid} onSlot={onSlot} />
+      ))}
+    </div>
+  );
+}
+
+export function WeeklyOverview({
+  shop,
+  onWeek,
+  onOrder,
+  onCart,
+}: {
+  shop: Shop;
+  onWeek: (week: string) => void;
+  onOrder: (id: string) => void;
+  onCart: () => void;
+}) {
+  const [choose, setChoose] = useState(false);
+  const pickerId = useId();
+  const weeks = bookableWeeks(shop);
+  const nearest = weeks[0];
+  const today = moscowDate();
+  const paid = shop.orders
+    .flatMap((order) => order.rations.map((ration) => ({ order, ration })))
+    .filter(({ ration }) => addCalendarDays(ration.week, 4) >= today)
+    .sort((a, b) => a.ration.week.localeCompare(b.ration.week))
+    .at(0);
+  const drafts = Object.values(shop.drafts)
+    .filter(({ week }) => week >= weeks[0] || Object.hasOwn(shop.cart, week))
+    .sort((a, b) => a.week.localeCompare(b.week));
+  const next =
+    paid &&
+    ([0, 1] as const).find(
+      (index) =>
+        rationDeliveryStatus(paid.ration.week, index, paid.ration.slots[index]) !== 'Доставлено'
+    );
+  const featuredDraft = paid ? undefined : drafts.find(({ week }) => week === nearest);
+  return (
+    <section className="shop-page weekly-overview">
+      <h1 tabIndex={-1}>Рацион на неделю</h1>
+      <div className="weekly-overview-feature">
+        <div>
+          {paid ? (
+            <>
+              <span className="shop-status">
+                <CheckCircle2 size={16} /> Оплачен
+              </span>
+              <h2>Ваш рацион на {weekLabel(paid.ration.week)}</h2>
+              <p>
+                {next !== undefined
+                  ? `Ближайшая доставка: ${dateLabel(addCalendarDays(paid.ration.week, next * 2))}, ${paid.ration.slots[next]}`
+                  : 'Обе доставки уже приехали'}
+              </p>
+              <button className="primary" onClick={() => onOrder(paid.order.id)}>
+                Посмотреть заказ <ChevronRight size={18} />
+              </button>
+            </>
+          ) : featuredDraft ? (
+            <>
+              <span className="shop-status">
+                {Object.hasOwn(shop.cart, featuredDraft.week) ? 'В корзине' : 'Черновик'}
+              </span>
+              <h2>Ваш рацион на {weekLabel(featuredDraft.week)}</h2>
+              <p>
+                {dishCount(totals(featuredDraft.plan).count)} ·{' '}
+                {money(totals(featuredDraft.plan).week)}
+              </p>
+              <button className="primary" onClick={() => onWeek(featuredDraft.week)}>
+                {Object.hasOwn(shop.cart, featuredDraft.week)
+                  ? 'Изменить меню'
+                  : 'Продолжить подбор'}
+                <ChevronRight size={18} />
+              </button>
+              {Object.hasOwn(shop.cart, featuredDraft.week) && (
+                <button className="text-button" onClick={onCart}>
+                  В корзину
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <h2>Готовое меню на пять дней</h2>
+              <p>Выберите блюда на будни. Привезём рацион за две доставки.</p>
+              <button className="primary" onClick={() => onWeek(nearest)}>
+                Подобрать рацион <ChevronRight size={18} />
+              </button>
+            </>
+          )}
+        </div>
+        <img src="/images/salad.webp" alt="" />
+      </div>
+      <section className="shop-panel weekly-next">
+        <h2>{paid || featuredDraft ? 'Рацион на другую неделю' : 'Когда начать'}</h2>
+        <div className="weekly-actions">
+          {paid && (
+            <button className="primary" onClick={() => onWeek(nearest)}>
+              Заказать на следующую неделю
+            </button>
+          )}
+          <button
+            className="secondary"
+            aria-expanded={choose}
+            aria-controls={pickerId}
+            onClick={() => setChoose(!choose)}
+          >
+            <CalendarDays size={17} /> Выбрать другую неделю
+          </button>
+        </div>
+        {!choose && <p className="shop-muted">Ближайшая доступная неделя · {weekLabel(nearest)}</p>}
+        <ul id={pickerId} className="week-options" hidden={!choose}>
+          {weeks.map((week) => (
+            <li key={week}>
+              <button className="secondary" onClick={() => onWeek(week)}>
+                {weekLabel(week)}
+                {shop.drafts[week] && (
+                  <small>{Object.hasOwn(shop.cart, week) ? 'В корзине' : 'Черновик'}</small>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {drafts.some(({ week }) => week !== featuredDraft?.week) && (
+        <section className="shop-panel">
+          <h2>Меню на другие недели</h2>
+          <ul className="shop-list">
+            {drafts
+              .filter(({ week }) => week !== featuredDraft?.week)
+              .map((ration) => (
+                <li key={ration.week}>
+                  <button onClick={() => onWeek(ration.week)}>
+                    <span>
+                      <strong>{weekLabel(ration.week)}</strong>
+                      <small>
+                        {Object.hasOwn(shop.cart, ration.week) ? 'В корзине' : 'Черновик'}
+                      </small>
+                    </span>
+                    <b>{money(totals(ration.plan).week)}</b>
+                    <ChevronRight size={17} />
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
+    </section>
+  );
+}
+
+function FreshSchedule({
+  value,
+  onChange,
+}: {
+  value: FreshSlot;
+  onChange: (slot: FreshSlot) => void;
+}) {
+  const id = useId();
+  return (
+    <fieldset className="shop-slot-options shop-fresh-options">
+      <legend>Время доставки товаров</legend>
+      <div>
+        {freshSlots.map((slot) => (
+          <label key={slot}>
+            <input
+              type="radio"
+              name={id}
+              value={slot}
+              checked={value === slot}
+              onChange={() => onChange(slot)}
+            />
+            {slot}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function Summary({
+  amount,
+  caption,
+  children,
+}: {
+  amount: number;
+  caption?: string;
+  children: ReactNode;
+}) {
+  return (
+    <aside className="shop-panel shop-summary" aria-label="Итог заказа">
+      <div>
+        <h2>Итого</h2>
+        <strong>{money(amount)}</strong>
+      </div>
+      {caption && <p className="shop-muted">{caption}</p>}
+      {children}
+    </aside>
+  );
+}
+
+export function CartPage({
+  shop,
+  onProducts,
+  onWeekly,
+  onEdit,
+  onSlot,
+  onFreshSlot,
+  onSelect,
+  onProductSelect,
+  onQuantity,
+  onRemove,
+  onCheckout,
+  onAddress,
+  error,
+  invalid,
+}: {
+  shop: Shop;
+  onProducts: () => void;
+  onWeekly: () => void;
+  onEdit: (week: string) => void;
+  onSlot: (week: string, index: 0 | 1, slot: string) => void;
+  onFreshSlot: (slot: FreshSlot) => void;
+  onSelect: (week: string, selected: boolean) => void;
+  onProductSelect: (image: string, selected: boolean) => void;
+  onQuantity: (image: string, difference: number) => void;
+  onRemove: (week: string) => void;
+  onCheckout: () => void;
+  onAddress: () => void;
+  error: string;
+  invalid: boolean;
+}) {
+  const weeks = Object.keys(shop.cart).sort();
+  const { amount, products, rations } = selectedItems(shop);
+  const count = products.length + rations.length;
+  return (
+    <section className="shop-page">
+      <h1 tabIndex={-1}>Корзина</h1>
+      {!weeks.length && !shop.products.length ? (
+        <div className="shop-panel shop-empty">
+          <ShoppingBasket size={36} />
+          <h2>Корзина пока пуста</h2>
+          <div className="weekly-actions">
+            <button className="primary" onClick={onProducts}>
+              За продуктами
+            </button>
+            <button className="secondary" onClick={onWeekly}>
+              Рацион на неделю
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="shop-grid">
+          <div className="shop-stack">
+            <AddressPanel shop={shop} onAddress={onAddress} />
+            {shop.products.length > 0 && (
+              <section className="shop-panel">
+                <h2>Доставка Ozon Fresh</h2>
+                {shop.products.map((product) => (
+                  <div className="shop-product-row" key={product.image}>
+                    <input
+                      type="checkbox"
+                      checked={product.selected}
+                      aria-label={`Выбрать ${product.name}`}
+                      onChange={(event) => onProductSelect(product.image, event.target.checked)}
+                    />
+                    <img src={`/storefront/${product.image}.webp?v=2`} alt="" />
+                    <div>
+                      <strong>{product.name}</strong>
+                      <small>{money(product.price)} за шт.</small>
+                    </div>
+                    <div className="shop-quantity">
+                      <button
+                        aria-label={`Уменьшить количество: ${product.name}`}
+                        onClick={() => onQuantity(product.image, -1)}
+                      >
+                        <Minus size={16} />
+                      </button>
+                      <span>{product.quantity}</span>
+                      <button
+                        aria-label={`Увеличить количество: ${product.name}`}
+                        disabled={product.quantity >= 99}
+                        onClick={() => onQuantity(product.image, 1)}
+                      >
+                        <Plus size={16} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                <FreshSchedule value={shop.freshSlot} onChange={onFreshSlot} />
+              </section>
+            )}
+            {weeks.map((week) => {
+              const ration = shop.drafts[week];
+              const price = totals(ration.plan);
+              return (
+                <article className="shop-panel cart-ration" key={week}>
+                  <header>
+                    <input
+                      type="checkbox"
+                      checked={shop.cart[week]}
+                      aria-label={`Выбрать рацион на ${weekLabel(week)}`}
+                      onChange={(event) => onSelect(week, event.target.checked)}
+                    />
+                    <img src={byId[ration.plan.days[0].lunch[0]].image} alt="" />
+                    <div>
+                      <h2>Рацион на неделю</h2>
+                      <p>
+                        {weekLabel(week)} · {dishCount(price.count)}
+                      </p>
+                    </div>
+                    <strong>{money(price.week)}</strong>
+                  </header>
+                  <RationSchedule
+                    ration={ration}
+                    invalid={invalid && shop.cart[week]}
+                    onSlot={(index, slot) => onSlot(week, index, slot)}
+                  />
+                  <footer>
+                    <button className="text-button" onClick={() => onEdit(week)}>
+                      Изменить меню
+                    </button>
+                    <button
+                      className="text-button shop-remove"
+                      aria-label={`Убрать рацион на ${weekLabel(week)}`}
+                      onClick={() => onRemove(week)}
+                    >
+                      <Trash2 size={17} /> Убрать
+                    </button>
+                  </footer>
+                </article>
+              );
+            })}
+            <button className="text-button" onClick={onWeekly}>
+              Добавить рацион на другую неделю <ChevronRight size={16} />
+            </button>
+          </div>
+          <Summary
+            amount={amount}
+            caption={count ? `Выбрано позиций: ${count}` : 'Выберите товары для оформления'}
+          >
+            {error && (
+              <p className="shop-error" role="alert">
+                {error}
+              </p>
+            )}
+            <button className="primary full" disabled={!count} onClick={onCheckout}>
+              Перейти к оформлению
+            </button>
+          </Summary>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function AddressPanel({ shop, onAddress }: { shop: Shop; onAddress: () => void }) {
+  return (
+    <section className="shop-panel shop-address">
+      <MapPin size={23} />
+      <div>
+        <h2>Адрес доставки</h2>
+        {shop.address && (
+          <p>
+            {addressLabel(shop.address)}
+            <small>{addressDetails(shop.address)}</small>
+          </p>
+        )}
+      </div>
+      <button className="text-button" onClick={onAddress}>
+        {shop.address ? 'Изменить' : 'Указать адрес'}
+      </button>
+    </section>
+  );
+}
+
+function RationNotices({ plan }: { plan: Plan }) {
+  const notices = planNotices(plan);
+  if (!notices.length) return null;
+  return (
+    <details className="shop-order-menu shop-ration-notices">
+      <summary>
+        Замечания к рациону ({notices.length}) <ChevronDown size={16} />
+      </summary>
+      <ul>
+        {notices.map((notice, index) => (
+          <li key={index}>{notice.message}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+export function ShopCheckout({
+  shop,
+  onBack,
+  onAddress,
+  onSlot,
+  onFreshSlot,
+  onPay,
+  error,
+}: {
+  shop: Shop;
+  onBack: () => void;
+  onAddress: () => void;
+  onSlot: (week: string, index: 0 | 1, slot: string) => void;
+  onFreshSlot: (slot: FreshSlot) => void;
+  onPay: () => void;
+  error: string;
+}) {
+  const { products, rations, amount } = selectedItems(shop);
+  return (
+    <section className="shop-page">
+      <button className="text-button shop-back" onClick={onBack}>
+        <ArrowLeft size={17} /> В корзину
+      </button>
+      <h1 tabIndex={-1}>Оформление заказа</h1>
+      <div className="shop-grid">
+        <div className="shop-stack">
+          <section className="shop-panel">
+            <h2>Способ оплаты</h2>
+            <div className="bank-payment">
+              <span className="bank-card">
+                <CreditCard size={18} /> Ozon Банк
+              </span>
+              <div>
+                <strong>Карта Ozon Банка</strong>
+                <small>Достаточно средств для оплаты</small>
+              </div>
+              <CheckCircle2 size={23} />
+            </div>
+          </section>
+          <AddressPanel shop={shop} onAddress={onAddress} />
+          {!!products.length && (
+            <section className="shop-panel">
+              <h2>Доставка Ozon Fresh</h2>
+              <ul className="checkout-products">
+                {products.map((p) => (
+                  <li key={p.image}>
+                    {p.name} × {p.quantity}
+                  </li>
+                ))}
+              </ul>
+              <FreshSchedule value={shop.freshSlot} onChange={onFreshSlot} />
+            </section>
+          )}
+          {rations.map((ration) => (
+            <section className="shop-panel" key={ration.week}>
+              <h2>Рацион на {weekLabel(ration.week)}</h2>
+              <RationSchedule
+                ration={ration}
+                onSlot={(index, slot) => onSlot(ration.week, index, slot)}
+              />
+              <RationNotices plan={ration.plan} />
+            </section>
+          ))}
+        </div>
+        <Summary
+          amount={amount}
+          caption={`Доставок: ${Number(products.length > 0) + rations.length * 2}`}
+        >
+          {error && (
+            <p className="shop-error" role="alert">
+              {error}
+            </p>
+          )}
+          <button className="primary full pay-button" onClick={onPay}>
+            Оплатить {money(amount)}
+          </button>
+          <p className="shop-muted shop-demo-note">Демо · без списания средств</p>
+        </Summary>
+      </div>
+    </section>
+  );
+}
+
+function DishesForDelivery({ plan, index }: { plan: Plan; index: number }) {
+  return (
+    <details className="shop-order-menu">
+      <summary>
+        Что приедет <ChevronDown size={16} />
+      </summary>
+      <ul>
+        {plan.days.slice(index ? 3 : 0, index ? 5 : 3).map((day) => (
+          <li key={day.day}>
+            <strong>{dayNames[day.day - 1]}</strong>
+            <span>{meals.flatMap((meal) => day[meal].map((id) => byId[id].name)).join(', ')}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+export function OrdersPage({
+  shop,
+  order,
+  onOpen,
+  onBack,
+  onWeek,
+  onShop,
+}: {
+  shop: Shop;
+  order?: ShopOrder;
+  onOpen: (id: string) => void;
+  onBack: () => void;
+  onWeek: (week: string) => void;
+  onShop: () => void;
+}) {
+  if (!order)
+    return (
+      <section className="shop-page">
+        <h1 tabIndex={-1}>Заказы</h1>
+        {shop.orders.length ? (
+          <ul className="shop-orders-list">
+            {shop.orders.map((item) => (
+              <li className="shop-panel" key={item.id}>
+                <button onClick={() => onOpen(item.id)}>
+                  <div>
+                    <strong>Заказ № {item.id}</strong>
+                    <small>{paidDateLabel.format(new Date(item.paidAt))}</small>
+                    {item.rations.map((ration) => (
+                      <small key={ration.week}>Рацион на {weekLabel(ration.week)}</small>
+                    ))}
+                    {!!item.products.length && <small>Продукты Ozon Fresh</small>}
+                  </div>
+                  <span className="shop-status">Оплачен</span>
+                  <b>{money(item.amount)}</b>
+                  <ChevronRight size={18} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="shop-panel shop-empty">
+            <ShoppingBasket size={36} />
+            <h2>Заказов пока нет</h2>
+            <button className="primary" onClick={onShop}>
+              На витрину
+            </button>
+          </div>
+        )}
+      </section>
+    );
+
+  const scheduled = order.rations
+    .flatMap((ration) =>
+      ([0, 1] as const).map((index) => ({
+        date: addCalendarDays(ration.week, index * 2),
+        slot: ration.slots[index],
+        status: rationDeliveryStatus(ration.week, index, ration.slots[index]),
+      }))
+    )
+    .filter((delivery) => delivery.status !== 'Доставлено')
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const freshArrival = freshDeliveryDate(order);
+  const waitingFresh = order.products.length > 0 && +freshArrival > Date.now();
+  const next = waitingFresh
+    ? order.freshSlot
+    : scheduled[0] && `${dateLabel(scheduled[0].date)}, ${scheduled[0].slot}`;
+
+  return (
+    <section className="shop-page">
+      <button className="text-button shop-back" onClick={onBack}>
+        <ArrowLeft size={17} /> Все заказы
+      </button>
+      <h1 tabIndex={-1}>Заказ № {order.id}</h1>
+      <div className="shop-grid">
+        <div className="shop-stack">
+          <div className="shop-panel shop-order-intro">
+            <CheckCircle2 size={29} />
+            <div>
+              <h2>Заказ оплачен</h2>
+              <p>{next ? `Ближайшая доставка: ${next}` : 'Все доставки завершены'}</p>
+            </div>
+          </div>
+          <div className="shop-panel shop-address">
+            <MapPin size={23} />
+            <div>
+              <h2>Куда привезём</h2>
+              <p>
+                {addressLabel(order.address)}
+                <small>{addressDetails(order.address)}</small>
+              </p>
+            </div>
+          </div>
+          {!!order.products.length && (
+            <section className="shop-panel">
+              <h2>Доставка Ozon Fresh</h2>
+              <p className="shop-muted">
+                {waitingFresh ? `Ожидается · ${order.freshSlot}` : 'Доставлено'}
+              </p>
+              <ul className="checkout-products">
+                {order.products.map((p) => (
+                  <li key={p.image}>
+                    {p.name} × {p.quantity}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {order.rations.map((ration) => (
+            <section className="shop-panel" key={ration.week}>
+              <h2>Рацион на {weekLabel(ration.week)}</h2>
+              <div className="shop-schedule">
+                {([0, 1] as const).map((index) => {
+                  const status = rationDeliveryStatus(ration.week, index, ration.slots[index]);
+                  return (
+                    <div className="shop-delivery-row" key={index}>
+                      <div className="shop-delivery-line">
+                        <Truck size={21} />
+                        <div>
+                          <strong className="shop-date">
+                            {dateLabel(addCalendarDays(ration.week, index * 2))},{' '}
+                            {ration.slots[index]}
+                          </strong>
+                          <small>{deliveryContents(ration.plan, index)}</small>
+                        </div>
+                        <span className="shop-status">{status}</span>
+                      </div>
+                      <DishesForDelivery plan={ration.plan} index={index} />
+                    </div>
+                  );
+                })}
+              </div>
+              <RationNotices plan={ration.plan} />
+            </section>
+          ))}
+        </div>
+        <Summary
+          amount={order.amount}
+          caption={`Оплачено через Ozon Банк · ${paidDateLabel.format(new Date(order.paidAt))}`}
+        >
+          {!!order.rations.length && (
+            <button className="primary full" onClick={() => onWeek(bookableWeeks(shop)[0])}>
+              Заказать на следующую неделю
+            </button>
+          )}
+        </Summary>
+      </div>
+    </section>
+  );
+}

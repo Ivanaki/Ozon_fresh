@@ -47,13 +47,33 @@ export function allowedDish(dish: Dish, settings: Settings) {
   );
 }
 export function totals(plan: Plan) {
-  const days = plan.days.map((day) => meals.reduce((sum, m) => sum + byId[day[m]].price, 0));
-  return { days, week: days.reduce((sum, n) => sum + n, 0) };
+  const dishes = plan.days.map((day) => meals.flatMap((m) => day[m]).map((id) => byId[id]));
+  const days = dishes.map((items) => items.reduce((sum, dish) => sum + dish.price, 0));
+  const nutrition = dishes.map((items) => ({
+    complete: items.every((dish) => dish.nutrition !== null),
+    ...items.reduce(
+      (sum, dish) => ({
+        kcal: sum.kcal + (dish.nutrition?.kcal ?? 0),
+        protein: sum.protein + (dish.nutrition?.protein ?? 0),
+        fat: sum.fat + (dish.nutrition?.fat ?? 0),
+        carbs: sum.carbs + (dish.nutrition?.carbs ?? 0),
+      }),
+      { kcal: 0, protein: 0, fat: 0, carbs: 0 }
+    ),
+  }));
+  return {
+    days,
+    week: days.reduce((sum, n) => sum + n, 0),
+    count: dishes.reduce((sum, items) => sum + items.length, 0),
+    nutrition,
+  };
 }
 export function planNotices(plan: Plan): Notice[] {
   const all: Notice[] = plan.days.flatMap((day, i) =>
     meals.flatMap((meal) =>
-      dishNotices(byId[day[meal]], plan.settings).map((n) => ({ ...n, day: i, meal }))
+      day[meal].flatMap((id, dishIndex) =>
+        dishNotices(byId[id], plan.settings).map((n) => ({ ...n, day: i, meal, dishIndex }))
+      )
     )
   );
   const prices = totals(plan);
@@ -62,46 +82,67 @@ export function planNotices(plan: Plan): Notice[] {
       code: 'budget',
       message: `Рацион дороже бюджета на ${prices.week - plan.settings.budget} ₽. Итого ${prices.week} ₽ при бюджете ${plan.settings.budget} ₽. Увеличьте бюджет или замените блюда.`,
     });
-  prices.days.forEach((price, day) => {
-    if (price > 1000)
-      all.push({
-        code: 'daily-budget',
-        day,
-        message: `${dayNames[day]}: ${price} ₽ — превышен потолок 1 000 ₽ за день. Выберите более доступную замену.`,
-      });
-  });
   return all;
 }
-export function alternatives(plan: Plan, day: number, meal: Meal) {
+export function alternatives(plan: Plan, day: number, meal: Meal, dishIndex: number | null = 0) {
   const prices = totals(plan);
-  const current = byId[plan.days[day][meal]];
+  const selected = plan.days[day][meal];
+  const currentPrice = dishIndex === null ? 0 : byId[selected[dishIndex]].price;
   return catalog
     .filter(
-      (d) => d.meal === meal && d.id !== current.id && !d.demoOnly && allowedDish(d, plan.settings)
+      (d) =>
+        d.meal === meal && !selected.includes(d.id) && !d.demoOnly && allowedDish(d, plan.settings)
     )
     .map((dish) => ({
       dish,
-      week: prices.week - current.price + dish.price,
-      day: prices.days[day] - current.price + dish.price,
+      week: prices.week - currentPrice + dish.price,
+      day: prices.days[day] - currentPrice + dish.price,
     }))
-    .sort(
-      (a, b) =>
-        Number(a.week > plan.settings.budget || a.day > 1000) -
-          Number(b.week > plan.settings.budget || b.day > 1000) || a.dish.price - b.dish.price
-    );
+    .sort((a, b) => a.dish.price - b.dish.price);
 }
-export function replaceDish(plan: Plan, day: number, meal: Meal, id: string): Plan {
+function validateCandidate(plan: Plan, day: number, meal: Meal, id: string) {
   const candidate = byId[id];
   if (
+    !Object.hasOwn(byId, id) ||
     !candidate ||
+    !plan.days[day] ||
+    plan.days[day][meal].includes(id) ||
     candidate.demoOnly ||
     candidate.meal !== meal ||
     !allowedDish(candidate, plan.settings)
   )
-    throw new Error('Замена не соответствует условиям рациона.');
+    throw new Error('Блюдо не соответствует условиям рациона или уже добавлено в этот приём пищи.');
+}
+export function replaceDish(plan: Plan, day: number, meal: Meal, id: string, dishIndex = 0): Plan {
+  validateCandidate(plan, day, meal, id);
+  if (!Number.isInteger(dishIndex) || !plan.days[day][meal][dishIndex])
+    throw new Error('Блюдо для замены не найдено.');
+  return updateMeal(
+    plan,
+    day,
+    meal,
+    plan.days[day][meal].map((current, i) => (i === dishIndex ? id : current))
+  );
+}
+export function addDish(plan: Plan, day: number, meal: Meal, id: string): Plan {
+  validateCandidate(plan, day, meal, id);
+  return updateMeal(plan, day, meal, [...plan.days[day][meal], id]);
+}
+export function removeDish(plan: Plan, day: number, meal: Meal, dishIndex: number): Plan {
+  const selected = plan.days[day]?.[meal];
+  if (!selected || selected.length <= 1 || !Number.isInteger(dishIndex) || !selected[dishIndex])
+    throw new Error('В каждом приёме пищи должно остаться хотя бы одно блюдо.');
+  return updateMeal(
+    plan,
+    day,
+    meal,
+    selected.filter((_, i) => i !== dishIndex)
+  );
+}
+function updateMeal(plan: Plan, day: number, meal: Meal, selected: string[]): Plan {
   return {
     ...plan,
-    days: plan.days.map((d, i) => (i === day ? { ...d, [meal]: id } : d)),
+    days: plan.days.map((d, i) => (i === day ? { ...d, [meal]: selected } : d)),
     changes: plan.changes + 1,
   };
 }

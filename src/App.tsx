@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -7,28 +7,31 @@ import {
   ChevronRight,
   CircleAlert,
   Leaf,
-  MapPin,
   MonitorPlay,
+  Plus,
   RefreshCw,
   Settings2,
   ShieldCheck,
   ShoppingBasket,
   Sparkles,
   Truck,
+  Trash2,
   Utensils,
   X,
 } from 'lucide-react';
 import { byId, catalogVersion } from '../shared/catalog';
+import { mealModel } from '../shared/mealModel';
 import {
   alternatives,
+  addDish,
   dishNotices,
   noticeLabel,
   planNotices,
   replaceDish,
+  removeDish,
   totals,
 } from '../shared/plan';
 import {
-  address,
   dayNames,
   defaultSettings,
   exclusions,
@@ -43,112 +46,39 @@ import {
   type Settings,
 } from '../shared/types';
 
+import { Modal } from './Modal';
+import { AddressDialog } from './Checkout';
+import { addressLabel, nextDeliveryDates, type DeliveryAddress } from '../shared/checkout';
 import { FreshHeader, FreshHome, FreshMobileNavigation, type StoreTab } from './Storefront';
+import {
+  CartPage,
+  OrdersPage,
+  RationSchedule,
+  ShopCheckout,
+  WeeklyOverview,
+  slotControlId,
+} from './ShopPages';
+import { loadProgress, storageKey, type Stage } from './progress';
+import {
+  bookableWeeks,
+  completePayment,
+  emptyShop,
+  orderForWeek,
+  selectedItems,
+  weekLabel,
+  type FreshSlot,
+  type Product,
+  type Slots,
+} from './shop';
 
-type Stage = 'home' | 'form' | 'menu' | 'review' | 'confirmed';
+type AddItem = { week: string } | { product: Product };
 type DialogState =
-  | { type: 'dish' | 'replace'; day: number; meal: Meal }
-  | { type: 'presenter' }
-  | { type: 'regenerate' }
+  | { type: 'dish' | 'replace' | 'add'; day: number; meal: Meal; dishIndex: number }
+  | { type: 'presenter' | 'regenerate' | 'reset' }
+  | { type: 'address'; add?: AddItem }
+  | { type: 'product'; product: Product }
   | null;
-const storageKey = 'fresh-week-v1';
-interface Saved {
-  storeTab?: StoreTab;
-  version: string;
-  stage: Stage;
-  settings: Settings;
-  plan: Plan | null;
-  confirmedAt: string | null;
-}
-function load(): Saved {
-  const empty: Saved = {
-    version: catalogVersion,
-    stage: 'home',
-    settings: { ...defaultSettings },
-    plan: null,
-    confirmedAt: null,
-  };
-  try {
-    const raw = localStorage.getItem(storageKey);
-    if (!raw) return empty;
-    const data = JSON.parse(raw) as Saved;
-    if (
-      data.version !== catalogVersion ||
-      !['home', 'form', 'menu', 'review', 'confirmed'].includes(data.stage)
-    )
-      return empty;
-    const s = data.settings;
-    if (
-      !s ||
-      !Number.isInteger(s.budget) ||
-      s.budget < 300 ||
-      s.budget > 15000 ||
-      typeof s.wishes !== 'string' ||
-      !Array.isArray(s.exclusions) ||
-      s.exclusions.some((x) => !exclusions.includes(x)) ||
-      !['normal', 'incomplete', 'conflict', 'budget', 'unavailable'].includes(s.scenario)
-    )
-      return empty;
-    if (data.plan) {
-      const p = data.plan;
-      if (
-        p.settings === undefined ||
-        !Array.isArray(p.days) ||
-        p.days.length !== 5 ||
-        p.days.some(
-          (d, i) => d.day !== i + 1 || meals.some((m) => !byId[d[m]] || byId[d[m]].meal !== m)
-        ) ||
-        !p.source ||
-        typeof p.comment !== 'string' ||
-        !Array.isArray(p.settings.exclusions)
-      )
-        return empty;
-    } else if (['menu', 'review', 'confirmed'].includes(data.stage)) data.stage = 'home';
-    return data;
-  } catch {
-    return empty;
-  }
-}
 
-function Modal({
-  children,
-  onClose,
-  label,
-  wide = false,
-}: {
-  children: ReactNode;
-  onClose: () => void;
-  label: string;
-  wide?: boolean;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const el = ref.current!;
-    el.showModal();
-    return () => {
-      el.close();
-    };
-  }, []);
-  return (
-    <dialog
-      className={`modal ${wide ? 'modal-wide' : ''}`}
-      ref={ref}
-      aria-label={label}
-      onClose={onClose}
-    >
-      <button
-        type="button"
-        className="close-modal icon-button"
-        aria-label="Закрыть"
-        autoFocus
-        onClick={() => ref.current?.close()}
-      >
-        <X size={22} />
-      </button>
-      {children}
-    </dialog>
-  );
-}
 function Notices({ notices, onSelect }: { notices: Notice[]; onSelect?: (n: Notice) => void }) {
   return (
     <ul className="notice-list">
@@ -170,32 +100,6 @@ function Notices({ notices, onSelect }: { notices: Notice[]; onSelect?: (n: Noti
     </ul>
   );
 }
-function DeliveryCards({ plan }: { plan: Plan }) {
-  const prices = totals(plan);
-  return (
-    <div className="delivery-grid">
-      {[
-        [0, 3],
-        [3, 5],
-      ].map(([from, to], i) => (
-        <section className="delivery-card" key={from}>
-          <div className="delivery-top">
-            <span className="delivery-icon">
-              <Truck size={22} />
-            </span>
-            <span className="free-label">Без доплаты</span>
-          </div>
-          <h3>{i === 0 ? 'Понедельник' : 'Среда'}</h3>
-          <p>Еда на {i === 0 ? 'понедельник–среду' : 'четверг–пятницу'}</p>
-          <div className="delivery-bottom">
-            <span>{(to - from) * 3} блюд</span>
-            <b>{money(prices.days.slice(from, to).reduce((a, b) => a + b, 0))}</b>
-          </div>
-        </section>
-      ))}
-    </div>
-  );
-}
 const scenarioNames: Record<Scenario, string> = {
   normal: 'Обычный подбор',
   incomplete: 'Неполные данные',
@@ -203,38 +107,65 @@ const scenarioNames: Record<Scenario, string> = {
   budget: 'Недостаточный бюджет',
   unavailable: 'Блюдо закончилось',
 };
+const modelNames = new Map([
+  [mealModel.id, mealModel.name],
+  ['openai/gpt-oss-120b', 'GPT-OSS 120B'],
+]);
 
 export default function App({ onPhonePreview }: { onPhonePreview?: () => void }) {
-  const [initial] = useState(load);
+  const [initial] = useState(loadProgress);
   const [stage, setStage] = useState<Stage>(initial.stage);
-  const [storeTab, setStoreTab] = useState<StoreTab>(initial.storeTab ?? 'products');
-  const [settings, setSettings] = useState<Settings>(initial.settings);
-  const [plan, setPlan] = useState<Plan | null>(initial.plan);
-  const [confirmedAt, setConfirmedAt] = useState<string | null>(initial.confirmedAt);
+  const [storeTab, setStoreTab] = useState<StoreTab>(initial.storeTab);
+  const [settings, setSettings] = useState(initial.settings);
+  const [shop, setShop] = useState(initial.shop);
+  const [week, setWeek] = useState(initial.week);
+  const [orderId, setOrderId] = useState(initial.orderId);
+  const [activeDay, setActiveDay] = useState(initial.activeDay);
+  const [checkoutIssue, setCheckoutIssue] = useState('');
+  const [missingSlots, setMissingSlots] = useState(false);
   const [dialog, setDialog] = useState<DialogState>(null);
-  const [activeDay, setActiveDay] = useState(0);
   const [loading, setLoading] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState('');
   const [storageError, setStorageError] = useState(false);
   const [toast, setToast] = useState('');
   const [demoScenario, setDemoScenario] = useState<Scenario>('normal');
-  const busyRef = useRef(false);
-  const savedRef = useRef<Saved>(initial);
   const requestRef = useRef<AbortController | null>(null);
+  const paymentLock = useRef(false);
+  const ration = shop.drafts[week];
+  const plan = ration?.plan;
   const prices = plan ? totals(plan) : null;
   const notices = plan ? planNotices(plan) : [];
+  const menuComment =
+    plan &&
+    /(?:дневн[а-яё]*\s+(?:лимит|бюджет|потолок)|(?:лимит|бюджет|потолок)\s+на\s+день)/i.test(
+      plan.comment
+    )
+      ? 'Меню заполнено на все 5 дней.'
+      : plan?.comment;
+  const cartCount =
+    Object.keys(shop.cart).length + shop.products.reduce((sum, p) => sum + p.quantity, 0);
 
   useEffect(() => {
-    const value = { version: catalogVersion, stage, settings, plan, confirmedAt, storeTab };
-    savedRef.current = value;
     try {
-      localStorage.setItem(storageKey, JSON.stringify(value));
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          version: catalogVersion,
+          stage,
+          storeTab,
+          settings,
+          shop,
+          week,
+          orderId,
+          activeDay,
+        })
+      );
       setStorageError(false);
     } catch {
       setStorageError(true);
     }
-  }, [stage, settings, plan, confirmedAt, storeTab]);
+  }, [stage, storeTab, settings, shop, week, orderId, activeDay]);
   useEffect(() => {
     if (!loading) return;
     const timer = setInterval(() => setElapsed((n) => n + 1), 1000);
@@ -250,16 +181,71 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
   }, [stage, storeTab]);
   useEffect(() => () => requestRef.current?.abort(), []);
 
+  function cancelGeneration() {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    setLoading(false);
+  }
+
   function go(next: Stage) {
+    if (next !== 'form' && requestRef.current) cancelGeneration();
     setError('');
+    setCheckoutIssue('');
+    setMissingSlots(false);
+    setDialog(null);
+    if (next === 'checkout') paymentLock.current = false;
     setStage(next);
+    if (next !== stage)
+      requestAnimationFrame(() => {
+        document
+          .querySelector<HTMLElement>('#main-content h1[tabindex="-1"]')
+          ?.focus({ preventScroll: true });
+      });
   }
-  function openForm() {
-    go('form');
+
+  function openTab(tab: StoreTab) {
+    if (tab === 'cart') go('cart');
+    else if (tab === 'orders') {
+      setOrderId(null);
+      go('orders');
+    } else {
+      setStoreTab(tab);
+      go('home');
+    }
   }
-  async function generate(next = settings) {
-    if (busyRef.current) return;
-    busyRef.current = true;
+
+  function openOrder(id: string) {
+    setOrderId(id);
+    go('orders');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function openWeek(next: string) {
+    const paid = orderForWeek(shop, next);
+    if (paid) {
+      openOrder(paid.id);
+      return;
+    }
+    const draft = shop.drafts[next];
+    setWeek(next);
+    setActiveDay(0);
+    setSettings({ ...(draft?.plan.settings ?? settings), scenario: 'normal' });
+    go(draft ? 'menu' : 'form');
+  }
+
+  function savePlan(target: string, next: Plan) {
+    setShop((current) => {
+      if (orderForWeek(current, target)) return current;
+      const slots: Slots = current.drafts[target]?.slots ?? ['', ''];
+      return {
+        ...current,
+        drafts: { ...current.drafts, [target]: { week: target, plan: next, slots } },
+      };
+    });
+  }
+
+  async function generate(next = settings, target = week) {
+    if (requestRef.current) return;
     setLoading(true);
     setElapsed(0);
     setError('');
@@ -276,40 +262,61 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
         signal: controller.signal,
       });
       const body = await response.json();
+      if (requestRef.current !== controller) return;
       if (!response.ok) throw new Error(body.error || 'Подбор не выполнен. Попробуйте ещё раз.');
-      setPlan(body as Plan);
+      savePlan(target, body as Plan);
       setSettings(next);
-      setConfirmedAt(null);
       setActiveDay(0);
       setStage('menu');
     } catch (err) {
-      if (!controller.signal.aborted)
-        setError(err instanceof Error ? err.message : 'Проверьте подключение и повторите подбор.');
-      else setError('Время ожидания истекло. Проверьте интернет и повторите подбор.');
+      if (requestRef.current !== controller) return;
+      setError(
+        controller.signal.aborted
+          ? 'Время ожидания истекло. Проверьте интернет и повторите подбор.'
+          : err instanceof Error
+            ? err.message
+            : 'Проверьте подключение и повторите подбор.'
+      );
     } finally {
       clearTimeout(timer);
-      requestRef.current = null;
-      busyRef.current = false;
-      setLoading(false);
+      if (requestRef.current === controller) {
+        requestRef.current = null;
+        setLoading(false);
+      }
     }
   }
+
   function submit(e: FormEvent) {
     e.preventDefault();
     if (plan) setDialog({ type: 'regenerate' });
     else void generate();
   }
-  function applyReplacement(day: number, meal: Meal, id: string) {
+
+  function applyPick(day: number, meal: Meal, id: string, dishIndex: number, adding: boolean) {
     if (!plan) return;
-    const previous = byId[plan.days[day][meal]];
-    const next = replaceDish(plan, day, meal, id);
-    setPlan(next);
-    setConfirmedAt(null);
-    if (stage === 'confirmed') setStage('menu');
+    const next = adding
+      ? addDish(plan, day, meal, id)
+      : replaceDish(plan, day, meal, id, dishIndex);
+    savePlan(week, next);
     setDialog(null);
+    requestAnimationFrame(() =>
+      document
+        .getElementById(adding ? `add-${day}-${meal}` : `replace-${day}-${meal}-${id}`)
+        ?.focus()
+    );
     setToast(
-      `${mealNames[meal]} заменён. Стоимость недели: ${money(totals(next).week)} (${byId[id].price - previous.price > 0 ? '+' : ''}${byId[id].price - previous.price} ₽).`
+      `«${byId[id].name}» ${adding ? 'добавлено' : 'выбрано'}. Стоимость недели: ${money(totals(next).week)}.`
     );
   }
+
+  function applyRemoval(day: number, meal: Meal, dishIndex: number) {
+    if (!plan) return;
+    const next = removeDish(plan, day, meal, dishIndex);
+    savePlan(week, next);
+    setToast(`Блюдо удалено. Стоимость недели: ${money(totals(next).week)}.`);
+    requestAnimationFrame(() => document.getElementById(`add-${day}-${meal}`)?.focus());
+  }
+
   function startScenario() {
     const next: Settings = {
       budget: demoScenario === 'budget' ? 1800 : 4000,
@@ -322,23 +329,122 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
       wishes: 'Разнообразные завтраки, сытные обеды и ужины с овощами.',
       scenario: demoScenario,
     };
+    const target = bookableWeeks(shop).includes(week) ? week : bookableWeeks(shop)[0];
+    setWeek(target);
     setSettings(next);
-    void generate(next);
+    void generate(next, target);
   }
+
   function reset() {
+    cancelGeneration();
     setStoreTab('products');
-    setPlan(null);
+    setWeek(nextDeliveryDates()[0]);
+    setActiveDay(0);
     setSettings({ ...defaultSettings });
-    setConfirmedAt(null);
-    setStage('home');
-    setDialog(null);
-    setError('');
-    setToast('Демонстрация сброшена. Можно начать сначала.');
+    setShop(emptyShop);
+    setOrderId(null);
+    go('home');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    setToast('Прогресс сброшен. Можно начать сначала.');
   }
+
+  function addItem(item: AddItem, address = shop.address) {
+    if ('week' in item && (item.week < nextDeliveryDates()[0] || orderForWeek(shop, item.week))) {
+      go('weekly');
+      setToast('Выберите доступную неделю для нового заказа.');
+      return;
+    }
+    if (!address) {
+      setDialog({ type: 'address', add: item });
+      return;
+    }
+    if ('week' in item) {
+      setShop((current) => ({
+        ...current,
+        address,
+        cart: { ...current.cart, [item.week]: true },
+      }));
+      go('cart');
+      setToast('Рацион в корзине.');
+      return;
+    }
+    const { image, name, price } = item.product;
+    setShop((current) => {
+      const existing = current.products.find((product) => product.image === image);
+      const products = existing
+        ? current.products.map((product) =>
+            product === existing
+              ? { ...product, quantity: Math.min(product.quantity + 1, 99), selected: true }
+              : product
+          )
+        : [...current.products, { image, name, price, quantity: 1, selected: true }];
+      return { ...current, address, products };
+    });
+    setDialog(null);
+    setToast('Товар в корзине.');
+  }
+
+  function saveAddress(address: DeliveryAddress, item?: AddItem) {
+    if (item) addItem(item, address);
+    else {
+      setShop((current) => ({ ...current, address }));
+      setDialog(null);
+      setToast('Адрес доставки сохранён.');
+    }
+  }
+
+  function setSlot(target: string, index: 0 | 1, slot: string) {
+    setShop((current) => {
+      const draft = current.drafts[target];
+      if (!draft) return current;
+      const slots: Slots = [...draft.slots];
+      slots[index] = slot;
+      return { ...current, drafts: { ...current.drafts, [target]: { ...draft, slots } } };
+    });
+    setCheckoutIssue('');
+    setMissingSlots(false);
+  }
+
+  function setFreshSlot(freshSlot: FreshSlot) {
+    setShop((current) => ({ ...current, freshSlot }));
+  }
+
+  function validateCheckout() {
+    const { rations, amount } = selectedItems(shop);
+    if (!amount) return false;
+    if (!shop.address) {
+      setDialog({ type: 'address' });
+      return false;
+    }
+    if (
+      rations.some((item) => item.week < nextDeliveryDates()[0] || orderForWeek(shop, item.week))
+    ) {
+      setCheckoutIssue('Неделя больше недоступна для заказа. Выберите другую неделю.');
+      return false;
+    }
+    const unplanned = rations.find((item) => item.slots.some((slot) => !slot));
+    if (unplanned) {
+      setMissingSlots(true);
+      setCheckoutIssue('Выберите время для обеих доставок каждого рациона.');
+      document.getElementById(slotControlId(unplanned.week, unplanned.slots[0] ? 1 : 0))?.focus();
+      return false;
+    }
+    return true;
+  }
+
+  function pay() {
+    if (paymentLock.current || stage !== 'checkout' || !validateCheckout()) return;
+    const result = completePayment(shop);
+    if (!result) return;
+    paymentLock.current = true;
+    setShop(result.shop);
+    openOrder(result.order.id);
+  }
+
   const openNotice = (n: Notice) => {
     if (n.day !== undefined && n.meal) {
       setActiveDay(n.day);
-      setDialog({ type: 'dish', day: n.day, meal: n.meal });
+      setDialog({ type: 'dish', day: n.day, meal: n.meal, dishIndex: n.dishIndex ?? 0 });
     }
   };
 
@@ -348,21 +454,15 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
         Перейти к содержимому
       </a>
       <FreshHeader
-        onHome={() => {
-          setStoreTab('products');
-          go('home');
-        }}
+        onHome={() => openTab('products')}
         onPhone={onPhonePreview}
         busy={loading}
-        onCart={() => {
-          if (plan) go(confirmedAt ? 'confirmed' : 'review');
-          else {
-            setStoreTab('cart');
-            go('home');
-          }
-        }}
+        deliveryAddress={shop.address ? addressLabel(shop.address) : null}
+        onAddress={() => setDialog({ type: 'address' })}
+        onCart={() => openTab('cart')}
+        onOrders={() => openTab('orders')}
+        cartCount={cartCount}
       />
-
       <main id="main-content" className="wrap main-content">
         {storageError && (
           <div className="notice-banner" role="status">
@@ -373,31 +473,43 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
         {stage === 'home' && (
           <FreshHome
             tab={storeTab}
-            onTab={setStoreTab}
-            start={openForm}
-            resume={plan ? () => go(confirmedAt ? 'confirmed' : 'menu') : undefined}
-            total={prices?.week}
+            onTab={openTab}
+            start={() => go('weekly')}
+            onProduct={(product) => setDialog({ type: 'product', product })}
+            onAdd={(product) => addItem({ product })}
           />
         )}
 
-        {stage !== 'home' && (
+        {stage === 'weekly' && (
+          <WeeklyOverview
+            shop={shop}
+            onWeek={openWeek}
+            onOrder={openOrder}
+            onCart={() => go('cart')}
+          />
+        )}
+
+        {(stage === 'form' || stage === 'menu') && (
           <>
             <div className="breadcrumb">
-              <button onClick={() => go('home')}>Ozon fresh</button>
+              <button onClick={() => openTab('products')}>Ozon fresh</button>
               <ChevronRight size={13} />
-              <span>Рацион на неделю</span>
+              <button onClick={() => go('weekly')}>Рацион на неделю</button>
+              <ChevronRight size={13} />
+              <span>{weekLabel(week)}</span>
             </div>
             <div className="steps" aria-label="Этапы подбора">
-              {['Ваши предпочтения', 'Меню на 5 дней', 'Две доставки'].map((name, i) => {
-                const current = stage === 'form' ? 0 : stage === 'menu' ? 1 : 2;
+              {['Ваши предпочтения', 'Меню на 5 дней'].map((name, i) => {
+                const current = stage === 'form' ? 0 : 1;
                 return (
                   <span
                     key={name}
-                    className={i === current ? 'current' : i < current ? 'done' : ''}
+                    className={i === current ? 'current' : 'done'}
+                    aria-current={i === current ? 'step' : undefined}
                   >
                     <i>{i < current ? <Check size={14} /> : i + 1}</i>
                     {name}
-                    {i < 2 && <ChevronRight size={15} />}
+                    {i === 0 && <ChevronRight size={15} />}
                   </span>
                 );
               })}
@@ -423,7 +535,7 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
               <img src="/images/bowl.webp" alt="Готовый боул с овощами" />
               <div className="story-facts">
                 <span>
-                  <CheckCircle2 size={18} />5 будних дней, 15 блюд
+                  <CheckCircle2 size={18} />5 будних дней, 15 приёмов пищи
                 </span>
                 <span>
                   <CheckCircle2 size={18} />
@@ -443,7 +555,7 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
                 Бюджет на всю неделю
               </label>
               <p className="field-help">
-                На 5 дней. Стоимость дней может отличаться, до 1 000 ₽ в день.
+                Общий лимит на 5 дней. Стоимость каждого дня может отличаться.
               </p>
               <div className="budget-input">
                 <input
@@ -509,7 +621,7 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
                 id="wishes"
                 maxLength={800}
                 rows={3}
-                placeholder="Например, кашу на завтрак и салаты на ужин. Не люблю острое."
+                placeholder="Например, кашу на завтрак, суп и второе на обед. Не люблю острое."
                 value={settings.wishes}
                 onChange={(e) => setSettings({ ...settings, wishes: e.target.value })}
               />
@@ -592,12 +704,12 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
               <br />
               {elapsed >= 20
                 ? 'Сейчас ответ занимает дольше обычного. Не закрывайте страницу.'
-                : 'Проверим 15 блюд и пересчитаем всё до рубля.'}
+                : 'Проверим все блюда и пересчитаем всё до рубля.'}
             </p>
           </section>
         )}
 
-        {stage === 'menu' && plan && prices && (
+        {stage === 'menu' && ration && plan && prices && (
           <>
             <div className="menu-heading">
               <div>
@@ -605,10 +717,10 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
                   <CheckCircle2 size={16} />
                   Ваша неделя готова
                 </span>
-                <h1>Пять дней. Всё вкусное.</h1>
-                <p>Меняйте блюда, а мы сразу пересчитаем стоимость.</p>
+                <h1>Меню на {weekLabel(week)}</h1>
+                <p>Добавляйте несколько блюд на один приём пищи, меняйте и убирайте лишнее.</p>
               </div>
-              <button className="secondary" onClick={openForm}>
+              <button className="secondary" onClick={() => go('form')}>
                 <Settings2 size={18} />
                 Изменить настройки
               </button>
@@ -645,8 +757,8 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
                 {notices.length
                   ? 'Меню заполнено на все 5 дней. Проверьте замечания ниже: для проблемных блюд можно выбрать замену.'
                   : plan.changes
-                    ? 'Вы внесли замены в меню. Стоимость недели и соответствие исключениям пересчитаны.'
-                    : plan.comment}
+                    ? 'Вы изменили меню. Стоимость недели, КБЖУ и соответствие исключениям пересчитаны.'
+                    : menuComment}
               </p>
             </div>
             {notices.length > 0 && (
@@ -698,85 +810,125 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
                 >
                   <div className="day-heading">
                     <h2>{dayNames[dayIndex]}</h2>
-                    <span className={prices.days[dayIndex] > 1000 ? 'red-text' : ''}>
+                    <span>
                       {money(prices.days[dayIndex])}
                       <small>за день</small>
                     </span>
                   </div>
                   <div className="day-meals">
-                    {meals.map((meal) => {
-                      const dish = byId[day[meal]],
-                        issues = dishNotices(dish, plan.settings);
-                      return (
-                        <article
-                          className={`dish-card ${issues.length ? 'dish-warning' : ''}`}
-                          key={meal}
-                          data-day={dayIndex}
-                          data-meal={meal}
-                          data-dish={dish.id}
+                    {meals.map((meal) => (
+                      <div className="meal-group" key={meal} data-meal={meal}>
+                        <h3 className="meal-group-title">
+                          {mealNames[meal]} <span>Блюд: {day[meal].length}</span>
+                        </h3>
+                        <ul className="meal-dishes" role="list">
+                          {day[meal].map((id, dishIndex) => {
+                            const dish = byId[id],
+                              issues = dishNotices(dish, plan.settings);
+                            return (
+                              <li key={id}>
+                                <article
+                                  className={`dish-card ${issues.length ? 'dish-warning' : ''}`}
+                                  data-day={dayIndex}
+                                  data-meal={meal}
+                                  data-dish={dish.id}
+                                >
+                                  <button
+                                    className="dish-open"
+                                    onClick={() =>
+                                      setDialog({ type: 'dish', day: dayIndex, meal, dishIndex })
+                                    }
+                                    aria-label={`Подробнее: ${dish.name}`}
+                                  >
+                                    <div className="dish-image">
+                                      <img
+                                        src={dish.image}
+                                        alt={dish.name}
+                                        loading={dayIndex > 1 ? 'lazy' : 'eager'}
+                                      />
+                                      {issues.length > 0 && (
+                                        <span className="dish-alert">
+                                          <CircleAlert size={16} />
+                                          Есть замечание
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="dish-info">
+                                      <b className="dish-price">{money(dish.price)}</b>
+                                      <h4>{dish.name}</h4>
+                                      <p>
+                                        {dish.weight} г <span>·</span>{' '}
+                                        {dish.nutrition
+                                          ? `${dish.nutrition.kcal} ккал`
+                                          : 'КБЖУ не указаны'}
+                                      </p>
+                                    </div>
+                                  </button>
+                                  <button
+                                    id={`replace-${dayIndex}-${meal}-${id}`}
+                                    className="replace-button"
+                                    aria-label={`Заменить: ${dayNames[dayIndex]}, ${mealNames[meal].toLowerCase()}${dishIndex ? `, ${dish.name}` : ''}`}
+                                    onClick={() =>
+                                      setDialog({ type: 'replace', day: dayIndex, meal, dishIndex })
+                                    }
+                                  >
+                                    <RefreshCw size={15} />
+                                    Заменить
+                                  </button>
+                                  {day[meal].length > 1 && (
+                                    <button
+                                      className="remove-dish"
+                                      aria-label={`Убрать: ${dayNames[dayIndex]}, ${mealNames[meal].toLowerCase()}, ${dish.name}`}
+                                      onClick={() => applyRemoval(dayIndex, meal, dishIndex)}
+                                    >
+                                      <Trash2 size={14} /> Убрать
+                                    </button>
+                                  )}
+                                </article>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                        <button
+                          id={`add-${dayIndex}-${meal}`}
+                          className="add-dish"
+                          aria-label={`Добавить блюдо: ${dayNames[dayIndex]}, ${mealNames[meal].toLowerCase()}`}
+                          onClick={() =>
+                            setDialog({ type: 'add', day: dayIndex, meal, dishIndex: 0 })
+                          }
                         >
-                          <div className="meal-label">
-                            {mealNames[meal]}
-                            <span>
-                              {meal === 'breakfast'
-                                ? 'Начните день вкусно'
-                                : meal === 'lunch'
-                                  ? 'Время подкрепиться'
-                                  : 'Вечер для себя'}
-                            </span>
-                          </div>
-                          <button
-                            className="dish-open"
-                            onClick={() => setDialog({ type: 'dish', day: dayIndex, meal })}
-                            aria-label={`Подробнее: ${dish.name}`}
-                          >
-                            <div className="dish-image">
-                              <img
-                                src={dish.image}
-                                alt={dish.name}
-                                loading={dayIndex > 1 ? 'lazy' : 'eager'}
-                              />
-                              {issues.length > 0 && (
-                                <span className="dish-alert">
-                                  <CircleAlert size={16} />
-                                  Есть замечание
-                                </span>
-                              )}
-                            </div>
-                            <div className="dish-info">
-                              <b className="dish-price">{money(dish.price)}</b>
-                              <h3>{dish.name}</h3>
-                              <p>
-                                {dish.weight} г <span>·</span>{' '}
-                                {dish.nutrition ? `${dish.nutrition.kcal} ккал` : 'КБЖУ не указаны'}
-                              </p>
-                            </div>
-                          </button>
-                          <button
-                            className="replace-button"
-                            aria-label={`Заменить: ${dayNames[dayIndex]}, ${mealNames[meal].toLowerCase()}`}
-                            onClick={() => setDialog({ type: 'replace', day: dayIndex, meal })}
-                          >
-                            <RefreshCw size={15} />
-                            Заменить
-                          </button>
-                        </article>
-                      );
-                    })}
+                          <Plus size={16} /> Добавить блюдо
+                        </button>
+                      </div>
+                    ))}
                   </div>
+                  <p className="day-nutrition">
+                    {prices.nutrition[dayIndex].complete ? '' : 'Известные КБЖУ: '}
+                    {prices.nutrition[dayIndex].kcal} ккал · Б{' '}
+                    {Math.round(prices.nutrition[dayIndex].protein)} · Ж{' '}
+                    {Math.round(prices.nutrition[dayIndex].fat)} · У{' '}
+                    {Math.round(prices.nutrition[dayIndex].carbs)} г
+                    {!prices.nutrition[dayIndex].complete && ' · часть данных отсутствует'}
+                  </p>
                 </section>
               ))}
             </div>
-            <div className="menu-delivery-note">
-              <Truck size={20} />
-              <span>
-                <b>Свежая еда — в два этапа</b>Понедельник: на Пн–Ср. Среда: на Чт–Пт. Обе доставки
-                без доплаты.
-              </span>
-            </div>
+            <section className="menu-delivery-note menu-delivery-picker">
+              <div>
+                <h2>
+                  <Truck size={21} /> Две доставки без доплаты
+                </h2>
+                <p>Можно выбрать время сейчас или указать его позже в корзине.</p>
+              </div>
+              <RationSchedule
+                key={week}
+                ration={ration}
+                onSlot={(index, slot) => setSlot(week, index, slot)}
+              />
+            </section>
             <div className="menu-total-bar">
               <div>
-                <span>15 блюд на 5 дней</span>
+                <span>{prices.count} готовых блюд на 5 дней</span>
                 <strong
                   className={prices.week > plan.settings.budget ? 'red-text' : ''}
                   data-testid="week-total"
@@ -789,165 +941,94 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
                     : `На ${money(prices.week - plan.settings.budget)} выше бюджета`}
                 </small>
               </div>
-              <button className="primary" onClick={() => go('review')}>
-                К двум доставкам
+              <button
+                className="primary"
+                onClick={() => (Object.hasOwn(shop.cart, week) ? go('cart') : addItem({ week }))}
+              >
+                {Object.hasOwn(shop.cart, week) ? 'Вернуться в корзину' : 'В корзину'}
                 <ArrowRight size={19} />
               </button>
             </div>
             <p className="model-source">
-              Подобрано настоящей моделью GPT-OSS 120B · {plan.source.seconds} с
-              {plan.changes ? ` · Заменено блюд: ${plan.changes}` : ''}
+              Подобрано моделью {modelNames.get(plan.source.model) ?? plan.source.model} ·{' '}
+              {plan.source.seconds} с
+              {plan.changes ? ` · Изменений меню: ${plan.changes}` : ''}
             </p>
           </>
         )}
 
-        {(stage === 'review' || stage === 'confirmed') && plan && prices && (
-          <div className="review-layout">
-            <div>
-              {stage === 'confirmed' ? (
-                <section className="confirmation-hero panel">
-                  <div className="confirmation-check">
-                    <Check size={34} />
-                  </div>
-                  <span className="small-fresh-label">Демонстрация завершена</span>
-                  <h1>Неделя под заботой.</h1>
-                  <p>Ваш рацион сохранён. Две доставки показаны ниже.</p>
-                  <div className="confirmation-caveat">
-                    <ShieldCheck size={18} />
-                    <span>
-                      Это демозаказ. Деньги не списывались,
-                      <br />
-                      настоящие доставки не оформлялись.
-                    </span>
-                  </div>
-                </section>
-              ) : (
-                <div className="review-heading">
-                  <button className="text-button" onClick={() => go('menu')}>
-                    <ArrowLeft size={16} />
-                    Вернуться к меню
-                  </button>
-                  <h1>
-                    Один рацион.
-                    <br />
-                    Две свежие доставки.
-                  </h1>
-                  <p>Привезём еду частями, чтобы она оставалась свежей.</p>
-                </div>
-              )}
-              <DeliveryCards plan={plan} />
-              <div className="address-card panel">
-                <MapPin size={23} />
-                <div>
-                  <strong>{address}</strong>
-                  <p>Фиксированный адрес для демонстрации</p>
-                </div>
-              </div>
-              {notices.length > 0 && (
-                <section className="review-warnings panel">
-                  <h2>
-                    <CircleAlert size={22} />
-                    Замечания перед подтверждением: {notices.length}
-                  </h2>
-                  <p>
-                    Демо можно подтвердить с замечаниями. Это не означает, что проблемные блюда
-                    подходят под ваши условия.
-                  </p>
-                  <Notices notices={notices} onSelect={openNotice} />
-                </section>
-              )}
-              <section className="review-menu panel">
-                <h2>{stage === 'confirmed' ? 'Ваше итоговое меню' : 'Что входит в рацион'}</h2>
-                {plan.days.map((day, i) => (
-                  <details key={day.day}>
-                    <summary>
-                      <span>
-                        {dayNames[i]}
-                        <small>{meals.map((m) => byId[day[m]].name).join(' · ')}</small>
-                      </span>
-                      <strong>{money(prices.days[i])}</strong>
-                    </summary>
-                    <div className="review-day-dishes">
-                      {meals.map((m) => (
-                        <button
-                          key={m}
-                          onClick={() => setDialog({ type: 'dish', day: i, meal: m })}
-                        >
-                          <img src={byId[day[m]].image} alt="" />
-                          <span>
-                            <small>{mealNames[m]}</small>
-                            <b>{byId[day[m]].name}</b>
-                          </span>
-                          <strong>{money(byId[day[m]].price)}</strong>
-                        </button>
-                      ))}
-                    </div>
-                  </details>
-                ))}
-              </section>
-            </div>
-            <aside className="order-summary panel">
-              <h2>{stage === 'confirmed' ? 'Ваш демозаказ' : 'Ваш рацион'}</h2>
-              <div className="summary-line">
-                <span>15 готовых блюд</span>
-                <b>{money(prices.week)}</b>
-              </div>
-              <div className="summary-line">
-                <span>2 доставки</span>
-                <b className="teal-text">0 ₽</b>
-              </div>
-              <div className="summary-line">
-                <span>Бюджет недели</span>
-                <b>{money(plan.settings.budget)}</b>
-              </div>
-              <div className="summary-total">
-                <span>Итого</span>
-                <strong className={prices.week > plan.settings.budget ? 'red-text' : ''}>
-                  {money(prices.week)}
-                </strong>
-              </div>
-              {notices.length > 0 && (
-                <div className="summary-warning">
-                  <CircleAlert size={18} />С замечаниями: {notices.length}. Полный список — на этой
-                  странице.
-                </div>
-              )}
-              {stage === 'confirmed' ? (
-                <>
-                  <button className="primary full" onClick={() => go('menu')}>
-                    Посмотреть мою неделю
-                    <ArrowRight size={18} />
-                  </button>
-                  <button className="secondary full" onClick={openForm}>
-                    Собрать следующую неделю
-                  </button>
-                  <p className="summary-note">
-                    Без автопродления и подписки.
-                    <br />
-                    Следующую неделю выбираете сами.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <button
-                    className="primary full"
-                    onClick={() => {
-                      setConfirmedAt(new Date().toISOString());
-                      setStage('confirmed');
-                    }}
-                  >
-                    Подтвердить демозаказ
-                    <Check size={18} />
-                  </button>
-                  <p className="summary-note">
-                    Без оплаты и регистрации.
-                    <br />
-                    Настоящий заказ в Ozon не создаётся.
-                  </p>
-                </>
-              )}
-            </aside>
-          </div>
+        {stage === 'cart' && (
+          <CartPage
+            shop={shop}
+            onProducts={() => openTab('products')}
+            onWeekly={() => go('weekly')}
+            onEdit={openWeek}
+            onSlot={setSlot}
+            onFreshSlot={setFreshSlot}
+            onSelect={(target, selected) =>
+              setShop((current) => ({
+                ...current,
+                cart: { ...current.cart, [target]: selected },
+              }))
+            }
+            onProductSelect={(image, selected) =>
+              setShop((current) => ({
+                ...current,
+                products: current.products.map((product) =>
+                  product.image === image ? { ...product, selected } : product
+                ),
+              }))
+            }
+            onQuantity={(image, difference) =>
+              setShop((current) => ({
+                ...current,
+                products: current.products
+                  .map((product) =>
+                    product.image === image
+                      ? { ...product, quantity: Math.min(99, product.quantity + difference) }
+                      : product
+                  )
+                  .filter((product) => product.quantity > 0),
+              }))
+            }
+            onRemove={(target) => {
+              setShop((current) => {
+                const cart = { ...current.cart };
+                delete cart[target];
+                return { ...current, cart };
+              });
+              setCheckoutIssue('');
+              setMissingSlots(false);
+              setToast('Рацион убран из корзины. Меню сохранено.');
+            }}
+            onCheckout={() => {
+              if (validateCheckout()) go('checkout');
+            }}
+            onAddress={() => setDialog({ type: 'address' })}
+            error={checkoutIssue}
+            invalid={missingSlots}
+          />
+        )}
+        {stage === 'checkout' && (
+          <ShopCheckout
+            shop={shop}
+            onBack={() => go('cart')}
+            onAddress={() => setDialog({ type: 'address' })}
+            onSlot={setSlot}
+            onFreshSlot={setFreshSlot}
+            onPay={pay}
+            error={checkoutIssue}
+          />
+        )}
+        {stage === 'orders' && (
+          <OrdersPage
+            shop={shop}
+            order={shop.orders.find((order) => order.id === orderId)}
+            onOpen={openOrder}
+            onBack={() => openTab('orders')}
+            onWeek={openWeek}
+            onShop={() => openTab('products')}
+          />
         )}
       </main>
 
@@ -971,25 +1052,22 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
           <MonitorPlay size={17} />
           Панель показа
         </button>
+        <button className="footer-reset" onClick={() => setDialog({ type: 'reset' })}>
+          Сбросить прогресс
+        </button>
       </footer>
       {!loading && (
         <FreshMobileNavigation
           tab={
             stage === 'home'
               ? storeTab
-              : stage === 'review' || stage === 'confirmed'
+              : stage === 'cart' || stage === 'checkout'
                 ? 'cart'
-                : 'ready'
+                : stage === 'orders'
+                  ? 'orders'
+                  : 'ready'
           }
-          showTerms={stage === 'home'}
-          onTab={(tab) => {
-            if (tab === 'cart' && plan) {
-              go(confirmedAt ? 'confirmed' : 'review');
-              return;
-            }
-            setStoreTab(tab);
-            go('home');
-          }}
+          onTab={openTab}
         />
       )}
       {toast && (
@@ -999,6 +1077,41 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
         </div>
       )}
 
+      {dialog?.type === 'address' && (
+        <AddressDialog
+          address={shop.address}
+          onClose={() => setDialog(null)}
+          onSave={(address) => saveAddress(address, dialog.add)}
+        />
+      )}
+      {dialog?.type === 'product' && (
+        <Modal label={dialog.product.name} onClose={() => setDialog(null)}>
+          <div className="dialog-content shop-product-detail">
+            <img src={`/storefront/${dialog.product.image}.webp?v=2`} alt="" />
+            <h2>{dialog.product.name}</h2>
+            <p>Курьерская доставка Ozon Fresh</p>
+            <button className="primary full" onClick={() => addItem({ product: dialog.product })}>
+              В корзину · {money(dialog.product.price)}
+            </button>
+          </div>
+        </Modal>
+      )}
+      {dialog?.type === 'reset' && (
+        <Modal label="Сбросить прогресс" onClose={() => setDialog(null)}>
+          <div className="dialog-content">
+            <h2>Сбросить прогресс?</h2>
+            <p>Адрес, настройки, черновики, корзина и заказы будут удалены из этого браузера.</p>
+            <div className="dialog-actions">
+              <button className="secondary" onClick={() => setDialog(null)}>
+                Отмена
+              </button>
+              <button className="primary" onClick={reset}>
+                Сбросить и начать заново
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
       {dialog?.type === 'regenerate' && (
         <Modal label="Новый подбор" onClose={() => setDialog(null)}>
           <div className="dialog-content">
@@ -1007,8 +1120,8 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
             </span>
             <h2>Подобрать новую неделю?</h2>
             <p>
-              Новое меню заменит все 15 блюд, включая ваши ручные замены. Пока подбор идёт, прежнее
-              меню останется сохранённым. При ошибке вы сможете к нему вернуться.
+              Новое меню заменит все блюда, включая добавленные вами. Пока подбор идёт, прежнее меню
+              останется сохранённым. При ошибке вы сможете к нему вернуться.
             </p>
             <div className="dialog-actions">
               <button className="secondary" onClick={() => setDialog(null)}>
@@ -1066,22 +1179,25 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
               <Sparkles size={18} />
             </button>
             {plan && <p className="muted small">Текущее меню и ручные замены будут заменены.</p>}
-            <button className="reset-button" onClick={reset}>
+            <button className="reset-button" onClick={() => setDialog({ type: 'reset' })}>
               Сбросить демонстрацию к началу
             </button>
           </div>
         </Modal>
       )}
-      {(dialog?.type === 'dish' || dialog?.type === 'replace') && plan && (
-        <DishDialog
-          key={`${dialog.type}-${dialog.day}-${dialog.meal}`}
-          dialog={dialog}
-          plan={plan}
-          close={() => setDialog(null)}
-          onReplace={() => setDialog({ ...dialog, type: 'replace' })}
-          onPick={(id) => applyReplacement(dialog.day, dialog.meal, id)}
-        />
-      )}
+      {(dialog?.type === 'dish' || dialog?.type === 'replace' || dialog?.type === 'add') &&
+        plan && (
+          <DishDialog
+            key={`${dialog.type}-${dialog.day}-${dialog.meal}-${dialog.dishIndex}`}
+            dialog={dialog}
+            plan={plan}
+            close={() => setDialog(null)}
+            onReplace={() => setDialog({ ...dialog, type: 'replace' })}
+            onPick={(id) =>
+              applyPick(dialog.day, dialog.meal, id, dialog.dishIndex, dialog.type === 'add')
+            }
+          />
+        )}
     </div>
   );
 }
@@ -1093,22 +1209,24 @@ function DishDialog({
   onReplace,
   onPick,
 }: {
-  dialog: { type: 'dish' | 'replace'; day: number; meal: Meal };
+  dialog: { type: 'dish' | 'replace' | 'add'; day: number; meal: Meal; dishIndex: number };
   plan: Plan;
   close: () => void;
   onReplace: () => void;
   onPick: (id: string) => void;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
-  const dish = byId[plan.days[dialog.day][dialog.meal]],
+  const adding = dialog.type === 'add';
+  const dish = byId[plan.days[dialog.day][dialog.meal][dialog.dishIndex]],
     issues = dishNotices(dish, plan.settings);
-  const options = alternatives(plan, dialog.day, dialog.meal);
+  const options = alternatives(plan, dialog.day, dialog.meal, adding ? null : dialog.dishIndex);
+  const currentPrice = adding ? 0 : dish.price;
   const choice = options.find((x) => x.dish.id === selected);
   return (
     <Modal
-      label={dialog.type === 'dish' ? dish.name : 'Выберите замену'}
+      label={dialog.type === 'dish' ? dish.name : adding ? 'Добавить блюдо' : 'Выберите замену'}
       onClose={close}
-      wide={dialog.type === 'replace'}
+      wide={dialog.type !== 'dish'}
     >
       {dialog.type === 'dish' ? (
         <>
@@ -1183,12 +1301,16 @@ function DishDialog({
           <span className="small-fresh-label">
             {dayNames[dialog.day]} · {mealNames[dialog.meal]}
           </span>
-          <h2>Что попробуем вместо?</h2>
-          <p className="muted">Меняем только «{dish.name}». Остальные 14 блюд сохранятся.</p>
+          <h2>{adding ? 'Что добавим к приёму пищи?' : 'Что попробуем вместо?'}</h2>
+          <p className="muted">
+            {adding
+              ? 'Выберите ещё одно готовое блюдо. Все выбранные позиции сохранятся.'
+              : `Меняем только «${dish.name}». Все остальные блюда сохранятся.`}
+          </p>
           {options.length === 0 ? (
             <div className="empty-options">
               <CircleAlert size={28} />
-              <h3>Подходящих замен пока нет</h3>
+              <h3>{adding ? 'Все подходящие блюда уже выбраны' : 'Подходящих замен пока нет'}</h3>
               <p>
                 В каталоге нет других блюд для этого приёма пищи с вашими исключениями. Вернитесь к
                 настройкам, чтобы изменить условия.
@@ -1215,25 +1337,24 @@ function DishDialog({
                     <strong>
                       {money(o.dish.price)}
                       <small>
-                        {o.dish.price - dish.price > 0 ? '+' : ''}
-                        {o.dish.price - dish.price} ₽
+                        {o.dish.price - currentPrice > 0 ? '+' : ''}
+                        {o.dish.price - currentPrice} ₽
                       </small>
                     </strong>
                     <h3>{o.dish.name}</h3>
                     <p>
-                      {o.dish.weight} г · {o.dish.nutrition?.kcal} ккал
+                      {o.dish.weight} г ·{' '}
+                      {o.dish.nutrition ? `${o.dish.nutrition.kcal} ккал` : 'КБЖУ не указаны'}
                     </p>
                     <span
                       className={
-                        o.week > plan.settings.budget || o.day > 1000
-                          ? 'option-budget-warning'
-                          : 'option-budget-ok'
+                        o.week > plan.settings.budget ? 'option-budget-warning' : 'option-budget-ok'
                       }
                     >
-                      {o.week > plan.settings.budget || o.day > 1000 ? (
+                      {o.week > plan.settings.budget ? (
                         <>
                           <CircleAlert size={14} />
-                          Выше лимита
+                          Выше бюджета недели
                         </>
                       ) : (
                         <>
@@ -1247,17 +1368,15 @@ function DishDialog({
               <div className="replacement-confirm">
                 {choice ? (
                   <div aria-live="polite">
-                    <span>Неделя после замены</span>
+                    <span>{adding ? 'Неделя после добавления' : 'Неделя после замены'}</span>
                     <b className={choice.week > plan.settings.budget ? 'red-text' : ''}>
                       {money(choice.week)}
                     </b>
-                    <small>
-                      Этот день: {money(choice.day)}
-                      {choice.day > 1000 ? ' — выше 1 000 ₽' : ''}
-                    </small>
-                    {(choice.week > plan.settings.budget || choice.day > 1000) && (
+                    <small>Этот день: {money(choice.day)}</small>
+                    {choice.week > plan.settings.budget && (
                       <p className="red-text">
-                        Замена превысит лимит. В меню появится предупреждение.
+                        {adding ? 'Добавление' : 'Замена'} превысит бюджет недели. В меню появится
+                        предупреждение.
                       </p>
                     )}
                   </div>
@@ -1269,7 +1388,7 @@ function DishDialog({
                   disabled={!choice}
                   onClick={() => selected && onPick(selected)}
                 >
-                  Выбрать замену
+                  {adding ? 'Добавить в меню' : 'Выбрать замену'}
                   <Check size={18} />
                 </button>
               </div>

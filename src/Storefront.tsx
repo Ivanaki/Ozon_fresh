@@ -16,22 +16,29 @@ import {
 } from 'lucide-react';
 import { OzonIcon } from './OzonIcons';
 import { money } from '../shared/types';
+import type { Product } from './shop';
 
-export type StoreTab = 'products' | 'catalog' | 'ready' | 'cart';
+export type StoreTab = 'products' | 'catalog' | 'ready' | 'cart' | 'orders';
 const image = (name: string) => `/storefront/${name}.webp?v=2`;
-const ozon = 'https://www.ozon.ru';
-const external = { target: '_blank', rel: 'noreferrer' } as const;
 
 export function FreshHeader({
   onHome,
   onPhone,
   onCart,
+  onOrders,
+  cartCount,
   busy,
+  onAddress,
+  deliveryAddress,
 }: {
   onHome: () => void;
   onPhone?: () => void;
   onCart: () => void;
+  onOrders: () => void;
+  cartCount: number;
   busy: boolean;
+  onAddress: () => void;
+  deliveryAddress: string | null;
 }) {
   return (
     <header className="fresh-site-header">
@@ -40,46 +47,43 @@ export function FreshHeader({
           <button className="ozon-logo" onClick={onHome} aria-label="Ozon Fresh — главная">
             <img src={image('ozon-logo')} alt="Ozon · Чёрная пятница" />
           </button>
-          <a
-            className="ozon-catalog-button"
-            href={`${ozon}/category/supermarket-25000/`}
-            {...external}
-          >
+          <button type="button" className="ozon-catalog-button" disabled>
             <OzonIcon name="grid" />
             Каталог
-          </a>
-          <form className="ozon-search" action={`${ozon}/search/`} target="_blank">
+          </button>
+          <div className="ozon-search">
             <span className="ozon-search-scope">
               Ozon fresh <span>×</span>
             </span>
             <input
-              name="text"
+              disabled
               aria-label="Найти с быстрой доставкой"
               placeholder="Найти с быстрой доставкой"
             />
-            <input name="miniapp" type="hidden" value="supermarket" />
-            <button aria-label="Поиск">
+            <button type="button" aria-label="Поиск" disabled>
               <OzonIcon name="search" />
             </button>
-          </form>
+          </div>
           <div className="ozon-account-actions">
-            <a className="ozon-login" href={`${ozon}/my/main`} {...external}>
+            <span className="ozon-demo-profile">
               <span>
                 <OzonIcon name="user" />
-                <i />
               </span>
-              Войти
-            </a>
-            <a href={`${ozon}/my/orderlist/`} {...external}>
+              Профиль
+            </span>
+            <button onClick={onOrders}>
               <OzonIcon name="orders" />
               Заказы
-            </a>
-            <a href={`${ozon}/my/favorites`} {...external}>
+            </button>
+            <button type="button" disabled>
               <OzonIcon name="heart" />
               Избранное
-            </a>
+            </button>
             <button onClick={onCart}>
-              <OzonIcon name="basket" />
+              <span className="ozon-cart-icon">
+                <OzonIcon name="basket" />
+                {cartCount > 0 && <b aria-label={`${cartCount} в корзине`}>{cartCount}</b>}
+              </span>
               Корзина
             </button>
           </div>
@@ -90,39 +94,33 @@ export function FreshHeader({
               <OzonIcon name="fresh" size={16} />
               Ozon fresh
             </button>
-            <a href={`${ozon}/fintech/signin`} {...external}>
+            <button type="button" disabled>
               <OzonIcon name="bank" size={16} />
               Ozon Банк
-            </a>
-            <a href={`${ozon}/travel/`} {...external}>
+            </button>
+            <button type="button" disabled>
               <Plane size={16} fill="currentColor" />
               Билеты, отели
-            </a>
-            <a href="https://business.ozon.ru/" {...external}>
+            </button>
+            <button type="button" disabled>
               <BriefcaseBusiness size={16} fill="currentColor" />
               Для бизнеса
               <ChevronDown size={12} />
-            </a>
-            <a href={`${ozon}/category/odezhda-obuv-i-aksessuary-7500/`} {...external}>
-              Одежда
-            </a>
-            <a href={`${ozon}/category/elektronika-15500/`} {...external}>
-              Электроника
-            </a>
-            <a href={`${ozon}/highlight/ozon-bank-1332387/`} {...external}>
-              Товары за 1₽
-            </a>
-            <a href={`${ozon}/category/podarochnye-sertifikaty-37234/`} {...external}>
-              Сертификаты
-            </a>
-            <a href="https://sklad.ozon.ru/" {...external}>
-              Склад для Ozon
-            </a>
+            </button>
+            <button type="button" disabled>Одежда</button>
+            <button type="button" disabled>Электроника</button>
+            <button type="button" disabled>Товары за 1₽</button>
+            <button type="button" disabled>Сертификаты</button>
+            <button type="button" disabled>Склад для Ozon</button>
           </nav>
           <div className="ozon-locale">
-            <span title="Фиксированный адрес демонстрации: Москва, Тверская улица, 12, стр. 2">
-              Москва. Уточнить адрес
-            </span>
+            <button
+              className="ozon-address-button"
+              onClick={onAddress}
+              title={deliveryAddress ?? undefined}
+            >
+              {deliveryAddress ?? 'Москва. Уточнить адрес'}
+            </button>
             <span className="ozon-language">
               <i />
               RU
@@ -131,12 +129,16 @@ export function FreshHeader({
         </div>
       </div>
       <div className="fresh-native-header">
-        <button onClick={onHome} className="fresh-native-brand" aria-label="Fresh — главная">
+        <button
+          onClick={onAddress}
+          className="fresh-native-brand"
+          aria-label="Изменить адрес доставки"
+        >
           <img src={image('mobile-fresh-icon')} alt="" />
           <span>
             <b>fresh · за 2 часа</b>
             <small>
-              Тверская ул., 12, стр. 2 <ChevronDown size={13} />
+              <span>{deliveryAddress ?? 'Уточнить адрес'}</span> <ChevronDown size={13} />
             </small>
           </span>
         </button>
@@ -169,25 +171,15 @@ const topCategories = [
   'КНИГИ И КАНЦЕЛЯРИЯ',
 ];
 const quick = [
-  ['quick-sale', 'Скидки и акции', '/highlight/skidki-i-aktsii-1128802/'],
-  ['quick-past', 'Прошлые покупки', '/express/past_purchases/'],
-  ['quick-soon', 'Съешьте скорее', '/highlight/seshte-skoree-2833100/'],
-  ['quick-fresh', 'Продукты Ozon fresh', '/highlight/produkty-ot-ozon-fresh-2993923/'],
-  ['quick-delivery', 'Доставка от продавцов', '/highlight/dostavka-ot-prodavtsov-1441745/'],
-  ['quick-faq', 'Вопросы и ответы', 'https://docs.ozon.ru/common/ozon-fresh/'],
+  ['quick-sale', 'Скидки и акции'],
+  ['quick-past', 'Прошлые покупки'],
+  ['quick-soon', 'Съешьте скорее'],
+  ['quick-fresh', 'Продукты Ozon fresh'],
+  ['quick-delivery', 'Доставка от продавцов'],
+  ['quick-faq', 'Вопросы и ответы'],
 ];
 
-function WeeklyEntry({
-  start,
-  resume,
-  total,
-  compact = false,
-}: {
-  start: () => void;
-  resume?: () => void;
-  total?: number;
-  compact?: boolean;
-}) {
+function WeeklyEntry({ start, compact = false }: { start: () => void; compact?: boolean }) {
   return (
     <section className={`weekly-integration ${compact ? 'weekly-compact' : ''}`}>
       <div className="weekly-integration-copy">
@@ -196,17 +188,11 @@ function WeeklyEntry({
           Новое в Ozon fresh
         </span>
         <h2>Рацион на неделю</h2>
-        <p>5 дней, 15 готовых блюд и две доставки без доплаты</p>
+        <p>5 дней, 15 приёмов пищи и две доставки без доплаты</p>
         <button className="primary" onClick={start}>
-          Собрать мой рацион
+          Открыть рацион
           <ArrowRight size={18} />
         </button>
-        {resume && (
-          <button className="weekly-resume" onClick={resume}>
-            Мой сохранённый рацион · {money(total!)}
-            <ChevronRight size={15} />
-          </button>
-        )}
       </div>
       <div className="weekly-integration-images">
         <img src="/images/salad.webp" alt="" />
@@ -277,21 +263,22 @@ const products = [
     reviews: '4 247 отзывов',
   },
 ];
-function StoreProducts() {
+function StoreProducts({
+  onProduct,
+  onAdd,
+}: {
+  onProduct: (product: Product) => void;
+  onAdd: (product: Product) => void;
+}) {
   return (
     <section className="store-products-block store-white">
       <h2>Скидки недели</h2>
-      <a href={`${ozon}/highlight/skidki-i-aktsii-1128802/`} {...external}>
+      <button type="button" className="store-see-all" disabled>
         Смотреть всё →
-      </a>
+      </button>
       <div className="store-product-grid">
         {products.map((p) => (
-          <a
-            className="store-product"
-            key={p.image}
-            href={`${ozon}/search/?text=${encodeURIComponent(p.name)}&miniapp=supermarket`}
-            {...external}
-          >
+          <article className="store-product" key={p.image}>
             <div className="store-product-image">
               <img src={image(p.image)} alt={p.name} loading="lazy" />
               <Heart size={21} />
@@ -302,18 +289,25 @@ function StoreProducts() {
               <span>−{p.discount}%</span>
             </div>
             {p.brand && <strong>{p.brand}</strong>}
-            <p>{p.name}</p>
+            <p>
+              <button className="store-product-title" onClick={() => onProduct(p)}>
+                {p.name}
+              </button>
+            </p>
             <div className="product-rating">
               <Star size={13} fill="currentColor" />
               <b>{p.rating}</b>
               <MessageCircle size={12} fill="currentColor" />
               {p.reviews}
             </div>
-            <span className="store-add">
-              <OzonIcon name="basket" size={23} />
-              За 30 минут
-            </span>
-          </a>
+            <button
+              className="store-add"
+              onClick={() => onAdd(p)}
+              aria-label={`В корзину: ${p.name}`}
+            >
+              <OzonIcon name="basket" size={23} />В корзину
+            </button>
+          </article>
         ))}
       </div>
     </section>
@@ -321,12 +315,12 @@ function StoreProducts() {
 }
 function DesktopStorefront({
   start,
-  resume,
-  total,
+  onProduct,
+  onAdd,
 }: {
   start: () => void;
-  resume?: () => void;
-  total?: number;
+  onProduct: (product: Product) => void;
+  onAdd: (product: Product) => void;
 }) {
   const [slide, setSlide] = useState(false);
   return (
@@ -340,30 +334,28 @@ function DesktopStorefront({
       </div>
       <nav className="store-category-bar" aria-label="Категории Ozon Fresh">
         {topCategories.map((x) => (
-          <a key={x} href={`${ozon}/category/supermarket-25000/`} {...external}>
+          <button key={x} type="button" disabled>
             {x}
-          </a>
+          </button>
         ))}
       </nav>
       <section className="store-promo-panel store-white">
         <div className="store-promo-grid">
-          <a href={`${ozon}/highlight/5018879/`} {...external}>
-            <img src={image('promo-care')} alt="Покупаю — помогаю" />
-          </a>
+          <WeeklyEntry start={start} />
           <div className="store-stacked-promos">
-            <a href={`${ozon}/highlight/75122`} {...external}>
+            <button type="button" disabled>
               <img src={image('promo-meat')} alt="Мясная лавка" />
-            </a>
-            <a href={`${ozon}/highlight/5093168`} {...external}>
+            </button>
+            <button type="button" disabled>
               <img src={image('promo-fish')} alt="Рыба и морепродукты — до −30%" />
-            </a>
+            </button>
           </div>
-          <a href={`${ozon}/highlight/5038825`} {...external}>
+          <button type="button" disabled>
             <img src={image('promo-energy')} alt="Взбодриться" />
-          </a>
-          <a href={`${ozon}/highlight/5019816`} {...external}>
+          </button>
+          <button type="button" disabled>
             <img src={image(slide ? 'promo-care' : 'promo-yelli')} alt="Yelli — обед для всех!" />
-          </a>
+          </button>
           <button
             className="store-carousel-next"
             aria-label="Следующие предложения"
@@ -373,30 +365,26 @@ function DesktopStorefront({
           </button>
         </div>
         <div className="store-quick-grid">
-          {quick.map(([asset, title, url]) => (
-            <a key={asset} href={url.startsWith('http') ? url : ozon + url} {...external}>
+          {quick.map(([asset, title]) => (
+            <button key={asset} type="button" disabled>
               <img src={image(asset)} alt={title} />
-            </a>
+            </button>
           ))}
         </div>
       </section>
-      <WeeklyEntry start={start} resume={resume} total={total} />
+      <WeeklyEntry start={start} />
       <section className="store-flash-sale store-white">
-        <a
-          className="sale-side"
-          href={`${ozon}/highlight/rasprodazha-11-11-5080561/`}
-          {...external}
-        >
+        <button type="button" className="sale-side" disabled>
           <img src={image('sale-left')} alt="Скидки — все товары" loading="lazy" />
-        </a>
+        </button>
         <div className="flash-sale-middle">
           <div className="flash-heading">
             <h2>Распродажа 11-11</h2>
             <Info size={16} />
-            <a href={`${ozon}/highlight/rasprodazha-11-11-5080561/`} {...external}>
+            <button type="button" disabled>
               Ещё
               <ChevronRight size={17} />
-            </a>
+            </button>
           </div>
           <div className="flash-products">
             {[
@@ -404,29 +392,25 @@ function DesktopStorefront({
               ['sale-coffee', '319', '519', '39', '23'],
               ['sale-ariel', '599', '1399', '58', '53'],
             ].map(([im, price, old, discount, left]) => (
-              <a key={im} href={`${ozon}/highlight/rasprodazha-11-11-5080561/`} {...external}>
+              <button key={im} type="button" disabled>
                 <img src={image(im)} alt="Товар распродажи" loading="lazy" />
-                <div>
+                <span className="flash-product-prices">
                   <b>{price} ₽</b>
                   <del>{old} ₽</del>
                   <span>−{discount}%</span>
-                </div>
-                <p>До 2 ед</p>
-                <span>{left} ед</span>
+                </span>
+                <span className="flash-product-limit">До 2 ед</span>
+                <span className="flash-product-stock">{left} ед</span>
                 <i />
-              </a>
+              </button>
             ))}
           </div>
         </div>
-        <a
-          className="sale-side"
-          href={`${ozon}/highlight/rasprodazha-11-11-5080561/`}
-          {...external}
-        >
+        <button type="button" className="sale-side" disabled>
           <img src={image('sale-right')} alt="Выгодные предложения — все товары" loading="lazy" />
-        </a>
+        </button>
       </section>
-      <StoreProducts />
+      <StoreProducts onProduct={onProduct} onAdd={onAdd} />
       <section className="store-desktop-categories store-white">
         <h2>Очень вкусные продукты</h2>
         <div>
@@ -438,7 +422,12 @@ function DesktopStorefront({
             ['category-meat', 'Мясо, птица и рыба'],
             ['category-new', 'Новинки'],
           ].map(([im, title]) => (
-            <button onClick={title === 'Готовая еда' ? start : undefined} key={im}>
+            <button
+              key={im}
+              type="button"
+              onClick={im === 'category-ready' ? start : undefined}
+              disabled={im !== 'category-ready'}
+            >
               <img src={image(im)} alt="" loading="lazy" />
               <span>{title}</span>
             </button>
@@ -602,16 +591,9 @@ function MobileTiles({
         <button
           className={`native-category-tile tile-span-${tile.span ?? 1} ${tile.tall ? 'tile-tall' : ''}`}
           key={tile.image}
-          onClick={
-            tile.ready
-              ? onReady
-              : () =>
-                  window.open(
-                    `${ozon}/search/?text=${encodeURIComponent(tile.label)}&miniapp=supermarket`,
-                    '_blank',
-                    'noopener,noreferrer'
-                  )
-          }
+          type="button"
+          disabled={!tile.ready}
+          onClick={tile.ready ? onReady : undefined}
           aria-label={tile.label}
         >
           <img src={image(tile.image)} alt={tile.label} loading={priority ? 'eager' : 'lazy'} />
@@ -622,17 +604,16 @@ function MobileTiles({
 }
 function MobileSearch() {
   return (
-    <form className="native-search-bar" action={`${ozon}/search/`} target="_blank">
+    <div className="native-search-bar">
       <div>
         <OzonIcon name="search" size={19} />
         <input
-          name="text"
+          disabled
           placeholder="Найти с быстрой доставкой"
           aria-label="Найти с быстрой доставкой"
         />
-        <input type="hidden" name="miniapp" value="supermarket" />
       </div>
-    </form>
+    </div>
   );
 }
 
@@ -640,32 +621,15 @@ function MobileStorefront({
   tab,
   onTab,
   start,
-  resume,
-  total,
+  onProduct,
+  onAdd,
 }: {
   tab: StoreTab;
   onTab: (tab: StoreTab) => void;
   start: () => void;
-  resume?: () => void;
-  total?: number;
+  onProduct: (product: Product) => void;
+  onAdd: (product: Product) => void;
 }) {
-  if (tab === 'cart')
-    return (
-      <div className="mobile-storefront">
-        <section className="native-empty-cart">
-          <img src={image('mobile-fridge')} alt="Пустой холодильник" />
-          <h1>Здесь пока пусто</h1>
-          <p>Добавьте товары, чтобы оформить заказ</p>
-          <button className="primary" onClick={() => onTab('products')}>
-            Начать покупки
-          </button>
-        </section>
-        <section className="native-section">
-          <h2>Рекомендуем</h2>
-          <WeeklyEntry compact start={start} resume={resume} total={total} />
-        </section>
-      </div>
-    );
   if (tab === 'ready')
     return (
       <div className="mobile-storefront">
@@ -688,7 +652,7 @@ function MobileStorefront({
           />
         </section>
         <div className="native-weekly-wrap">
-          <WeeklyEntry compact start={start} resume={resume} total={total} />
+          <WeeklyEntry compact start={start} />
         </div>
         <section className="native-section">
           <h2>Основное меню</h2>
@@ -713,8 +677,9 @@ function MobileStorefront({
         <MobileTiles tiles={lifestyle} onReady={() => onTab('ready')} priority />
       </section>
       <div className="native-weekly-wrap">
-        <WeeklyEntry compact start={start} resume={resume} total={total} />
+        <WeeklyEntry compact start={start} />
       </div>
+      <StoreProducts onProduct={onProduct} onAdd={onAdd} />
       {mobileSections.map((section) => (
         <section className="native-section" key={section.title}>
           <h2>{section.title}</h2>
@@ -728,43 +693,33 @@ export function FreshHome({
   tab,
   onTab,
   start,
-  resume,
-  total,
+  onProduct,
+  onAdd,
 }: {
   tab: StoreTab;
   onTab: (tab: StoreTab) => void;
   start: () => void;
-  resume?: () => void;
-  total?: number;
+  onProduct: (product: Product) => void;
+  onAdd: (product: Product) => void;
 }) {
   return (
     <>
-      <DesktopStorefront start={start} resume={resume} total={total} />
-      <MobileStorefront tab={tab} onTab={onTab} start={start} resume={resume} total={total} />
+      <DesktopStorefront start={start} onProduct={onProduct} onAdd={onAdd} />
+      <MobileStorefront tab={tab} onTab={onTab} start={start} onProduct={onProduct} onAdd={onAdd} />
     </>
   );
 }
 export function FreshMobileNavigation({
   tab,
   onTab,
-  showTerms,
 }: {
   tab: StoreTab;
   onTab: (tab: StoreTab) => void;
-  showTerms: boolean;
 }) {
   return (
     <div className="native-bottom-fixed">
-      {showTerms && (
-        <div className="native-order-terms">
-          <strong>Заказ от 500 ₽</strong>
-          <i>·</i>
-          <span>доставка 99 ₽</span>
-          <ChevronDown size={13} />
-        </div>
-      )}
       <nav className="native-bottom-nav" aria-label="Мобильная навигация">
-        {(['products', 'catalog', 'ready', 'cart'] as StoreTab[]).map((item, i) => (
+        {(['products', 'catalog', 'ready', 'cart', 'orders'] as StoreTab[]).map((item, i) => (
           <button key={item} className={tab === item ? 'active' : ''} onClick={() => onTab(item)}>
             {i === 0 ? (
               <OzonIcon name="fresh" size={24} />
@@ -772,10 +727,12 @@ export function FreshMobileNavigation({
               <OzonIcon name="grid" size={26} />
             ) : i === 2 ? (
               <CookingPot size={26} />
-            ) : (
+            ) : i === 3 ? (
               <OzonIcon name="basket" size={26} />
+            ) : (
+              <OzonIcon name="orders" size={24} />
             )}
-            <span>{['Продукты', 'Каталог', 'Готовое', 'Корзина'][i]}</span>
+            <span>{['Продукты', 'Каталог', 'Готовое', 'Корзина', 'Заказы'][i]}</span>
           </button>
         ))}
       </nav>

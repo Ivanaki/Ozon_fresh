@@ -41,9 +41,9 @@ export interface Dish {
 }
 export interface PlanDay {
   day: number;
-  breakfast: string;
-  lunch: string;
-  dinner: string;
+  breakfast: string[];
+  lunch: string[];
+  dinner: string[];
 }
 export interface Plan {
   id: string;
@@ -59,6 +59,7 @@ export interface Notice {
   message: string;
   day?: number;
   meal?: Meal;
+  dishIndex?: number;
 }
 export const defaultSettings: Settings = {
   budget: 4000,

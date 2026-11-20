@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import path from 'node:path';
+import { mealModel } from '../shared/mealModel';
 import { createPlan, PlanningError } from './planner';
 import { callPolza } from './polza';
 dotenv.config({ path: '.env.local', quiet: true });
@@ -31,7 +32,8 @@ app.get('/api/health', (_req, res) =>
     ok: true,
     app: 'ozon-fresh-week',
     configured: !!process.env.POLZA_API_KEY,
-    model: 'openai/gpt-oss-120b',
+    model: mealModel.id,
+    provider: mealModel.provider,
   })
 );
 const limiter = rateLimit({

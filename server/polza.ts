@@ -1,4 +1,5 @@
 import { PlanningError, type ModelCall } from './planner';
+import { mealModel } from '../shared/mealModel';
 export const callPolza: ModelCall = async ({ schema, system, user }) => {
   const key = process.env.POLZA_API_KEY;
   if (!key)
@@ -8,11 +9,11 @@ export const callPolza: ModelCall = async ({ schema, system, user }) => {
       'NOT_CONFIGURED'
     );
   const base = process.env.POLZA_BASE_URL || 'https://polza.ai/api/v1';
-  const model = process.env.POLZA_MODEL || 'openai/gpt-oss-120b';
-  const provider = process.env.POLZA_PROVIDER || 'primeintellect/fp4';
-  if (model !== 'openai/gpt-oss-120b' || provider !== 'primeintellect/fp4')
+  const model = process.env.POLZA_MODEL || mealModel.id;
+  const provider = process.env.POLZA_PROVIDER || mealModel.provider;
+  if (model !== mealModel.id || provider !== mealModel.provider)
     throw new PlanningError(
-      'В конфигурации указана другая модель. Для MVP нужны GPT-OSS 120B и primeintellect/fp4.',
+      `Проверьте настройки Polza. Для подбора нужны ${mealModel.name} и ${mealModel.provider}.`,
       503,
       'MODEL_CONFIG'
     );
@@ -30,7 +31,7 @@ export const callPolza: ModelCall = async ({ schema, system, user }) => {
         ],
         stream: false,
         max_tokens: 3000,
-        reasoning: { effort: 'low' },
+        reasoning: { effort: mealModel.reasoningEffort },
         provider: { only: [provider], allow_fallbacks: false, require_parameters: true },
         response_format: {
           type: 'json_schema',
