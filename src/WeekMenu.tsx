@@ -1,0 +1,244 @@
+import { useSyncExternalStore } from 'react';
+import { CircleAlert, Moon, Plus, RefreshCw, Sun, Sunrise, Trash2 } from 'lucide-react';
+import { byId } from '../shared/catalog';
+import { dishNotices, type totals } from '../shared/plan';
+import { dayNames, mealNames, meals, money, shortDays, type Meal, type Plan } from '../shared/types';
+
+export type MealDialog = {
+  type: 'dish' | 'replace' | 'add';
+  day: number;
+  meal: Meal;
+  dishIndex: number;
+};
+
+const mealBands = {
+  breakfast: { title: 'Завтраки', Icon: Sunrise },
+  lunch: { title: 'Обеды', Icon: Sun },
+  dinner: { title: 'Ужины', Icon: Moon },
+};
+
+const phoneViewport = '(max-width: 700px)';
+
+function subscribeToViewport(onChange: () => void) {
+  const query = window.matchMedia(phoneViewport);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+function isPhoneViewport() {
+  return window.matchMedia(phoneViewport).matches;
+}
+
+export function WeekMenu({
+  plan,
+  prices,
+  activeDay,
+  onDayChange,
+  onDishAction,
+  onRemoveDish,
+}: {
+  plan: Plan;
+  prices: ReturnType<typeof totals>;
+  activeDay: number;
+  onDayChange: (day: number) => void;
+  onDishAction: (action: MealDialog) => void;
+  onRemoveDish: (day: number, meal: Meal, dishIndex: number) => void;
+}) {
+  const isPhone = useSyncExternalStore(subscribeToViewport, isPhoneViewport);
+
+  function dayHeading(dayIndex: number) {
+    return (
+      <div className="day-heading" key={dayIndex}>
+        <h2>{dayNames[dayIndex]}</h2>
+        <span>
+          {money(prices.days[dayIndex])}
+          <small>за день</small>
+        </span>
+      </div>
+    );
+  }
+
+  function dayNutrition(dayIndex: number) {
+    const { complete, kcal, protein, fat, carbs } = prices.nutrition[dayIndex];
+    return (
+      <p className="day-nutrition">
+        {complete ? '' : 'Известные КБЖУ: '}
+        {kcal} ккал · Б {Math.round(protein)} · Ж {Math.round(fat)} · У {Math.round(carbs)} г
+        {!complete && ' · часть данных отсутствует'}
+      </p>
+    );
+  }
+
+  function mealGroup(dayIndex: number, meal: Meal) {
+    const dishIds = plan.days[dayIndex][meal];
+    const dayName = dayNames[dayIndex];
+    const mealName = mealNames[meal].toLowerCase();
+
+    return (
+      <div className="meal-group" key={isPhone ? meal : dayIndex} data-meal={meal}>
+        <h3 className="meal-group-title">
+          {isPhone ? mealNames[meal] : dayName}
+          {isPhone && <span>Блюд: {dishIds.length}</span>}
+        </h3>
+        <ul className="meal-dishes" role="list">
+          {dishIds.map((id, dishIndex) => {
+            const dish = byId[id];
+            const hasWarning = dishNotices(dish, plan.settings).length > 0;
+            return (
+              <li key={id}>
+                <article
+                  className={`dish-card ${hasWarning ? 'dish-warning' : ''}`}
+                  data-day={dayIndex}
+                  data-meal={meal}
+                  data-dish={dish.id}
+                >
+                  <button
+                    className="dish-open"
+                    onClick={() => onDishAction({ type: 'dish', day: dayIndex, meal, dishIndex })}
+                    aria-label={`Подробнее: ${dish.name}`}
+                  >
+                    <div className="dish-image">
+                      <img
+                        src={dish.image}
+                        alt={dish.name}
+                        loading={dayIndex > 1 ? 'lazy' : 'eager'}
+                      />
+                      {hasWarning && (
+                        <span className="dish-alert">
+                          <CircleAlert size={16} />
+                          Есть замечание
+                        </span>
+                      )}
+                    </div>
+                    <div className="dish-info">
+                      <b className="dish-price">{money(dish.price)}</b>
+                      <h4>{dish.name}</h4>
+                      <p>
+                        {dish.weight} г <span>·</span>{' '}
+                        {dish.nutrition ? `${dish.nutrition.kcal} ккал` : 'КБЖУ не указаны'}
+                      </p>
+                    </div>
+                  </button>
+                  <button
+                    id={`replace-${dayIndex}-${meal}-${id}`}
+                    className="replace-button"
+                    aria-label={`Заменить: ${dayName}, ${mealName}${dishIndex ? `, ${dish.name}` : ''}`}
+                    onClick={() => onDishAction({ type: 'replace', day: dayIndex, meal, dishIndex })}
+                  >
+                    <RefreshCw size={15} />
+                    Заменить
+                  </button>
+                  {dishIds.length > 1 && (
+                    <button
+                      className="remove-dish"
+                      aria-label={`Убрать: ${dayName}, ${mealName}, ${dish.name}`}
+                      onClick={() => onRemoveDish(dayIndex, meal, dishIndex)}
+                    >
+                      <Trash2 size={14} /> Убрать
+                    </button>
+                  )}
+                </article>
+              </li>
+            );
+          })}
+        </ul>
+        <button
+          id={`add-${dayIndex}-${meal}`}
+          className="add-dish"
+          aria-label={`Добавить блюдо: ${dayName}, ${mealName}`}
+          onClick={() => onDishAction({ type: 'add', day: dayIndex, meal, dishIndex: 0 })}
+        >
+          <Plus size={16} /> Добавить блюдо
+        </button>
+      </div>
+    );
+  }
+
+  if (isPhone) {
+    return (
+      <>
+        <div className="mobile-days" role="tablist" aria-label="День рациона">
+          {shortDays.map((day, i) => (
+            <button
+              role="tab"
+              id={`day-tab-${i}`}
+              aria-selected={activeDay === i}
+              aria-controls={`day-panel-${i}`}
+              tabIndex={activeDay === i ? 0 : -1}
+              key={day}
+              onClick={() => onDayChange(i)}
+              onKeyDown={(e) => {
+                if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+                  e.preventDefault();
+                  const last = shortDays.length - 1;
+                  const next =
+                    e.key === 'Home'
+                      ? 0
+                      : e.key === 'End'
+                        ? last
+                        : (i + (e.key === 'ArrowRight' ? 1 : last)) % shortDays.length;
+                  onDayChange(next);
+                  document.getElementById(`day-tab-${next}`)?.focus();
+                }
+              }}
+            >
+              <b>{day}</b>
+              <small>{money(prices.days[i])}</small>
+            </button>
+          ))}
+        </div>
+        <div>
+          {plan.days.map((day, dayIndex) => (
+            <section
+              id={`day-panel-${dayIndex}`}
+              aria-label={dayNames[dayIndex]}
+              key={day.day}
+              className={`day-column ${activeDay === dayIndex ? 'day-active' : ''}`}
+            >
+              {dayHeading(dayIndex)}
+              <div className="day-meals">{meals.map((meal) => mealGroup(dayIndex, meal))}</div>
+              {dayNutrition(dayIndex)}
+            </section>
+          ))}
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <div className="week-menu-desktop">
+      <div className="week-menu-row week-menu-days">
+        {plan.days.map((_, dayIndex) => dayHeading(dayIndex))}
+      </div>
+      {meals.map((meal) => {
+        const { title, Icon } = mealBands[meal];
+        return (
+          <section
+            key={meal}
+            className="week-meal-band"
+            data-meal={meal}
+            aria-labelledby={`week-meal-${meal}`}
+          >
+            <h2 id={`week-meal-${meal}`} className="week-meal-title">
+              <Icon aria-hidden="true" size={19} /> {title}
+            </h2>
+            <div className="week-menu-row">
+              {plan.days.map((_, dayIndex) => mealGroup(dayIndex, meal))}
+            </div>
+          </section>
+        );
+      })}
+      <section className="week-menu-nutrition" aria-labelledby="week-menu-nutrition-title">
+        <h2 id="week-menu-nutrition-title">КБЖУ по дням</h2>
+        <div className="week-menu-row">
+          {plan.days.map((day, dayIndex) => (
+            <div key={day.day}>
+              <h3>{dayNames[dayIndex]}</h3>
+              {dayNutrition(dayIndex)}
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

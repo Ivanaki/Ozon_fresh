@@ -8,14 +8,12 @@ import {
   CircleAlert,
   Leaf,
   MonitorPlay,
-  Plus,
   RefreshCw,
   Settings2,
   ShieldCheck,
   ShoppingBasket,
   Sparkles,
   Truck,
-  Trash2,
   Utensils,
   X,
 } from 'lucide-react';
@@ -36,7 +34,6 @@ import {
   defaultSettings,
   exclusions,
   mealNames,
-  meals,
   money,
   shortDays,
   type Meal,
@@ -47,6 +44,7 @@ import {
 } from '../shared/types';
 
 import { Modal } from './Modal';
+import { WeekMenu, type MealDialog } from './WeekMenu';
 import { AddressDialog } from './Checkout';
 import { addressLabel, nextDeliveryDates, type DeliveryAddress } from '../shared/checkout';
 import { FreshHeader, FreshHome, FreshMobileNavigation, type StoreTab } from './Storefront';
@@ -73,7 +71,7 @@ import {
 
 type AddItem = { week: string } | { product: Product };
 type DialogState =
-  | { type: 'dish' | 'replace' | 'add'; day: number; meal: Meal; dishIndex: number }
+  | MealDialog
   | { type: 'presenter' | 'regenerate' | 'reset' }
   | { type: 'address'; add?: AddItem }
   | { type: 'product'; product: Product }
@@ -771,148 +769,14 @@ export default function App({ onPhonePreview }: { onPhonePreview?: () => void })
                 <Notices notices={notices} onSelect={openNotice} />
               </details>
             )}
-            <div className="mobile-days" role="tablist" aria-label="День рациона">
-              {shortDays.map((day, i) => (
-                <button
-                  role="tab"
-                  id={`day-tab-${i}`}
-                  aria-selected={activeDay === i}
-                  aria-controls={`day-panel-${i}`}
-                  tabIndex={activeDay === i ? 0 : -1}
-                  key={day}
-                  onClick={() => setActiveDay(i)}
-                  onKeyDown={(e) => {
-                    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
-                      e.preventDefault();
-                      const next =
-                        e.key === 'Home'
-                          ? 0
-                          : e.key === 'End'
-                            ? 4
-                            : (i + (e.key === 'ArrowRight' ? 1 : 4)) % 5;
-                      setActiveDay(next);
-                      document.getElementById(`day-tab-${next}`)?.focus();
-                    }
-                  }}
-                >
-                  <b>{day}</b>
-                  <small>{money(prices.days[i])}</small>
-                </button>
-              ))}
-            </div>
-            <div className="week-grid">
-              {plan.days.map((day, dayIndex) => (
-                <section
-                  id={`day-panel-${dayIndex}`}
-                  aria-label={dayNames[dayIndex]}
-                  key={day.day}
-                  className={`day-column ${activeDay === dayIndex ? 'day-active' : ''}`}
-                >
-                  <div className="day-heading">
-                    <h2>{dayNames[dayIndex]}</h2>
-                    <span>
-                      {money(prices.days[dayIndex])}
-                      <small>за день</small>
-                    </span>
-                  </div>
-                  <div className="day-meals">
-                    {meals.map((meal) => (
-                      <div className="meal-group" key={meal} data-meal={meal}>
-                        <h3 className="meal-group-title">
-                          {mealNames[meal]} <span>Блюд: {day[meal].length}</span>
-                        </h3>
-                        <ul className="meal-dishes" role="list">
-                          {day[meal].map((id, dishIndex) => {
-                            const dish = byId[id],
-                              issues = dishNotices(dish, plan.settings);
-                            return (
-                              <li key={id}>
-                                <article
-                                  className={`dish-card ${issues.length ? 'dish-warning' : ''}`}
-                                  data-day={dayIndex}
-                                  data-meal={meal}
-                                  data-dish={dish.id}
-                                >
-                                  <button
-                                    className="dish-open"
-                                    onClick={() =>
-                                      setDialog({ type: 'dish', day: dayIndex, meal, dishIndex })
-                                    }
-                                    aria-label={`Подробнее: ${dish.name}`}
-                                  >
-                                    <div className="dish-image">
-                                      <img
-                                        src={dish.image}
-                                        alt={dish.name}
-                                        loading={dayIndex > 1 ? 'lazy' : 'eager'}
-                                      />
-                                      {issues.length > 0 && (
-                                        <span className="dish-alert">
-                                          <CircleAlert size={16} />
-                                          Есть замечание
-                                        </span>
-                                      )}
-                                    </div>
-                                    <div className="dish-info">
-                                      <b className="dish-price">{money(dish.price)}</b>
-                                      <h4>{dish.name}</h4>
-                                      <p>
-                                        {dish.weight} г <span>·</span>{' '}
-                                        {dish.nutrition
-                                          ? `${dish.nutrition.kcal} ккал`
-                                          : 'КБЖУ не указаны'}
-                                      </p>
-                                    </div>
-                                  </button>
-                                  <button
-                                    id={`replace-${dayIndex}-${meal}-${id}`}
-                                    className="replace-button"
-                                    aria-label={`Заменить: ${dayNames[dayIndex]}, ${mealNames[meal].toLowerCase()}${dishIndex ? `, ${dish.name}` : ''}`}
-                                    onClick={() =>
-                                      setDialog({ type: 'replace', day: dayIndex, meal, dishIndex })
-                                    }
-                                  >
-                                    <RefreshCw size={15} />
-                                    Заменить
-                                  </button>
-                                  {day[meal].length > 1 && (
-                                    <button
-                                      className="remove-dish"
-                                      aria-label={`Убрать: ${dayNames[dayIndex]}, ${mealNames[meal].toLowerCase()}, ${dish.name}`}
-                                      onClick={() => applyRemoval(dayIndex, meal, dishIndex)}
-                                    >
-                                      <Trash2 size={14} /> Убрать
-                                    </button>
-                                  )}
-                                </article>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                        <button
-                          id={`add-${dayIndex}-${meal}`}
-                          className="add-dish"
-                          aria-label={`Добавить блюдо: ${dayNames[dayIndex]}, ${mealNames[meal].toLowerCase()}`}
-                          onClick={() =>
-                            setDialog({ type: 'add', day: dayIndex, meal, dishIndex: 0 })
-                          }
-                        >
-                          <Plus size={16} /> Добавить блюдо
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="day-nutrition">
-                    {prices.nutrition[dayIndex].complete ? '' : 'Известные КБЖУ: '}
-                    {prices.nutrition[dayIndex].kcal} ккал · Б{' '}
-                    {Math.round(prices.nutrition[dayIndex].protein)} · Ж{' '}
-                    {Math.round(prices.nutrition[dayIndex].fat)} · У{' '}
-                    {Math.round(prices.nutrition[dayIndex].carbs)} г
-                    {!prices.nutrition[dayIndex].complete && ' · часть данных отсутствует'}
-                  </p>
-                </section>
-              ))}
-            </div>
+            <WeekMenu
+              plan={plan}
+              prices={prices}
+              activeDay={activeDay}
+              onDayChange={setActiveDay}
+              onDishAction={setDialog}
+              onRemoveDish={applyRemoval}
+            />
             <section className="menu-delivery-note menu-delivery-picker">
               <div>
                 <h2>
@@ -1209,7 +1073,7 @@ function DishDialog({
   onReplace,
   onPick,
 }: {
-  dialog: { type: 'dish' | 'replace' | 'add'; day: number; meal: Meal; dishIndex: number };
+  dialog: MealDialog;
   plan: Plan;
   close: () => void;
   onReplace: () => void;
