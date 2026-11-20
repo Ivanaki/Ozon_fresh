@@ -45,7 +45,7 @@ with sync_playwright() as p:
     original=saved_plan(saved(page));assert original['source']['kind']=='polza'
     assert len(set(ids(original)))>=9;assert total(original)<=4000
     assert all(not set(CAT[x]['components']).intersection(['рыба','орехи']) for x in ids(original))
-    assert page.locator('.dish-card').count()==15
+    assert page.locator('.dish-card').count()==len(ids(original))
     assert re.sub(r'\s','',page.get_by_test_id('week-total').inner_text())==str(total(original))+'₽'
     page.screenshot(path=str(OUT/'desktop-menu.png'),full_page=True)
     page.locator('.dish-open').first.click()

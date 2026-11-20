@@ -65,8 +65,8 @@ test('an 8000 ₽ budget covers extra courses even when individual days exceed 1
   assert.deepEqual(planNotices(plan), []);
 });
 
-test('a larger budget fills out a sparse default menu within the weekly limit', async () => {
-  const budgets = [5000, 8000, 10000];
+test('a sparse menu is filled out with 4000 ₽ and larger budgets', async () => {
+  const budgets = [4000, 5000, 8000, 10000];
   const counts = [];
   for (const budget of budgets) {
     const plan = await createPlan(
@@ -86,12 +86,51 @@ test('a larger budget fills out a sparse default menu within the weekly limit', 
     }
     assert.equal(plan.source.attempts, 1);
     assert.deepEqual(planNotices(plan), []);
-    assert(totals(plan).week <= budget);
-    counts.push(totals(plan).count);
+    const prices = totals(plan);
+    if (budget === 4000) assert(prices.week >= 3800);
+    assert(prices.week <= budget);
+    assert(prices.nutrition.every(({ complete, kcal }) => complete && kcal >= 1000));
+    counts.push(prices.count);
   }
-  assert.equal(counts[0], 15);
-  assert(counts[1] >= 25);
-  assert(counts[2] >= counts[1]);
+  assert(counts[0] > 15);
+  assert(counts[1] >= counts[0]);
+  assert(counts[2] >= 25);
+  assert(counts[3] >= counts[2]);
+});
+
+test('when budget covers only one extra, it goes to the day with the lowest calories', async () => {
+  const result = response();
+  for (const day of result.days) {
+    day.breakfast = ['B02'];
+    day.lunch = ['L08'];
+    day.dinner = ['D02'];
+  }
+  result.days[4].breakfast = ['B08'];
+  result.days[4].dinner = ['D06'];
+  const start = result.days
+    .flatMap((day) => meals.flatMap((meal) => day[meal]))
+    .reduce((sum, id) => sum + byId[id].price, 0);
+  const budget = start + byId.D02.price;
+  const plan = await createPlan(
+    { ...defaultSettings, budget, wishes: 'На завтрак и обед по одному блюду' },
+    async () => ({ ...result, extra_choices: ['D02'] })
+  );
+  assert.deepEqual(plan.days.slice(0, 4), result.days.slice(0, 4));
+  assert.deepEqual(plan.days[4].dinner, ['D06', 'D02']);
+  assert.equal(totals(plan).week, budget);
+});
+
+test('the model can leave all meals at one dish with a 4000 ₽ budget', async () => {
+  const plan = await createPlan(
+    { ...defaultSettings, wishes: 'Ровно одно блюдо на каждый приём пищи' },
+    async ({ schema }) => {
+      assert((schema as { required: string[] }).required.includes('extra_choices'));
+      const result = response();
+      for (const day of result.days) day.lunch = ['L08'];
+      return { ...result, extra_choices: [] };
+    }
+  );
+  assert.equal(totals(plan).count, 15);
 });
 
 test('a menu with wishes uses only compatible extras from the model and allowed catalog', async () => {

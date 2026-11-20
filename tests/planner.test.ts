@@ -116,7 +116,10 @@ test('over-budget model response is corrected once; catalog determines all sums'
     return varied();
   });
   assert.equal(plan.source.attempts, 2);
-  assert.equal(totals(plan).week, 3645);
+  const catalogPrice = plan.days.flatMap((day) => meals.flatMap((meal) => day[meal]))
+    .reduce((sum, id) => sum + byId[id].price, 0);
+  assert.equal(totals(plan).week, catalogPrice);
+  assert(catalogPrice >= 3645 && catalogPrice <= defaultSettings.budget);
 });
 
 test('soup at every lunch is accepted alongside varied breakfasts without a corrective call', async () => {

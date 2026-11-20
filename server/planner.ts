@@ -103,38 +103,58 @@ export function planningContext(settings: Settings) {
   };
 }
 
+const automaticKcalGuide = 1000;
+
 function completeMenu(
   plan: Plan,
   groups: Record<Meal, Dish[]>,
-  week: number,
   target: number,
   extraChoices: Set<string> | null
 ) {
-  const originalPrice = week;
-  // Add a second course to lunches first, then dinners and breakfasts if needed.
-  for (const meal of ['lunch', 'dinner', 'breakfast'] as const) {
-    const selectedIds = plan.days.flatMap((day) => day[meal]);
-    const options = groups[meal]
-      .filter((dish) => !extraChoices || extraChoices.has(dish.id))
-      .sort(
-        (a, b) =>
-          Number(selectedIds.includes(a.id)) - Number(selectedIds.includes(b.id)) || b.price - a.price
-      );
-    for (const day of plan.days) {
-      if (week >= target) break;
-      if (day[meal].length !== 1) continue;
-      const extra = options.find(
-        (dish) => !day[meal].includes(dish.id) && week + dish.price <= plan.settings.budget
-      );
-      if (extra) {
-        day[meal].push(extra.id);
-        week += extra.price;
-        // Prefer a different extra dish for the next day.
-        options.push(...options.splice(options.indexOf(extra), 1));
-      }
-    }
+  const options = (['lunch', 'dinner', 'breakfast'] as const).flatMap((meal, priority) =>
+    groups[meal].flatMap((dish) =>
+      dish.nutrition && (!extraChoices || extraChoices.has(dish.id))
+        ? [{ dish, meal, priority, kcal: dish.nutrition.kcal }]
+        : []
+    )
+  );
+  let added = false;
+  while (true) {
+    const prices = totals(plan);
+    const remainingBudget = plan.settings.budget - prices.week;
+    const days = plan.days
+      .map((day, i) => ({
+        day,
+        price: prices.days[i],
+        shortfall: prices.nutrition[i].complete
+          ? Math.max(0, automaticKcalGuide - prices.nutrition[i].kcal)
+          : 0,
+      }))
+      .sort((a, b) => b.shortfall - a.shortfall || a.price - b.price);
+    const selectedIds = new Set(plan.days.flatMap((day) => meals.flatMap((meal) => day[meal])));
+    const choice = days
+      .filter(({ shortfall }) => shortfall > 0 || prices.week < target)
+      .map(({ day, shortfall }) => {
+        const candidates = options.filter(
+          ({ dish, meal }) =>
+            day[meal].length === 1 && day[meal][0] !== dish.id && dish.price <= remainingBudget
+        );
+        const [extra] = candidates.sort(
+          (a, b) =>
+            Math.max(0, shortfall - a.kcal) - Math.max(0, shortfall - b.kcal) ||
+            (shortfall ? a.dish.price - b.dish.price : 0) ||
+            Number(selectedIds.has(a.dish.id)) - Number(selectedIds.has(b.dish.id)) ||
+            a.priority - b.priority ||
+            b.dish.price - a.dish.price
+        );
+        return { day, extra };
+      })
+      .find(({ extra }) => extra);
+    if (!choice?.extra) break;
+    choice.day[choice.extra.meal].push(choice.extra.dish.id);
+    added = true;
   }
-  if (week > originalPrice && !extraChoices)
+  if (added && !extraChoices)
     plan.comment = 'К блюдам, подобранным моделью, добавлены позиции в пределах бюджета недели.';
 }
 
@@ -147,7 +167,7 @@ export async function createPlan(raw: unknown, call: ModelCall): Promise<Plan> {
       ['wishes', 'Пожелания должны быть текстом длиной до 800 символов.'],
       ['exclusions', 'Среди исключений есть неизвестный продукт. Выберите исключения из списка.'],
       ['allergens', 'Выберите аллергены из списка.'],
-      ['dailyKcal', `Цель по калориям должна быть целым числом от 1 до ${maxDailyKcal} ккал.`],
+      ['dailyKcal', `Калорийность рациона на день должна быть целым числом от 1 до ${maxDailyKcal} ккал.`],
     ]);
     const reason =
       messages.get(String(field)) ??
@@ -171,7 +191,6 @@ export async function createPlan(raw: unknown, call: ModelCall): Promise<Plan> {
   const canCompleteMenu =
     affordable &&
     settings.dailyKcal === null &&
-    settings.budget > 5000 &&
     settings.scenario === 'normal' &&
     !context.emptyMeals.length;
   const includeExtraChoices = canCompleteMenu && settings.wishes.length > 0;
@@ -215,13 +234,13 @@ export async function createPlan(raw: unknown, call: ModelCall): Promise<Plan> {
     required: includeExtraChoices ? ['days', 'comment', 'extra_choices'] : ['days', 'comment'],
     additionalProperties: false,
   };
-  const target = Math.round(settings.budget * 0.9);
+  const target = Math.round(settings.budget * 0.95);
   const portions =
     settings.dailyKcal !== null
       ? 'Используй daily_kcal_target как цель для суммы kcal каждого дня. Подбирай количество и сочетания блюд так, чтобы каждый день был как можно ближе к цели в рамках бюджета и исключений. Добавляй блюда, если это приближает калорийность дня к цели. Если цель недостижима, подбери ближайший вариант. '
-      : settings.budget <= 5000
-        ? 'По умолчанию выбирай по одному блюду на приём пищи. '
-        : `Используй дополнительный бюджет для более полного меню. Ориентир стоимости всей недели — ${target} рублей, то есть около ${Math.round(target / 5)} рублей за день в среднем. Начни с одного блюда на завтрак и двух на обед (суп и основное, если подходят). Если бюджет позволяет, добавь второе блюдо к ужинам. При бюджете около 8 000 ₽ обычно получается примерно 25–30 блюд за неделю, при 10 000 ₽ и выше — около 30. Распредели дополнения по разным дням. Подбирай сочетающиеся блюда, учитывай пожелания о числе блюд, экономии и размере порций. Ориентир можно снизить, если так лучше соблюдаются пожелания или в каталоге мало подходящих сочетаний. `;
+      : canCompleteMenu
+        ? `Ориентир стоимости всей недели — ${target} рублей. Распределяй бюджет по пяти дням и старайся собрать около ${automaticKcalGuide} ккал или больше в каждый день, если позволяют бюджет и пожелания. Если остаётся запас и есть подходящие сочетания, добавляй второе блюдо к приёму пищи, например суп и основное на обед. Сначала дополни дни с низкой калорийностью. Пожелания о количестве блюд, экономии и размере порций важнее этих ориентиров. `
+        : 'По умолчанию выбирай по одному блюду на приём пищи. ';
   const system =
     'Ты подбираешь демонстрационный рацион из готовых блюд. Верни JSON по схеме: ровно 5 дней по порядку 1..5, в каждом завтрак, обед и ужин соответствующего meal. Используй только точные ID переданного каталога. Цены — из каталога. Общая стоимость всех блюд за пять дней не выше planning_budget. Стоимость отдельных дней может различаться. ' +
     (affordable
@@ -245,7 +264,7 @@ export async function createPlan(raw: unknown, call: ModelCall): Promise<Plan> {
       meal: d.meal,
       price: d.price,
       ingredients: d.ingredients,
-      ...(settings.dailyKcal !== null && { kcal: d.nutrition?.kcal ?? null }),
+      kcal: d.nutrition?.kcal ?? null,
     })),
   };
   const started = Date.now();
@@ -324,11 +343,10 @@ export async function createPlan(raw: unknown, call: ModelCall): Promise<Plan> {
         );
       if (context.minimum <= settings.budget && prices.week > settings.budget)
         throw new Error(`Стоимость ${prices.week} ₽ выше бюджета ${settings.budget} ₽`);
-      if (canCompleteMenu && prices.week < target)
+      if (canCompleteMenu && prices.week < settings.budget)
         completeMenu(
           plan,
           context.groups,
-          prices.week,
           target,
           includeExtraChoices ? new Set(decoded.extra_choices) : null
         );

@@ -593,10 +593,10 @@ export default function App({
               </div>
               <div className="calorie-field">
                 <label className="field-label" htmlFor="daily-kcal">
-                  Цель по калориям <span>Необязательно</span>
+                  Сколько калорий в день вы хотите получать от рациона? <span>Необязательно</span>
                 </label>
                 <p id="daily-kcal-help" className="field-help">
-                  Подберём блюда с учётом дневной цели.
+                  Еду и напитки вне рациона можно не учитывать.
                 </p>
                 <div className="budget-input calorie-input">
                   <input
