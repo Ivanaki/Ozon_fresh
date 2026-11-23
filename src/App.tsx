@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { byId, catalogVersion } from '../shared/catalog';
+import { planWaitLimitMs } from '../shared/mealModel';
 import {
   alternatives,
   addDish,
@@ -249,19 +250,20 @@ export default function App({
     setStage('form');
     const controller = new AbortController();
     requestRef.current = controller;
-    const timer = setTimeout(() => controller.abort(), 100000);
+    const deadline = AbortSignal.timeout(planWaitLimitMs);
+    const signal = AbortSignal.any([controller.signal, deadline]);
     try {
       const response = await fetch('/api/plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(demo ? next : { ...next, scenario: 'normal' }),
-        signal: controller.signal,
+        signal,
       });
       const body = await response.json();
       if (requestRef.current !== controller) return;
       if (!response.ok) {
         const message =
-          demo || ['INVALID_SETTINGS', 'NO_COMPATIBLE_DISHES', 'RATE_LIMIT'].includes(body.code)
+          demo || ['INVALID_SETTINGS', 'NO_COMPATIBLE_DISHES', 'RATE_LIMIT', 'PLAN_TIMEOUT'].includes(body.code)
             ? body.error
             : 'Попробуйте ещё раз через несколько секунд.';
         setError(message || 'Попробуйте повторить подбор.');
@@ -275,12 +277,11 @@ export default function App({
     } catch {
       if (requestRef.current !== controller) return;
       setError(
-        controller.signal.aborted
+        deadline.aborted
           ? 'Подбор занял слишком много времени. Попробуйте ещё раз.'
           : 'Проверьте подключение к интернету и попробуйте ещё раз.'
       );
     } finally {
-      clearTimeout(timer);
       if (requestRef.current === controller) {
         requestRef.current = null;
         setLoading(false);

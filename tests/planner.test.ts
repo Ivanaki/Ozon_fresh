@@ -16,7 +16,7 @@ const varied = () => ({
   ].map(([breakfast, lunch, dinner], i) => ({ day: i + 1, breakfast, lunch, dinner })),
   comment: 'Разные блюда на пять дней.',
 });
-const repeat = (breakfast: string, lunch: string, dinner: string) => ({
+const repeat = (breakfast: string, lunch: string | string[], dinner: string) => ({
   days: Array.from({ length: 5 }, (_, i) => ({ day: i + 1, breakfast, lunch, dinner })),
   comment: 'Меню с повторами.',
 });
@@ -25,7 +25,7 @@ test('known exclusions, unknown composition and unavailable dishes never enter t
   const settings: Settings = {
     ...defaultSettings,
     exclusions: ['яйца', 'молоко', 'рыба', 'орехи', 'глютен', 'мясо', 'морепродукты'],
-    wishes: 'Повторы разрешены',
+    wishes: 'По одному блюду на приём. Повторы разрешены',
   };
   const model: ModelCall = async (request) => {
     const allowed = (request.user as { catalog: { id: string }[] }).catalog;
@@ -37,7 +37,10 @@ test('known exclusions, unknown composition and unavailable dishes never enter t
       assert(byId[d.id].allergens);
       assert(!byId[d.id].components.some((c) => settings.exclusions.includes(c)));
     }
-    return repeat('B06', 'L05', 'D02');
+    return {
+      ...repeat('B06', 'L05', 'D02'),
+      portion_overrides: [{ day: 0, meal: 'lunch', count: 1 }],
+    };
   };
   const plan = await createPlan(settings, model);
   assert.equal(planNotices(plan).length, 0);
@@ -65,12 +68,12 @@ test('invalid settings are rejected before any paid call', async () => {
 });
 
 test('catalog allergens are enforced in the model response and in dish changes', async () => {
-  const settings: Settings = { ...defaultSettings, allergens: ['соя', 'ракообразные'] };
+  const settings: Settings = { ...defaultSettings, budget: 4500, allergens: ['соя', 'ракообразные'] };
   let calls = 0;
   const plan = await createPlan(settings, async ({ user }) => {
     const { catalog } = user as { catalog: { id: string }[] };
     assert(!catalog.some(({ id }) => ['L05', 'L10', 'D10', 'X02'].includes(id)));
-    return repeat('B06', ++calls === 1 ? 'L05' : 'L07', 'D02');
+    return repeat('B08', [++calls === 1 ? 'L05' : 'L07', 'L26'], 'D06');
   });
   assert.equal(calls, 2);
   assert.deepEqual(plan.settings.allergens, settings.allergens);
@@ -86,9 +89,9 @@ test('daily calorie goals reach the model with catalog calories and survive rest
     const request = user as { daily_kcal_target: number; catalog: { id: string; kcal: number }[] };
     assert.equal(request.daily_kcal_target, 1100);
     assert.equal(request.catalog.find((d) => d.id === 'B06')?.kcal, byId.B06.nutrition?.kcal);
-    return repeat('B06', 'L07', 'D02');
+    return repeat('B08', ['L08', 'L26'], 'D09');
   });
-  assert.equal(totals(plan).count, 15);
+  assert(totals(plan).nutrition.every(({ kcal }) => Math.abs(kcal - 1100) <= 20));
   assert.equal(restorePlan(plan)?.settings.dailyKcal, 1100);
   const { dailyKcal, allergens, ...oldSettings } = plan.settings;
   assert.equal(restorePlan({ ...plan, settings: oldSettings })?.settings.dailyKcal, null);
@@ -113,7 +116,7 @@ test('over-budget model response is corrected once; catalog determines all sums'
     calls++;
     if (calls === 1) return repeat('B10', 'L04', 'D10');
     assert('correction' in request.user);
-    return varied();
+    return repeat('B08', ['L08', 'L26'], 'D06');
   });
   assert.equal(plan.source.attempts, 2);
   const catalogPrice = plan.days.flatMap((day) => meals.flatMap((meal) => day[meal]))
@@ -131,7 +134,7 @@ test('soup at every lunch is accepted alongside varied breakfasts without a corr
       ['B07', 'L08', 'D06'],
       ['B08', 'L08', 'D08'],
       ['B10', 'L08', 'D09'],
-    ].map(([breakfast, lunch, dinner], i) => ({ day: i + 1, breakfast, lunch, dinner })),
+    ].map(([breakfast, lunch, dinner], i) => ({ day: i + 1, breakfast, lunch: [lunch, 'L01'], dinner })),
     comment: 'Суп выбран каждый день, так как к обеду он обязателен по пожеланию.',
   };
   let calls = 0;
@@ -149,13 +152,13 @@ test('soup at every lunch is accepted alongside varied breakfasts without a corr
   );
   assert.equal(calls, 1);
   assert.equal(plan.source.attempts, 1);
-  assert.deepEqual(plan.days, response.days.map((d) => ({ ...d, breakfast: [d.breakfast], lunch: [d.lunch], dinner: [d.dinner] })));
-  assert.equal(totals(plan).week, 3425);
+  assert.deepEqual(plan.days, response.days.map((d) => ({ ...d, breakfast: [d.breakfast], dinner: [d.dinner] })));
+  assert.equal(totals(plan).week, 4870);
   assert.equal(planNotices(plan).length, 0);
 });
 
 test('variety is a preference, while the weekly price limit remains strict', async () => {
-  const repeated = await createPlan(defaultSettings, async () => repeat('B02', 'L08', 'D01'));
+  const repeated = await createPlan(defaultSettings, async () => repeat('B08', ['L08', 'L26'], 'D06'));
   assert.equal(repeated.days.length, 5);
   assert.deepEqual(planNotices(repeated), []);
   await assert.rejects(
@@ -224,8 +227,9 @@ test('missing KBJU, unknown composition and known conflict have different explan
   assert(conflicts[0].message.includes('яйца'));
 });
 test('replacement changes one slot, preserves 14 others and calculates the new week', async () => {
-  const plan = await createPlan({ ...defaultSettings, exclusions: ['рыба', 'орехи'] }, async () =>
-    varied()
+  const plan = await createPlan(
+    { ...defaultSettings, wishes: 'По одному блюду на каждый приём пищи', exclusions: ['рыба', 'орехи'] },
+    async () => ({ ...varied(), portion_overrides: [{ day: 0, meal: 'lunch', count: 1 }] })
   );
   const next = replaceDish(plan, 1, 'lunch', 'L08');
   let differences = 0;

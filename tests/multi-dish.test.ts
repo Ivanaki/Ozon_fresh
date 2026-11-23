@@ -50,14 +50,14 @@ test('AI selects soup and a main at the same lunch; every dish enters totals and
 });
 
 test('an 8000 ₽ budget covers extra courses even when individual days exceed 1000 ₽', async () => {
-  const plan = await createPlan({ ...settings, budget: 8000 }, async () => {
+  const plan = await createPlan({ ...settings, budget: 8000, wishes: 'По два блюда на обед и ужин' }, async () => {
     const result = response();
     for (const day of result.days) {
       day.breakfast = ['B04'];
       day.lunch = ['L08', 'L02'];
       day.dinner = ['D02', 'D04'];
     }
-    return result;
+    return { ...result, portion_overrides: [{ day: 0, meal: 'dinner', count: 2 }] };
   });
   assert.equal(plan.source.attempts, 1);
   assert.deepEqual(plan.days[0].lunch, ['L08', 'L02']);
@@ -65,24 +65,24 @@ test('an 8000 ₽ budget covers extra courses even when individual days exceed 1
   assert.deepEqual(planNotices(plan), []);
 });
 
-test('a sparse menu is filled out with 4000 ₽ and larger budgets', async () => {
-  const budgets = [4000, 5000, 8000, 10000];
-  const counts = [];
-  for (const budget of budgets) {
+test('the model gets a two-dish lunch constraint under affordable budgets and filtered catalogs', async () => {
+  for (const budget of [4000, 5000, 8000, 10000]) {
     const plan = await createPlan(
       { ...settings, budget, wishes: '', exclusions: ['рыба', 'орехи'] },
-      async () => {
+      async ({ user }) => {
+        assert.deepEqual((user as { default_portions: object }).default_portions,
+          { breakfast: 1, lunch: 2, dinner: 1 });
         const result = response();
-        for (const day of result.days) day.lunch = ['L08'];
+        for (const day of result.days) day.lunch = ['L08', 'L26'];
         return result;
       }
     );
     for (const day of plan.days) {
-      assert.equal(day.lunch[0], 'L08');
-      for (const meal of meals) {
-        assert.equal(new Set(day[meal]).size, day[meal].length);
-        assert(day[meal].length <= 2);
-      }
+      assert.deepEqual(meals.map((meal) => day[meal].length), [1, 2, 1]);
+      assert.equal(new Set(day.lunch).size, 2);
+      assert(meals.flatMap((meal) => day[meal]).every(
+        (id) => !byId[id].components.some((component) => plan.settings.exclusions.includes(component))
+      ));
     }
     assert.equal(plan.source.attempts, 1);
     assert.deepEqual(planNotices(plan), []);
@@ -90,12 +90,7 @@ test('a sparse menu is filled out with 4000 ₽ and larger budgets', async () =>
     if (budget === 4000) assert(prices.week >= 3800);
     assert(prices.week <= budget);
     assert(prices.nutrition.every(({ complete, kcal }) => complete && kcal >= 1000));
-    counts.push(prices.count);
   }
-  assert(counts[0] > 15);
-  assert(counts[1] >= counts[0]);
-  assert(counts[2] >= 25);
-  assert(counts[3] >= counts[2]);
 });
 
 test('when budget covers only one extra, it goes to the day with the lowest calories', async () => {
@@ -112,8 +107,12 @@ test('when budget covers only one extra, it goes to the day with the lowest calo
     .reduce((sum, id) => sum + byId[id].price, 0);
   const budget = start + byId.D02.price;
   const plan = await createPlan(
-    { ...defaultSettings, budget, wishes: 'На завтрак и обед по одному блюду' },
-    async () => ({ ...result, extra_choices: ['D02'] })
+    { ...defaultSettings, budget, wishes: 'На завтрак и обед по одному блюду, на ужин можно два' },
+    async () => ({
+      ...result,
+      portion_overrides: [{ day: 5, meal: 'dinner', count: 2 }],
+      replacements: [{ day: 5, meal: 'dinner', dishes: ['D06', 'D02'] }],
+    })
   );
   assert.deepEqual(plan.days.slice(0, 4), result.days.slice(0, 4));
   assert.deepEqual(plan.days[4].dinner, ['D06', 'D02']);
@@ -124,27 +123,34 @@ test('the model can leave all meals at one dish with a 4000 ₽ budget', async (
   const plan = await createPlan(
     { ...defaultSettings, wishes: 'Ровно одно блюдо на каждый приём пищи' },
     async ({ schema }) => {
-      assert((schema as { required: string[] }).required.includes('extra_choices'));
+      assert((schema as { required: string[] }).required.includes('portion_overrides'));
       const result = response();
       for (const day of result.days) day.lunch = ['L08'];
-      return { ...result, extra_choices: [] };
+      return { ...result, portion_overrides: [{ day: 0, meal: 'lunch', count: 1 }] };
     }
   );
   assert.equal(totals(plan).count, 15);
 });
 
-test('a menu with wishes uses only compatible extras from the model and allowed catalog', async () => {
+test('a menu with wishes uses only compatible replacements from the model and allowed catalog', async () => {
   const plan = await createPlan(
-    { ...settings, budget: 8000, wishes: 'Одно блюдо на завтрак, суп и второе на обед', exclusions: ['рыба'] },
+    { ...settings, budget: 8000, wishes: 'Два блюда на ужин в понедельник', exclusions: ['рыба'] },
     async (request) => {
-      assert('extra_choices' in (request.schema as { properties: object }).properties);
-      return { ...response(), extra_choices: ['D04', 'D02'] };
+      assert('replacements' in (request.schema as { properties: object }).properties);
+      return {
+        ...response(),
+        portion_overrides: [{ day: 1, meal: 'dinner', count: 2 }],
+        replacements: [
+          { day: 1, meal: 'dinner', dishes: ['D06', 'D04'] },
+          { day: 1, meal: 'dinner', dishes: ['D06', 'D02'] },
+        ],
+      };
     }
   );
   for (const day of plan.days) {
     assert.deepEqual(day.breakfast, ['B08']);
     assert.deepEqual(day.lunch, ['L08', 'L01']);
-    assert.deepEqual(day.dinner, ['D06', 'D02']);
+    assert.deepEqual(day.dinner, day.day === 1 ? ['D06', 'D02'] : ['D06']);
   }
   assert.deepEqual(planNotices(plan), []);
 });

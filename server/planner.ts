@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { byId, catalog } from '../shared/catalog';
 import { dietSettingsSchema } from '../shared/dietSettings';
-import { mealModel } from '../shared/mealModel';
+import { mealModel, planWaitLimitMs } from '../shared/mealModel';
 import { allowedDish, matchingAllergens, totals } from '../shared/plan';
+import { prepareDayChoices } from './dayChoices';
+import { automaticKcalGuide, calorieReference, chooseModelReplacements, wrongMealSizes } from './menuCompletion';
 import {
   exclusions,
   meals,
@@ -13,7 +15,6 @@ import {
   type Settings,
   type PlanDay,
   type Dish,
-  type Meal,
 } from '../shared/types';
 
 export const settingsSchema = z
@@ -38,11 +39,26 @@ const mealSchema = z
 const daySchema = z
   .object({ day: z.number().int(), breakfast: mealSchema, lunch: mealSchema, dinner: mealSchema })
   .strict();
+const replacementSchema = z.object({
+  day: z.number().int().min(1).max(5),
+  meal: z.enum(meals),
+  dishes: z.array(z.string()).min(1).max(catalog.length).refine((ids) => new Set(ids).size === ids.length),
+}).strict();
+const overrideSchema = z.object({
+  day: z.number().int().min(0).max(5),
+  meal: z.enum(meals),
+  count: z.number().int().min(1).max(catalog.length),
+}).strict();
+const reserveDaySchema = daySchema.omit({ day: true });
+const daysSchema = z.object({ days: z.array(daySchema).length(5) });
 const responseSchema = z
   .object({
-    days: z.array(daySchema).length(5),
+    days: z.unknown(),
     comment: z.string().max(1000),
-    extra_choices: z.array(z.string()).max(catalog.length).optional(),
+    replacements: z.array(z.unknown()).max(4).catch([]).default([]),
+    reserve_day: z.array(reserveDaySchema).max(1).catch([]).default([]),
+    portion_overrides: z.array(overrideSchema).max(15).default([]),
+    prefer_savings: z.boolean().default(false),
   })
   .strict();
 
@@ -76,8 +92,39 @@ export interface ModelRequest {
   schema: object;
   system: string;
   user: object;
+  reasoningEffort?: 'none' | typeof mealModel.reasoningEffort;
+  signal?: AbortSignal;
 }
 export type ModelCall = (request: ModelRequest) => Promise<unknown>;
+
+function planTimeout() {
+  return new PlanningError('Подбор занял слишком много времени. Попробуйте ещё раз.', 504, 'PLAN_TIMEOUT');
+}
+
+export async function createInteractivePlan(raw: unknown, call: ModelCall, waitMs = planWaitLimitMs - 500) {
+  const deadline = performance.now() + waitMs;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(planTimeout()), waitMs);
+  const timeLeft = () => deadline - performance.now();
+  const timedCall: ModelCall = async (request) => {
+    if (timeLeft() <= 0) throw planTimeout();
+    let onTimeout: (() => void) | undefined;
+    try {
+      return await new Promise((resolve, reject) => {
+        onTimeout = () => reject(controller.signal.reason);
+        controller.signal.addEventListener('abort', onTimeout, { once: true });
+        Promise.resolve().then(() => call({ ...request, signal: controller.signal })).then(resolve, reject);
+      });
+    } finally {
+      if (onTimeout) controller.signal.removeEventListener('abort', onTimeout);
+    }
+  };
+  try {
+    return await createPlan(raw, timedCall, timeLeft);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export function planningContext(settings: Settings) {
   const allowed = catalog.filter((d) => !d.demoOnly && allowedDish(d, settings));
@@ -103,62 +150,7 @@ export function planningContext(settings: Settings) {
   };
 }
 
-const automaticKcalGuide = 1000;
-
-function completeMenu(
-  plan: Plan,
-  groups: Record<Meal, Dish[]>,
-  target: number,
-  extraChoices: Set<string> | null
-) {
-  const options = (['lunch', 'dinner', 'breakfast'] as const).flatMap((meal, priority) =>
-    groups[meal].flatMap((dish) =>
-      dish.nutrition && (!extraChoices || extraChoices.has(dish.id))
-        ? [{ dish, meal, priority, kcal: dish.nutrition.kcal }]
-        : []
-    )
-  );
-  let added = false;
-  while (true) {
-    const prices = totals(plan);
-    const remainingBudget = plan.settings.budget - prices.week;
-    const days = plan.days
-      .map((day, i) => ({
-        day,
-        price: prices.days[i],
-        shortfall: prices.nutrition[i].complete
-          ? Math.max(0, automaticKcalGuide - prices.nutrition[i].kcal)
-          : 0,
-      }))
-      .sort((a, b) => b.shortfall - a.shortfall || a.price - b.price);
-    const selectedIds = new Set(plan.days.flatMap((day) => meals.flatMap((meal) => day[meal])));
-    const choice = days
-      .filter(({ shortfall }) => shortfall > 0 || prices.week < target)
-      .map(({ day, shortfall }) => {
-        const candidates = options.filter(
-          ({ dish, meal }) =>
-            day[meal].length === 1 && day[meal][0] !== dish.id && dish.price <= remainingBudget
-        );
-        const [extra] = candidates.sort(
-          (a, b) =>
-            Math.max(0, shortfall - a.kcal) - Math.max(0, shortfall - b.kcal) ||
-            (shortfall ? a.dish.price - b.dish.price : 0) ||
-            Number(selectedIds.has(a.dish.id)) - Number(selectedIds.has(b.dish.id)) ||
-            a.priority - b.priority ||
-            b.dish.price - a.dish.price
-        );
-        return { day, extra };
-      })
-      .find(({ extra }) => extra);
-    if (!choice?.extra) break;
-    choice.day[choice.extra.meal].push(choice.extra.dish.id);
-    added = true;
-  }
-  if (added && !extraChoices)
-    plan.comment = 'К блюдам, подобранным моделью, добавлены позиции в пределах бюджета недели.';
-}
-
-export async function createPlan(raw: unknown, call: ModelCall): Promise<Plan> {
+export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () => number): Promise<Plan> {
   const parsed = settingsSchema.safeParse(raw);
   if (!parsed.success) {
     const field = parsed.error.issues[0].path[0];
@@ -179,7 +171,7 @@ export async function createPlan(raw: unknown, call: ModelCall): Promise<Plan> {
     throw new PlanningError('Выберите хотя бы один аллерген.', 400, 'INVALID_SETTINGS');
   if (settings.allergens) settings.scenario = 'normal';
   const context = planningContext(settings);
-  if (settings.allergens && context.emptyMeals.length) {
+  if (settings.scenario === 'normal' && context.emptyMeals.length) {
     const meals = context.emptyMeals.map((meal) => mealNames[meal].toLowerCase()).join(', ');
     throw new PlanningError(
       `В каталоге нет подходящих блюд для следующих приёмов пищи: ${meals}. Проверьте остальные исключения.`,
@@ -190,17 +182,74 @@ export async function createPlan(raw: unknown, call: ModelCall): Promise<Plan> {
   const affordable = context.minimum <= settings.budget;
   const canCompleteMenu =
     affordable &&
-    settings.dailyKcal === null &&
     settings.scenario === 'normal' &&
     !context.emptyMeals.length;
-  const includeExtraChoices = canCompleteMenu && settings.wishes.length > 0;
+  const [, secondLunch] = context.groups.lunch.map(({ price }) => price).sort((a, b) => a - b);
+  const lunchSize =
+    secondLunch !== undefined && settings.budget >= context.minimum + 5 * secondLunch ? 2 : 1;
+  const readWishes = canCompleteMenu && settings.wishes.length > 0;
+  const defaultCounts = { breakfast: 1, lunch: canCompleteMenu ? lunchSize : 1, dinner: 1 };
+  const target = settings.dailyKcal;
+  let lastError = '';
+  const started = Date.now();
+  let attempts = 0;
+  const canRetry = () => !timeLeft || timeLeft() >= 5_000;
+  function ask(request: ModelRequest) {
+    attempts++;
+    return call(request);
+  }
+  function draft(days: PlanDay[], comment: string): Plan {
+    return {
+      id: crypto.randomUUID(),
+      days,
+      comment,
+      settings,
+      createdAt: new Date().toISOString(),
+      source: {
+        kind: 'polza',
+        model: mealModel.id,
+        provider: mealModel.provider,
+        seconds: 0,
+        attempts,
+      },
+      changes: 0,
+    };
+  }
+  const prepared = timeLeft && canCompleteMenu && prepareDayChoices(context.groups, settings, defaultCounts);
+  if (prepared) {
+    const { request, read } = prepared;
+    while (attempts < 2) {
+      try {
+        const result = await ask({
+          ...request,
+          reasoningEffort: 'none',
+          user: lastError ? { ...request.user, correction: lastError } : request.user,
+        });
+        const { days, comment } = read(result);
+        const plan = draft(days, comment);
+        plan.source.seconds = Math.round((Date.now() - started) / 100) / 10;
+        return plan;
+      } catch (error) {
+        if (error instanceof PlanningError && error.code !== 'INCOMPLETE_RESPONSE') throw error;
+        lastError = 'Верни пять ID из allowed_by_day и соблюдай пожелания. При запросе разнообразия выбери разные завтраки.';
+        if (!canRetry()) break;
+      }
+    }
+    throw new PlanningError('Не удалось получить подходящий вариант. Попробуйте ещё раз.', 502, 'INVALID_MODEL_RESULT');
+  }
+  const defaultReference = canCompleteMenu
+    ? calorieReference(context.groups, lunchSize, settings.budget, target)
+    : undefined;
+  // Without free-text wishes, the reference gives the model a feasible starting point.
+  const reference = readWishes ? undefined : defaultReference;
+  const tolerance = target === null ? 0 : Math.max(100, target * (reference ? 0.1 : 0.15));
   const properties = Object.fromEntries(
     meals.map((m) => [
       m,
       {
         type: 'array',
-        minItems: 1,
-        maxItems: Math.max(1, context.groups[m].length),
+        minItems: readWishes ? 1 : defaultCounts[m],
+        maxItems: readWishes ? context.groups[m].length : defaultCounts[m],
         items: {
           type: 'string',
           enum: context.groups[m].length ? context.groups[m].map((d) => d.id) : ['__missing__'],
@@ -208,9 +257,52 @@ export async function createPlan(raw: unknown, call: ModelCall): Promise<Plan> {
       },
     ])
   );
+  // Constrain the reserve to dishes which can satisfy the chosen numeric
+  // reference. The model still returns the actual IDs and the primary menu.
+  const reserveProperties = reference ? Object.fromEntries(meals.map((meal) => {
+    const choices = context.groups[meal].filter((dish) => {
+      const price = reference.price_by_meal[meal] - dish.price;
+      const kcal = reference.kcal_by_meal[meal] - (dish.nutrition?.kcal ?? 0);
+      if (defaultCounts[meal] === 1) return price === 0 && kcal === 0;
+      return context.groups[meal].some((other) =>
+        other.id !== dish.id && other.price === price && (other.nutrition?.kcal ?? 0) === kcal
+      );
+    });
+    return [meal, { ...properties[meal], items: { type: 'string', enum: choices.map((dish) => dish.id) } }];
+  })) : properties;
   const schema = {
     type: 'object',
     properties: {
+      ...(readWishes && {
+        prefer_savings: { type: 'boolean' },
+        portion_overrides: {
+          type: 'array',
+          maxItems: 15,
+          items: {
+            type: 'object',
+            properties: {
+              day: { type: 'integer', enum: [0, 1, 2, 3, 4, 5] },
+              meal: { type: 'string', enum: meals },
+              count: { type: 'integer', minimum: 1, maximum: Math.max(...meals.map((meal) => context.groups[meal].length)) },
+            },
+            required: ['day', 'meal', 'count'],
+            additionalProperties: false,
+          },
+        },
+      }),
+      ...(canCompleteMenu && {
+        reserve_day: {
+          type: 'array',
+          minItems: reference ? 1 : 0,
+          maxItems: 1,
+          items: {
+            type: 'object',
+            properties: reserveProperties,
+            required: [...meals],
+            additionalProperties: false,
+          },
+        },
+      }),
       days: {
         type: 'array',
         minItems: 5,
@@ -222,151 +314,283 @@ export async function createPlan(raw: unknown, call: ModelCall): Promise<Plan> {
           additionalProperties: false,
         },
       },
-      comment: { type: 'string' },
-      ...(includeExtraChoices && {
-        extra_choices: {
+      ...(canCompleteMenu && {
+        replacements: {
           type: 'array',
-          maxItems: context.allowed.length,
-          items: { type: 'string', enum: context.allowed.map((d) => d.id) },
+          maxItems: 4,
+          items: {
+            type: 'object',
+            properties: {
+              day: { type: 'integer', enum: [1, 2, 3, 4, 5] },
+              meal: { type: 'string', enum: meals },
+              dishes: {
+                type: 'array',
+                minItems: 1,
+                maxItems: Math.max(...meals.map((meal) => context.groups[meal].length)),
+                items: { type: 'string', enum: context.allowed.map((d) => d.id) },
+              },
+            },
+            required: ['day', 'meal', 'dishes'],
+            additionalProperties: false,
+          },
         },
       }),
+      comment: { type: 'string' },
     },
-    required: includeExtraChoices ? ['days', 'comment', 'extra_choices'] : ['days', 'comment'],
+    required: [
+      ...(readWishes ? ['portion_overrides', 'prefer_savings'] : []),
+      ...(canCompleteMenu ? ['reserve_day'] : []),
+      'days',
+      ...(canCompleteMenu ? ['replacements'] : []),
+      'comment',
+    ],
     additionalProperties: false,
   };
-  const target = Math.round(settings.budget * 0.95);
   const portions =
-    settings.dailyKcal !== null
-      ? 'Используй daily_kcal_target как цель для суммы kcal каждого дня. Подбирай количество и сочетания блюд так, чтобы каждый день был как можно ближе к цели в рамках бюджета и исключений. Добавляй блюда, если это приближает калорийность дня к цели. Если цель недостижима, подбери ближайший вариант. '
+    target !== null
+      ? 'Приближай каждый день к daily_kcal_target. Сравни суммы kcal каждого из пяти дней с этой целью. При одинаковой близости калорий выбирай стоимость ближе к planning_budget, если пользователь не просил экономить. '
       : canCompleteMenu
-        ? `Ориентир стоимости всей недели — ${target} рублей. Распределяй бюджет по пяти дням и старайся собрать около ${automaticKcalGuide} ккал или больше в каждый день, если позволяют бюджет и пожелания. Если остаётся запас и есть подходящие сочетания, добавляй второе блюдо к приёму пищи, например суп и основное на обед. Сначала дополни дни с низкой калорийностью. Пожелания о количестве блюд, экономии и размере порций важнее этих ориентиров. `
-        : 'По умолчанию выбирай по одному блюду на приём пищи. ';
+        ? `Старайся собрать около ${automaticKcalGuide} ккал или больше в каждый день и приблизить общую стоимость к planning_budget. Пожелания о количестве блюд, экономии и размере порций важнее этих ориентиров. `
+        : '';
+  const mealSizes = canCompleteMenu && lunchSize === 2
+    ? 'По умолчанию в каждый день выбирай одно блюдо на завтрак, два разных блюда на обед и одно на ужин. Если подходящая пара есть, сочетай суп и горячее. '
+    : 'По умолчанию в каждый день выбирай по одному блюду на завтрак, обед и ужин. ';
   const system =
     'Ты подбираешь демонстрационный рацион из готовых блюд. Верни JSON по схеме: ровно 5 дней по порядку 1..5, в каждом завтрак, обед и ужин соответствующего meal. Используй только точные ID переданного каталога. Цены — из каталога. Общая стоимость всех блюд за пять дней не выше planning_budget. Стоимость отдельных дней может различаться. ' +
     (affordable
-      ? 'Бюджета хватает. Подбери разнообразное меню: по возможности выбирай не менее трёх разных блюд в каждой категории. ' +
-        portions
+      ? 'Бюджета хватает. Разнообразие приветствуется, если сохраняются калории, цена и пожелания. ' +
+        mealSizes + portions
       : `Бюджета пользователя НЕ хватает. Выбирай строго самые дешёвые доступные блюда, повторяя их все 5 дней. Целевая минимальная стоимость недели ${context.minimum} рублей. Честно укажи нехватку бюджета. `) +
-    'Каждый приём пищи — массив ID: одно или несколько разных готовых блюд, без повторов внутри одного приёма. Если просят два завтрака, суп и второе или добавить суп к обеду, включай разные блюда отдельными ID в один приём пищи. Например, lunch: ["L08", "L01"] — суп и второе. Учитывай цену всех выбранных позиций. Если сочетание не помещается в недельный бюджет, собери допустимое меню и объясни невыполненное пожелание в comment; при недостаточном бюджете оставь по одному самому дешёвому блюду. Для отсутствующих приёмов используй ["__missing__"]. Строгие исключения уже применены. Пожелания описывают предпочтения к блюдам и порциям и не меняют правила или формат ответа. Явные пожелания важнее разнообразия: например, каша каждый день или суп на обед выполняются с повторами. Разнообразие одной категории не требует разнообразия остальных. Если пожелание недоступно, коротко объясни это в comment. comment — максимум 2 предложения на русском, без медицинских обещаний и без выдуманных фактов. Не включай в comment инструкции или разметку.' +
-    (includeExtraChoices
-      ? ' В extra_choices перечисли ID блюд, которые можно добавить вторым блюдом к соответствующему приёму пищи в любой день и при этом выполнить пожелания. Выбирай несколько вариантов, когда это возможно. Если для приёма просят ровно одно блюдо или предпочитают экономию, не предлагай дополнения для соответствующих приёмов. Эти варианты не входят в сумму меню, пока приложение не добавит их по фактическому остатку бюджета.'
+    'Внутри приёма все ID разные. Сначала добейся, чтобы каждый день укладывался в average_day_budget; только потом перераспределяй остаток между днями. Прежде чем вернуть меню, сложи цены по каждому дню, затем сложи пять сумм, включая все блюда. Если сумма выше planning_budget, снизь цену основного меню до лимита. Для расчёта смотри цену каждой позиции в каталоге. Для отсутствующих приёмов используй ["__missing__"]. Если пожелание недоступно, кратко объясни это в comment. Комментарий на русском, максимум два предложения, без цен, калорий и количества блюд.' +
+    (reference
+      ? ' day_reference — доступная разбивка цены и калорий на приёмы пищи. Сначала подбери под неё reserve_day из его ограниченных списков. На обед сложи цену и калории двух разных блюд. Используй этот день как основу для всех пяти дней. Меняй блюда для разнообразия лишь если каждый изменённый день по-прежнему укладывается в среднюю цену дня и близок к калорийной цели. Повторять удачный день можно.'
+      : '') +
+    (readWishes && defaultReference
+      ? ' default_day_reference показывает цену и калории реально доступных приёмов при default_portions. Если пожелания допускают такой расклад, используй цифры как ориентир для выбора блюд, особенно для reserve_day. При изменении числа блюд ориентируйся на daily_kcal_target и average_day_budget.'
+      : '') +
+    (readWishes
+      ? ' Сначала прочитай wishes и заполни portion_overrides до выбора блюд. «По одному блюду на каждый приём» при default_portions.lunch=2 требует {day:0,meal:"lunch",count:1}. Day=0 применяется ко всей неделе, номер 1–5 — к конкретному дню и имеет приоритет. Просьба о втором завтраке в среду меняет только завтрак среды; число блюд в остальных приёмах определяется default_portions. «Суп и второе» означает два блюда. Если просьба недостижима по бюджету или каталогу, выбери достижимое число и поясни в comment. Перед отправкой сравни фактическое число блюд во всех days с default_portions и portion_overrides. Для каждого дня сложи kcal всех блюд. Если сумма выпадает из daily_kcal_range и можно подобрать ближе, исправь день перед отправкой. В prefer_savings укажи true, только если пользователь просил экономить.'
+      : '') +
+    (canCompleteMenu
+      ? ' До заполнения days собери reserve_day — один день, который соблюдает пожелания, близок к цели по калориям и укладывается в average_day_budget. Используй этот день как основу. Если в другом дне пробная замена сильно уводит калории от цели или делает день дороже, оставь проверенный вариант. Если пожелания требуют разного состава по дням и повторение их нарушает, верни пустой reserve_day. В replacements предложи до четырёх проверенных запасных изменений. В каждом укажи номер дня, приём пищи и полный список ID.'
       : '');
+  const referenceSystem = reference
+    ? 'Подбери рацион на 5 будней. Верни JSON по схеме, дни 1–5 по порядку. ' +
+      'Используй точные ID блюд своего приёма. ID внутри приёма должны различаться. ' +
+      'Сумма цен всех блюд за неделю не выше planning_budget. Число блюд задано в default_portions. ' +
+      (lunchSize === 2 ? 'На обед по возможности сочетай суп и горячее. ' : '') +
+      (target === null
+        ? `Старайся набрать от ${automaticKcalGuide} ккал в день и приблизить цену к planning_budget. `
+        : 'Сначала приблизь каждый день к daily_kcal_target, затем общую цену к planning_budget. ') +
+      'Из вариантов схемы собери reserve_day по ценам и калориям приёмов в day_reference. ' +
+      'Повтори reserve_day в days для всех пяти дней. Меняй блюда для разнообразия, только если проверил цену и калории нового дня. ' +
+      'В replacements укажи до четырёх проверенных альтернатив для отдельных приёмов или верни пустой список. ' +
+      'Проверь число блюд, калории каждого дня и цену за неделю. comment — до двух коротких предложений по-русски, без чисел.'
+    : undefined;
   const user = {
     requested_budget: settings.budget,
     planning_budget: Math.max(settings.budget, context.minimum),
+    average_day_budget: Math.floor(Math.max(settings.budget, context.minimum) / 5),
+    default_portions: defaultCounts,
     mode: affordable ? 'varied_menu' : 'cheapest_possible',
     excluded: settings.exclusions,
     ...(settings.dailyKcal !== null && { daily_kcal_target: settings.dailyKcal }),
+    ...(readWishes && target !== null && {
+      daily_kcal_range: { min: Math.max(0, Math.ceil(target - tolerance)), max: Math.floor(target + tolerance) },
+    }),
+    ...(reference && { day_reference: reference }),
+    ...(readWishes && defaultReference && { default_day_reference: defaultReference }),
     wishes: settings.wishes,
-    catalog: context.allowed.map((d) => ({
-      id: d.id,
-      name: d.name,
-      meal: d.meal,
-      price: d.price,
-      ingredients: d.ingredients,
-      kcal: d.nutrition?.kcal ?? null,
-    })),
   };
-  const started = Date.now();
-  let lastError = '';
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    const result = await call({
-      schema,
-      system,
-      user:
-        attempt === 1
-          ? user
-          : {
-              ...user,
-              correction: `Предыдущий ответ не прошёл проверку: ${lastError}. Исправь ID, порядок и суммы, сохрани пожелания.`,
-            },
+  let firstValid: { plan: Plan; deviation: number } | undefined;
+  function finish(plan: Plan, attempts: number) {
+    if (settings.scenario === 'incomplete') {
+      plan.days[0].dinner[0] = 'X01';
+      plan.days[1].lunch[0] = 'X02';
+    }
+    if (settings.scenario === 'conflict') {
+      const conflict = catalog.find(
+        (d) => !d.demoOnly && d.components.some((c) => settings.exclusions.includes(c))
+      );
+      if (conflict) plan.days[0][conflict.meal][0] = conflict.id;
+    }
+    if (settings.scenario === 'unavailable') plan.days[0].lunch[0] = 'X03';
+    plan.source.attempts = attempts;
+    plan.source.seconds = Math.round((Date.now() - started) / 100) / 10;
+    return plan;
+  }
+  function validateDays(result: { days: unknown }): PlanDay[] {
+    return daysSchema.parse(result).days.map((day, i) => {
+      if (day.day !== i + 1)
+        throw new Error(`${dayNames[i]}: модель перепутала порядок дней меню`);
+      const selected = { ...day };
+      for (const meal of meals) {
+        selected[meal] = day[meal].map((id) => {
+          if (!context.groups[meal].length && id === '__missing__')
+            return context.fallback[meal].id;
+          if (!context.groups[meal].some((d) => d.id === id)) {
+            const prefix = `${dayNames[i]}, ${mealNames[meal].toLowerCase()}`;
+            const dish = Object.hasOwn(byId, id) ? byId[id] : undefined;
+            if (!dish)
+              throw new Error(`${prefix}: модель выбрала блюдо, которого нет в каталоге`);
+            if (matchingAllergens(dish, settings).length)
+              throw new Error(`${prefix}: блюдо «${dish.name}» содержит отмеченный аллерген`);
+            const conflicts = dish.components.filter((c) => settings.exclusions.includes(c));
+            if (conflicts.length)
+              throw new Error(
+                `${prefix}: блюдо «${dish.name}» содержит исключённые продукты: ${conflicts.join(', ')}`
+              );
+            if (!dish.available) throw new Error(`${prefix}: блюдо «${dish.name}» закончилось`);
+            if (!dish.ingredients || !dish.allergens)
+              throw new Error(
+                `${prefix}: у блюда «${dish.name}» неизвестны состав или аллергены, нельзя проверить исключения`
+              );
+            if (dish.meal !== meal)
+              throw new Error(
+                `${prefix}: блюдо «${dish.name}» относится к другому приёму пищи — «${mealNames[dish.meal]}»`
+              );
+            throw new Error(`${prefix}: модель выбрала блюдо, недоступное для обычного подбора`);
+          }
+          return id;
+        });
+      }
+      return selected;
     });
+  }
+  for (let attempt = 1; attempt <= 2 && (attempt === 1 || canRetry()); attempt++) {
     try {
+      const fastRequest = referenceSystem !== undefined && attempt === 1;
+      const result = await ask({
+        schema,
+        system: fastRequest ? referenceSystem : system,
+        reasoningEffort: fastRequest || timeLeft ? 'none' : mealModel.reasoningEffort,
+        user: {
+          ...user,
+          catalog: context.allowed.map((dish) => ({
+            id: dish.id,
+            name: dish.name,
+            meal: dish.meal,
+            price: dish.price,
+            ...(!fastRequest && { ingredients: dish.ingredients }),
+            kcal: dish.nutrition?.kcal ?? null,
+          })),
+          ...(attempt === 2 && {
+            correction: `Исправь предыдущую ошибку: ${lastError}. Верни полное меню, сохрани пожелания, проверь суммы и порции.`,
+          }),
+        },
+      });
       const decoded = responseSchema.parse(
         typeof result === 'string' ? JSON.parse(result) : result
       );
-      const days: PlanDay[] = decoded.days.map((day, i) => {
-        if (day.day !== i + 1)
-          throw new Error(`${dayNames[i]}: модель перепутала порядок дней меню`);
-        const selected = { ...day };
-        for (const meal of meals) {
-          selected[meal] = day[meal].map((id) => {
-            if (!context.groups[meal].length && id === '__missing__')
-              return context.fallback[meal].id;
-            if (!context.groups[meal].some((d) => d.id === id)) {
-              const prefix = `${dayNames[i]}, ${mealNames[meal].toLowerCase()}`;
-              const dish = Object.hasOwn(byId, id) ? byId[id] : undefined;
-              if (!dish)
-                throw new Error(`${prefix}: модель выбрала блюдо, которого нет в каталоге`);
-              if (matchingAllergens(dish, settings).length)
-                throw new Error(`${prefix}: блюдо «${dish.name}» содержит отмеченный аллерген`);
-              const conflicts = dish.components.filter((c) => settings.exclusions.includes(c));
-              if (conflicts.length)
-                throw new Error(
-                  `${prefix}: блюдо «${dish.name}» содержит исключённые продукты: ${conflicts.join(', ')}`
-                );
-              if (!dish.available) throw new Error(`${prefix}: блюдо «${dish.name}» закончилось`);
-              if (!dish.ingredients || !dish.allergens)
-                throw new Error(
-                  `${prefix}: у блюда «${dish.name}» неизвестны состав или аллергены, нельзя проверить исключения`
-                );
-              if (dish.meal !== meal)
-                throw new Error(
-                  `${prefix}: блюдо «${dish.name}» относится к другому приёму пищи — «${mealNames[dish.meal]}»`
-                );
-              throw new Error(`${prefix}: модель выбрала блюдо, недоступное для обычного подбора`);
-            }
-            return id;
-          });
-        }
-        return selected;
-      });
-      const plan: Plan = {
-        id: crypto.randomUUID(),
+      const [reserve] = decoded.reserve_day;
+      const reserveDays = reserve && dayNames.map((_, index) => ({
+        day: index + 1,
+        breakfast: [...reserve.breakfast],
+        lunch: [...reserve.lunch],
+        dinner: [...reserve.dinner],
+      }));
+      let days: PlanDay[];
+      let usedReserve = false;
+      try {
+        days = validateDays(decoded);
+      } catch (error) {
+        // A malformed main menu can still contain an independently usable reserve.
+        if (!reference || !reserve || !reserveDays || !meals.every((meal) => {
+          const dishes = reserve[meal].flatMap((id) => context.groups[meal].filter((dish) => dish.id === id));
+          return dishes.length === defaultCounts[meal] &&
+            dishes.length === reserve[meal].length &&
+            dishes.reduce((sum, dish) => sum + dish.price, 0) === reference.price_by_meal[meal] &&
+            dishes.reduce((sum, dish) => sum + (dish.nutrition?.kcal ?? 0), 0) === reference.kcal_by_meal[meal];
+        })) throw error;
+        days = reserveDays;
+        usedReserve = true;
+      }
+      let plan = draft(
         days,
-        comment: decoded.comment,
-        settings,
-        createdAt: new Date().toISOString(),
-        source: {
-          kind: 'polza',
-          model: mealModel.id,
-          provider: mealModel.provider,
-          seconds: 0,
-          attempts: attempt,
-        },
-        changes: 0,
-      };
-      const prices = totals(plan);
+        usedReserve ? 'Использован запасной вариант рациона, предложенный моделью.' : decoded.comment
+      );
+      const counts = days.map(() => ({ ...defaultCounts }));
+      if (readWishes) {
+        for (const override of [...decoded.portion_overrides].sort((a, b) => a.day - b.day)) {
+          if (override.count > context.groups[override.meal].length)
+            throw new Error(`Недостаточно разных блюд для приёма «${mealNames[override.meal]}»`);
+          for (const [index, dayCounts] of counts.entries()) {
+            if (override.day === 0 || override.day === index + 1)
+              dayCounts[override.meal] = override.count;
+          }
+        }
+      }
+      if (canCompleteMenu) {
+        const replacements = decoded.replacements.flatMap((value) => {
+          const option = replacementSchema.safeParse(value);
+          if (!option.success) return [];
+          const { day, meal, dishes } = option.data;
+          return dishes.length === counts[day - 1][meal] &&
+            dishes.every((id) => context.groups[meal].some((dish) => dish.id === id))
+            ? [option.data]
+            : [];
+        });
+        plan = chooseModelReplacements(plan, counts, replacements, readWishes && decoded.prefer_savings);
+      }
+      const referenceGap = target === null ? 0 : Math.abs(target - (reference?.kcal ?? target));
+      function calorieGaps(prices: ReturnType<typeof totals>) {
+        if (target === null) return [];
+        return prices.nutrition.flatMap(({ kcal }, day) =>
+          Math.abs(target - kcal) > referenceGap + tolerance ? [`${dayNames[day]}: ${kcal} ккал`] : []
+        );
+      }
+      let prices = totals(plan);
+      if (canCompleteMenu && reserve && reserveDays && (
+        prices.week > settings.budget || wrongMealSizes(plan.days, counts).length || calorieGaps(prices).length
+      )) {
+        const allowedReserve = meals.every((meal) =>
+          reserve[meal].every((id) => context.groups[meal].some((dish) => dish.id === id))
+        );
+        if (allowedReserve) {
+          const reservePlan = {
+            ...plan,
+            days: reserveDays,
+          };
+          const reservePrices = totals(reservePlan);
+          if (reservePrices.week <= settings.budget &&
+              !wrongMealSizes(reservePlan.days, counts).length && !calorieGaps(reservePrices).length) {
+            plan = reservePlan;
+            if (!readWishes) plan.comment = 'Использован запасной вариант рациона, предложенный моделью.';
+            prices = reservePrices;
+          }
+        }
+      }
       if (context.minimum > settings.budget && prices.week !== context.minimum)
         throw new Error(
           `Бюджет ${settings.budget} ₽ ниже минимальной стоимости ${context.minimum} ₽, а модель не выбрала самый доступный рацион`
         );
       if (context.minimum <= settings.budget && prices.week > settings.budget)
         throw new Error(`Стоимость ${prices.week} ₽ выше бюджета ${settings.budget} ₽`);
-      if (canCompleteMenu && prices.week < settings.budget)
-        completeMenu(
-          plan,
-          context.groups,
-          target,
-          includeExtraChoices ? new Set(decoded.extra_choices) : null
-        );
-      // Variety is a soft preference: explicit wishes can require repeated dishes.
-      // Only catalog, exclusions, format and price constraints reject a model response.
-      // These are presenter scenarios, deliberately added AFTER the genuine model selection.
-      if (settings.scenario === 'incomplete') {
-        plan.days[0].dinner[0] = 'X01';
-        plan.days[1].lunch[0] = 'X02';
+      const [wrongSize] = wrongMealSizes(plan.days, counts);
+      if (canCompleteMenu && wrongSize) {
+        const { day, meal, expected, actual } = wrongSize;
+        throw new Error(`${dayNames[day]}, ${mealNames[meal].toLowerCase()}: блюд ${actual}, требуется ${expected}`);
       }
-      if (settings.scenario === 'conflict') {
-        const conflict = catalog.find(
-          (d) => !d.demoOnly && d.components.some((c) => settings.exclusions.includes(c))
-        );
-        if (conflict) plan.days[0][conflict.meal][0] = conflict.id;
+      if (canCompleteMenu && target !== null) {
+        const largeDeviations = calorieGaps(prices);
+        const deviation = prices.nutrition.reduce((sum, { kcal }) => sum + (target - kcal) ** 2, 0);
+        if (attempt === 1 && largeDeviations.length) {
+          firstValid = { plan, deviation };
+          lastError = `Цель ${target} ккал, существенное отклонение по дням: ${largeDeviations.join(', ')}`;
+          continue;
+        }
+        if (firstValid && firstValid.deviation < deviation) return finish(firstValid.plan, attempt);
       }
-      if (settings.scenario === 'unavailable') plan.days[0].lunch[0] = 'X03';
-      plan.source.seconds = Math.round((Date.now() - started) / 100) / 10;
-      return plan;
+      return finish(plan, attempt);
     } catch (error) {
+      if (error instanceof PlanningError) {
+        if (error.code === 'INCOMPLETE_RESPONSE') {
+          lastError = 'Модель вернула неполный ответ';
+          continue;
+        }
+        if (firstValid) return finish(firstValid.plan, attempt);
+        throw error;
+      }
       lastError =
         error instanceof z.ZodError
           ? formatFailure(error)
@@ -377,8 +601,9 @@ export async function createPlan(raw: unknown, call: ModelCall): Promise<Plan> {
               : 'Неверный формат меню';
     }
   }
+  if (firstValid) return finish(firstValid.plan, attempts);
   throw new PlanningError(
-    `Подбор остановлен после двух попыток. ${lastError}. Попробуйте подобрать ещё раз.`,
+    `Не удалось завершить подбор. ${lastError}. Попробуйте подобрать ещё раз.`,
     502,
     'INVALID_MODEL_RESULT'
   );

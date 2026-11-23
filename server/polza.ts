@@ -1,6 +1,6 @@
 import { PlanningError, type ModelCall } from './planner';
 import { mealModel } from '../shared/mealModel';
-export const callPolza: ModelCall = async ({ schema, system, user }) => {
+export const callPolza: ModelCall = async ({ schema, system, user, signal, reasoningEffort = mealModel.reasoningEffort }) => {
   const key = process.env.POLZA_API_KEY;
   if (!key)
     throw new PlanningError(
@@ -21,7 +21,7 @@ export const callPolza: ModelCall = async ({ schema, system, user }) => {
     const response = await fetch(`${base.replace(/\/$/, '')}/chat/completions`, {
       method: 'POST',
       redirect: 'error',
-      signal: AbortSignal.timeout(45000),
+      signal: signal ?? AbortSignal.timeout(45_000),
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({
         model,
@@ -30,8 +30,8 @@ export const callPolza: ModelCall = async ({ schema, system, user }) => {
           { role: 'user', content: JSON.stringify(user) },
         ],
         stream: false,
-        max_tokens: 3000,
-        reasoning: { effort: mealModel.reasoningEffort },
+        max_tokens: 4500,
+        reasoning: { effort: reasoningEffort },
         provider: { only: [provider], allow_fallbacks: false, require_parameters: true },
         response_format: {
           type: 'json_schema',
@@ -63,6 +63,7 @@ export const callPolza: ModelCall = async ({ schema, system, user }) => {
     return choice.message.content;
   } catch (error) {
     if (error instanceof PlanningError) throw error;
+    if (signal?.aborted) throw signal.reason;
     const cause = error instanceof Error ? error.cause : undefined;
     console.warn(
       JSON.stringify({

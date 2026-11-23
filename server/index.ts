@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import path from 'node:path';
 import { mealModel } from '../shared/mealModel';
-import { createPlan, PlanningError } from './planner';
+import { createInteractivePlan, PlanningError } from './planner';
 import { callPolza } from './polza';
 dotenv.config({ path: '.env.local', quiet: true });
 const app = express();
@@ -57,7 +57,7 @@ app.post('/api/plan', limiter, async (req, res, next) => {
   active++;
   res.set('Cache-Control', 'no-store');
   try {
-    res.json(await createPlan(req.body, callPolza));
+    res.json(await createInteractivePlan(req.body, callPolza));
   } catch (error) {
     next(error);
   } finally {

@@ -4,3 +4,5 @@ export const mealModel = {
   provider: 'particle-ai/us/flex',
   reasoningEffort: 'low',
 } as const;
+
+export const planWaitLimitMs = 15_000;
