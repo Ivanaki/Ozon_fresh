@@ -812,6 +812,10 @@ export default function App({
                   Цель {formatNumber(plan.settings.dailyKcal)} ккал в день
                 </span>
               )}
+              <span data-testid="week-variety">
+                <Utensils size={16} aria-hidden="true" />
+                Разные блюда за неделю: {prices.distinctDishes} из {prices.count}
+              </span>
             </div>
             {demo && plan.settings.scenario !== 'normal' && (
               <div className="scenario-tag">

@@ -91,6 +91,7 @@ export function totals(plan: Plan) {
     days,
     week: days.reduce((sum, n) => sum + n, 0),
     count: dishes.reduce((sum, items) => sum + items.length, 0),
+    distinctDishes: new Set(dishes.flatMap(items => items.map(dish => dish.id))).size,
     nutrition,
   };
 }

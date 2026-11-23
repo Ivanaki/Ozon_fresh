@@ -40,22 +40,43 @@ function changedMeals(before: PlanDay[], after: PlanDay[]) {
   );
 }
 
-test('interactive selection permits Wednesday options on Wednesday only and prices the chosen dishes', async () => {
+test('interactive selection offers affordable weeks with the extra breakfast on Wednesday only', async () => {
   const settings = { ...defaultSettings, budget: 6500, dailyKcal: 1600, wishes: 'По два блюда на завтрак в среду.' };
   let calls = 0;
   const plan = await createInteractivePlan(settings, async ({ user, reasoningEffort }) => {
-    const { allowed_by_day, day_options } = user as { allowed_by_day: number[][]; day_options: { kcal: number; price: number }[] };
+    const { weeks, day_options } = user as {
+      weeks: { id: number; price: number; day_ids: number[] }[];
+      day_options: { id: number; kcal: number; breakfast: string[] }[];
+    };
     assert.equal(reasoningEffort, 'none');
-    assert(day_options.every(({ kcal, price }) => Math.abs(kcal - 1600) <= 50 && price <= 1300));
-    assert(!allowed_by_day[0].includes(allowed_by_day[2][0]));
-    const selected_days = allowed_by_day.map(ids => ids[0]);
-    if (++calls === 1) selected_days[2] = allowed_by_day[0][0];
-    return { selected_days, comment: 'Рацион.' };
+    assert(day_options.every(({ kcal }) => Math.abs(kcal - 1600) <= 50));
+    for (const week of weeks) {
+      assert(week.price <= settings.budget);
+      assert.deepEqual(week.day_ids.map(id => day_options.find(day => day.id === id)?.breakfast.length), [1, 1, 2, 1, 1]);
+    }
+    return { selected_week: ++calls === 1 ? 0 : weeks[0].id, comment: 'Рацион.' };
   });
   assert.equal(plan.source.attempts, 2);
   assert.deepEqual(plan.days.map(day => day.breakfast.length), [1, 1, 2, 1, 1]);
   assert(totals(plan).week <= settings.budget);
-  assert(totals(plan).nutrition.every(({ kcal }) => kcal === 1600));
+  assert(totals(plan).nutrition.every(({ kcal }) => Math.abs(kcal - 1600) <= 50));
+});
+
+test('the 4000-ruble week varies every meal and can redistribute the daily spend', async () => {
+  const plan = await createInteractivePlan(defaultSettings, async ({ user }) => {
+    const { weeks } = user as { weeks: { id: number; distinct_dishes: number }[] };
+    assert(weeks.every(week => week.distinct_dishes >= 8));
+    return { selected_week: weeks[0].id, comment: 'Рацион.' };
+  });
+  const summary = totals(plan);
+  assert.equal(plan.source.attempts, 1);
+  assert.equal(summary.count, 20);
+  assert(summary.distinctDishes >= 8);
+  assert(summary.week <= defaultSettings.budget);
+  assert(summary.days.some(price => price > defaultSettings.budget / plan.days.length));
+  for (const meal of meals) {
+    assert(new Set(plan.days.map(day => day[meal].join())).size > 1);
+  }
 });
 
 test('an interactive timeout aborts the upstream call and skips a retry', async () => {
@@ -90,8 +111,8 @@ test('precomputed options preserve dish categories and exclude poultry mentioned
   ] as const;
   for (const { wishes, budget, matches } of profiles) {
     const plan = await createInteractivePlan({ ...defaultSettings, wishes, budget, exclusions: ['рыба', 'орехи'] }, async ({ user }) => {
-      const { allowed_by_day } = user as { allowed_by_day: number[][] };
-      return { selected_days: allowed_by_day.map(ids => ids[0]), comment: 'Рацион.' };
+      const { weeks } = user as { weeks: { id: number }[] };
+      return { selected_week: weeks[0].id, comment: 'Рацион.' };
     });
     assert(plan.days.every(matches));
     assert(totals(plan).week <= budget);

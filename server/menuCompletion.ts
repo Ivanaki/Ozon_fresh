@@ -63,14 +63,17 @@ export function chooseModelReplacements(
 ): Plan {
   const target = plan.settings.dailyKcal;
   function evaluate(candidate: Plan) {
-    const { week, nutrition } = totals(candidate);
+    const { week, nutrition, distinctDishes } = totals(candidate);
     const sizeErrors = wrongMealSizes(candidate.days, counts).length;
     const overBudget = Math.max(0, week - candidate.settings.budget);
     const deviation = nutrition.reduce((sum, { kcal }) => {
       const gap = target === null ? Math.max(0, automaticKcalGuide - kcal) : target - kcal;
       return sum + gap ** 2;
     }, 0);
-    return [sizeErrors + Number(overBudget > 0), sizeErrors, overBudget, deviation, preferSavings ? week : -week];
+    return [
+      sizeErrors + Number(overBudget > 0), sizeErrors, overBudget, deviation,
+      ...(preferSavings ? [week, -distinctDishes] : [-distinctDishes, -week]),
+    ];
   }
   let best = plan;
   let bestScore = evaluate(plan);
