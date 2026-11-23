@@ -1,14 +1,14 @@
 """Deterministic browser regression for meal editing and legacy menu migration."""
-import copy, json, os, re
+import copy, json, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from demo_url import BASE
 from checkout_flow import add_ration, fill_checkout, pay, saved_plan
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'test-results'
 OUT.mkdir(exist_ok=True)
 CAT = {d['id']: d for d in json.loads((ROOT / 'shared/catalog.json').read_text(encoding='utf-8'))}
-BASE = os.environ.get('DEMO_TEST_URL', 'http://127.0.0.1:3000')
 MEALS = ['breakfast', 'lunch', 'dinner']
 
 def saved(page):

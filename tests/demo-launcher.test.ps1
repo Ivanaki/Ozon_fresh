@@ -42,7 +42,7 @@ try {
   $guard.Dispose();$guard=$null
   Write-Host 'PASS: concurrent launcher exits without changing state'
 
-  # Use a real listener on an ephemeral port, never the live demo's port 3000.
+  # Use a real listener on an ephemeral port, never the live demo port.
   $serverFile=Join-Path $testRoot 'server.mjs';$portFile=Join-Path $testRoot 'port.txt'
   [IO.File]::WriteAllText($serverFile,"import http from 'node:http';import fs from 'node:fs';const s=http.createServer((q,r)=>r.end('ok'));s.listen(0,'127.0.0.1',()=>fs.writeFileSync(process.argv[2],String(s.address().port)));")
   $fixture=Start-Process -FilePath (Get-Command node.exe).Source -ArgumentList ('"{0}" "{1}"' -f $serverFile,$portFile) -WindowStyle Hidden -PassThru

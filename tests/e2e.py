@@ -1,13 +1,13 @@
 """End-to-end checks against the built server. Uses the real Polza model."""
-import json, re, os
+import json, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from demo_url import BASE
 from checkout_flow import add_ration, fill_checkout, pay, saved_plan
 
 ROOT=Path(__file__).resolve().parent.parent
 OUT=ROOT/'test-results'; OUT.mkdir(exist_ok=True)
 CAT={d['id']:d for d in json.loads((ROOT/'shared/catalog.json').read_text(encoding='utf-8'))}
-BASE=os.environ.get('DEMO_TEST_URL','http://127.0.0.1:3000')
 def saved(page): return page.evaluate("JSON.parse(localStorage.getItem('fresh-week-v1'))")
 def ids(plan): return [dish for d in plan['days'] for m in ['breakfast','lunch','dinner'] for dish in d[m]]
 def total(plan): return sum(CAT[x]['price'] for x in ids(plan))

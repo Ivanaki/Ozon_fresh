@@ -1,12 +1,11 @@
 """Visual and navigation checks of the reference storefront; no paid AI calls."""
 import json
-import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from demo_url import BASE
 
 OUT = Path(__file__).resolve().parent.parent / 'test-results'
 OUT.mkdir(exist_ok=True)
-BASE = os.environ.get('DEMO_TEST_URL', 'http://127.0.0.1:3000')
 
 def visible_images_loaded(surface):
     surface.locator('body').evaluate('''async () => {

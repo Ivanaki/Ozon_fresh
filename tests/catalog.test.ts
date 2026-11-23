@@ -4,13 +4,29 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { planningContext } from '../server/planner';
 import { catalog } from '../shared/catalog';
-import { defaultSettings } from '../shared/types';
+import { defaultSettings, type Settings } from '../shared/types';
 
-test('at least 100 distinct dishes are available for normal weekly planning', () => {
+test('205 distinct dishes are available for normal weekly planning', () => {
   const { allowed } = planningContext(defaultSettings);
-  assert.ok(allowed.length >= 100);
+  assert.equal(allowed.length, 205);
+  assert.equal(new Set(catalog.map(dish => dish.id)).size, catalog.length);
+  assert.deepEqual(catalog.filter(dish => dish.demoOnly).map(dish => dish.id), ['X01', 'X02', 'X03']);
   assert.equal(new Set(allowed.map(dish => dish.id)).size, allowed.length);
   assert.equal(new Set(allowed.map(dish => dish.name)).size, allowed.length);
+});
+
+test('at least five different breakfasts meet the milk, egg and gluten exclusions', () => {
+  const exclusions: Settings['exclusions'] = ['молоко', 'яйца', 'глютен'];
+  const { groups } = planningContext({ ...defaultSettings, exclusions });
+  const compatibleIds = new Set(groups.breakfast.map(dish => dish.id));
+  for (const id of ['B06', 'B13', 'B33', 'B34', 'B35']) {
+    assert(compatibleIds.has(id), id);
+  }
+  for (const dish of groups.breakfast) {
+    assert(!dish.allergens?.some(allergen =>
+      ['молоко и продукты его переработки', 'яйца', 'злаки, содержащие глютен'].includes(allergen)
+    ), dish.id);
+  }
 });
 
 test('each dish has a distinct local WebP photo', () => {

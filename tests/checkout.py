@@ -1,15 +1,14 @@
 """Shared basket and paid order regression with a deterministic planner response."""
 import json
-import os
 import re
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
+from demo_url import BASE
 from checkout_flow import choose_slots, saved
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'test-results'
 OUT.mkdir(exist_ok=True)
-BASE = os.environ.get('DEMO_TEST_URL', 'http://127.0.0.1:3000')
 
 
 def capture(page, name):

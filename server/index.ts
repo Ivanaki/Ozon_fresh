@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import path from 'node:path';
+import demoPorts from '../shared/demo-ports.json';
 import { mealModel } from '../shared/mealModel';
 import { createInteractivePlan, PlanningError } from './planner';
 import { callPolza } from './polza';
@@ -106,10 +107,16 @@ app.use(
       });
   }
 );
-const port = Number(process.env.PORT || 3000);
-const server = app.listen(port, '127.0.0.1', () =>
-  console.log(`Ozon Fresh demo: http://127.0.0.1:${port}`)
-);
+const defaultPort = process.platform === 'win32' ? demoPorts.windows : demoPorts.default;
+const port = Number(process.env.PORT || defaultPort);
+const server = app.listen(port, '127.0.0.1', (error?: Error) => {
+  if (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`Ozon Fresh demo: http://127.0.0.1:${port}`);
+});
 server.requestTimeout = 100_000;
 function shutdown() {
   server.close(() => process.exit(0));

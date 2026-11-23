@@ -206,8 +206,8 @@ test('rejected model replies explain the exact problem in Russian without raw mo
 });
 test('insufficient budget is explicit, complete and uses the cheapest possible week', async () => {
   const settings = { ...defaultSettings, budget: 1800, scenario: 'budget' as const };
-  const minimum = planningContext(settings).minimum;
-  const plan = await createPlan(settings, async () => repeat('B08', 'L08', 'D06'));
+  const { minimum, fallback } = planningContext(settings);
+  const plan = await createPlan(settings, async () => repeat(fallback.breakfast.id, fallback.lunch.id, fallback.dinner.id));
   assert.equal(plan.days.length, 5);
   assert.equal(totals(plan).week, minimum);
   assert(minimum > settings.budget);
@@ -248,8 +248,11 @@ test('replacement changes one slot, preserves 14 others and calculates the new w
 });
 test('higher-price replacement remains possible with an explicit budget warning', async () => {
   const plan = await createPlan(
-    { ...defaultSettings, budget: 2800, wishes: 'Повторы разрешены' },
-    async () => repeat('B08', 'L08', 'D06')
+    { ...defaultSettings, budget: 2800, wishes: 'По одному блюду на каждый приём пищи. Повторы разрешены.' },
+    async () => ({
+      ...repeat('B08', 'L08', 'D06'),
+      portion_overrides: [{ day: 0, meal: 'lunch', count: 1 }],
+    })
   );
   const next = replaceDish(plan, 0, 'lunch', 'L04');
   assert(totals(next).week > 2800);

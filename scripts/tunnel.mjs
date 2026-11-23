@@ -6,17 +6,20 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { openCloudPubRelay, VpnAgent, vpnProxy } from './cloudpub-proxy.mjs';
+import demoPorts from '../shared/demo-ports.json' with { type: 'json' };
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const config = path.join(root, '.runtime', 'cloudpub.toml');
 const vpnConfig = path.join(root, '.runtime', 'cloudpub-vpn.toml');
 const exe = path.join(root, '.tools', 'cloudpub', 'clo.exe');
 const runCli = promisify(execFile);
-const publication = /\[ozon-fresh\]|http:\/\/127\.0\.0\.1:3000\b/;
+const publicationName = '[ozon-fresh]';
+const localAddress = `127.0.0.1:${demoPorts.windows}`;
+const localEndpoint = `http://${localAddress} ->`;
 const publicAddress = /https:\/\/[a-z0-9.-]+\.cloudpub\.(?:ru|net)\b/i;
 
 function findPublicUrl(output) {
-  return output.split(/\r?\n/).find((line) => publication.test(line) && publicAddress.test(line))
+  return output.split(/\r?\n/).find((line) => line.includes(localEndpoint) && publicAddress.test(line))
     ?.match(publicAddress)?.[0];
 }
 
@@ -34,6 +37,15 @@ async function listPublications(configPath, timeout) {
 
 async function checkPublicHealth(url, agent, timeout) {
   const target = new URL('/api/health', url);
+  if (!agent && process.platform === 'win32') {
+    // Verify HTTPS with the Windows TLS stack used by the system curl.
+    const curl = path.join(process.env.SystemRoot, 'System32', 'curl.exe');
+    const { stdout } = await runCli(curl, [
+      '--disable', '--silent', '--proto', '=https', '--max-time', String(timeout / 1000),
+      '--max-filesize', '8192', '--write-out', '\n%{http_code}', target.href,
+    ], { windowsHide: true, timeout: timeout + 500, maxBuffer: 16384 });
+    return stdout.endsWith('\n200') && JSON.parse(stdout.slice(0, -4)).app === 'ozon-fresh-week';
+  }
   const response = await new Promise((resolve, reject) => {
     https.get(target, { agent, rejectUnauthorized: true, signal: AbortSignal.timeout(timeout) }, resolve)
       .once('error', reject);
@@ -56,10 +68,16 @@ let runningAgent;
 async function runTunnel(route, configPath, agent, listTimeout, healthTimeout) {
   const listing = await listPublications(configPath, listTimeout);
   if (stopping) return;
+  const namedPublication = listing.split(/\r?\n/).find((line) => line.includes(publicationName));
+  if (namedPublication && !namedPublication.includes(localEndpoint)) {
+    const error = new Error(`Set the local address of the existing ozon-fresh publication to ${localAddress} in CloudPub.`);
+    error.code = 'CLOUDPUB_LOCAL_ADDRESS';
+    throw error;
+  }
   let url = findPublicUrl(listing);
-  const action = publication.test(listing)
+  const action = url
     ? ['run']
-    : ['publish', '--auth', 'none', '--name', 'ozon-fresh', 'http', '127.0.0.1:3000'];
+    : ['publish', '--auth', 'none', '--name', 'ozon-fresh', 'http', localAddress];
   // CloudPub keeps the tunnel running as long as its stdin stays open.
   const child = spawn(exe, ['--conf', configPath, ...action], { cwd: root, windowsHide: true });
   runningAgent = child;
@@ -130,6 +148,7 @@ async function launch() {
     return;
   } catch (error) {
     if (stopping) return;
+    if (error.code === 'CLOUDPUB_LOCAL_ADDRESS') throw error;
     console.error(`Direct CloudPub attempt failed: ${error.message}`);
   }
 

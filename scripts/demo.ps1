@@ -101,19 +101,28 @@ if($Action -eq 'login'){
 }
 if(!(Test-Path -LiteralPath $serverFile)){throw 'Built demo missing. Run npm install and npm run build first.'}
 $node=(Get-Command node.exe -ErrorAction Stop).Source
-$localUrl='http://127.0.0.1:3000'
+$demoPorts=Get-Content -Raw -LiteralPath (Join-Path $taskRoot 'shared/demo-ports.json') | ConvertFrom-Json
+$localPort=[int]$demoPorts.windows
+$localUrl="http://127.0.0.1:$localPort"
 if(!(Get-OwnedProcess $state.server $serverFile)){
-  $proc=Get-ServerAtPort 3000
+  $proc=Get-ServerAtPort $localPort
   if($proc){Write-Host "Reusing this project's running server (PID $($proc.Id))."}
-  else{$proc=Start-Process -FilePath $node -ArgumentList ('"{0}"' -f $serverFile) -WorkingDirectory $taskRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runtime 'server.log') -RedirectStandardError (Join-Path $runtime 'server-error.log')}
+  else{
+    $previousPort=$env:PORT
+    try {
+      $env:PORT=[string]$localPort
+      $proc=Start-Process -FilePath $node -ArgumentList ('"{0}"' -f $serverFile) -WorkingDirectory $taskRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runtime 'server.log') -RedirectStandardError (Join-Path $runtime 'server-error.log')
+    } finally {$env:PORT=$previousPort}
+  }
   $state.server=@{pid=$proc.Id;startedAt=$proc.StartTime.ToUniversalTime().ToString('o')};Save-State
 }
 $ready=$false
 for($i=0;$i -lt 30;$i++){
   try{$health=Invoke-RestMethod "$localUrl/api/health" -TimeoutSec 2;if($health.app -eq 'ozon-fresh-week'){$ready=$true;break}}catch{}
+  if($proc -and $proc.HasExited){break}
   Start-Sleep -Milliseconds 200
 }
-if(!$ready){throw 'Demo server did not start. See .runtime/server-error.log.'}
+if(!$ready){throw "Demo server did not start at $localUrl. See .runtime/server-error.log."}
 Write-Host "Local demo: $localUrl" -ForegroundColor Cyan
 if(!$health.configured){Write-Warning 'Polza key is missing in .env.local. The interface works; AI selection needs configuration.'}
 $openUrl=$localUrl
@@ -158,9 +167,11 @@ if(!$LocalOnly){
       if(!$tunnel.HasExited){Stop-DemoTunnel $tunnel}
       $state.tunnel=$null
       $state.url=$null
-      Remove-Item -LiteralPath (Join-Path $runtime 'public-url.txt') -Force -ErrorAction SilentlyContinue
       $reason=Get-Content -LiteralPath $tunnelError -Tail 1 -ErrorAction SilentlyContinue
-      if($reason -match '^CloudPub (?:needs sign-in|configuration is missing)'){Write-Warning $reason}
+      if($reason -notmatch '^CloudPub: Set the local address'){
+        Remove-Item -LiteralPath (Join-Path $runtime 'public-url.txt') -Force -ErrorAction SilentlyContinue
+      }
+      if($reason -match '^CloudPub (?:needs sign-in|configuration is missing)|^CloudPub: Set the local address'){Write-Warning $reason}
       else{Write-Warning 'CloudPub failed on both routes. The local demo is ready. Check .runtime/tunnel-error.log.'}
     }
     Save-State

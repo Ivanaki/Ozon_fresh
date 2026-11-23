@@ -548,5 +548,742 @@
     "file": "/images/dishes/d34.webp",
     "source": "https://www.ozon.ru/product/ovoshchi-na-paru-150-g-ozon-fresh-5863163531/",
     "image_url": "https://ir.ozone.ru/s3/multimedia-1-h/wc1000/15275599325.jpg"
+  },
+  {
+    "file": "/images/dishes/b33.webp",
+    "source": "https://www.ozon.ru/product/humus-s-sousom-satsebeli-200-g-ozon-fresh-3123034996/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-f/wc1000/9184402311.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва",
+    "price_note": "Цена при оплате картой другого банка."
+  },
+  {
+    "file": "/images/dishes/b34.webp",
+    "source": "https://www.ozon.ru/product/salat-iz-svezhih-ovoshchey-vitaminnyy-ozon-fresh-160-g-4832195494/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-8/wc1000/12244617440.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b35.webp",
+    "source": "https://www.ozon.ru/product/smuzi-banan-kivi-shpinat-0-3-l-ozon-fresh-1917396453/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-c/wc1000/8089958784.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва",
+    "price_note": "Цена при оплате картой другого банка."
+  },
+  {
+    "file": "/images/dishes/l35.webp",
+    "source": "https://www.ozon.ru/product/tykvennyy-sup-pyure-300-g-ozon-fresh-2788818249/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-5/wc1000/8038056029.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l36.webp",
+    "source": "https://www.ozon.ru/product/shchavelevyy-sup-s-kurinoy-grudkoy-300-g-ozon-fresh-2965165940/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-8/wc1000/8181255932.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l37.webp",
+    "source": "https://www.ozon.ru/product/salat-koul-slou-150-g-ozon-fresh-2872086133/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-5/wc1000/8117704769.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l38.webp",
+    "source": "https://www.ozon.ru/product/draniki-kartofelnye-s-sousom-tartar-140-g-creative-kitchen-961985528/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-8/wc1000/7564331096.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l39.webp",
+    "source": "https://www.ozon.ru/product/onigiri-s-kuritsey-teriyaki-v-nabore-s-soevym-sousom-130-g-ozon-fresh-2926325077/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-5/wc1000/8156658569.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b36.webp",
+    "source": "https://www.ozon.ru/product/omletnyy-maffin-140-g-ozon-fresh-5428307974/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-9/wc1000/13742145513.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b37.webp",
+    "source": "https://www.ozon.ru/product/kasha-5-zlakov-s-semenami-chia-yablokami-i-kuragoy-200-g-ozon-fresh-2062863742/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-h/wc1000/7631454833.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b38.webp",
+    "source": "https://www.ozon.ru/product/omlet-s-ovoshchami-i-syrom-feta-220-g-ozon-fresh-2245757429/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-w/wc1000/7784751632.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b39.webp",
+    "source": "https://www.ozon.ru/product/skrembl-s-vetchinoy-i-syrom-180-g-ozon-fresh-5066195228/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-z/wc1000/12686594759.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b40.webp",
+    "source": "https://www.ozon.ru/product/zapekanka-s-tykvoy-200-g-ozon-fresh-2887987186/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-y/wc1000/8052648406.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b41.webp",
+    "source": "https://www.ozon.ru/product/proteinovyy-omlet-so-shpinatom-i-parmezanom-200-g-ozon-fresh-5668002649/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-h/wc1000/20291741585.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d35.webp",
+    "source": "https://www.ozon.ru/product/kapusta-po-koreyski-200-g-ozon-fresh-2921385924/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-b/wc1000/8237449307.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b42.webp",
+    "source": "https://www.ozon.ru/product/vozdushnyy-omlet-s-pechenym-batatom-shpinatom-i-zelenyu-210-g-ozon-fresh-h-eggsellent-5248103154/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-0/wc1000/15271844076.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d36.webp",
+    "source": "https://www.ozon.ru/product/ruletiki-iz-kurinoy-vetchiny-s-syrom-150-g-ozon-fresh-2567594567/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-9/wc1000/7817318325.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d37.webp",
+    "source": "https://www.ozon.ru/product/svekolnyy-salat-200-g-ozon-fresh-5802714080/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-t/wc1000/15372860717.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d38.webp",
+    "source": "https://www.ozon.ru/product/salat-seld-pod-shuboy-250-g-ozon-fresh-6022500874/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-o/wc1000/20691172572.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d39.webp",
+    "source": "https://www.ozon.ru/product/sparzha-soevaya-s-morkovyu-po-koreyski-200-g-ozon-fresh-2921385729/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-d/wc1000/8186809873.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d40.webp",
+    "source": "https://www.ozon.ru/product/salat-olive-vegetarianskiy-200-g-ozon-fresh-6019801685/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-0/wc1000/20691192384.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d41.webp",
+    "source": "https://www.ozon.ru/product/salat-s-krabovymi-palochkami-200-g-ozon-fresh-6022877384/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-f/wc1000/20722208199.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d42.webp",
+    "source": "https://www.ozon.ru/product/salat-damskiy-kapriz-150-g-ozon-fresh-5473567029/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-6/wc1000/13774803414.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l40.webp",
+    "source": "https://www.ozon.ru/product/bitochek-iz-kuritsy-i-kapusty-s-kartofelnym-pyure-200-g-ozon-fresh-5790105549/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-y/wc1000/15069952150.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l41.webp",
+    "source": "https://www.ozon.ru/product/mini-kotletki-kurinye-s-brokkoli-200-g-ozon-fresh-5428307913/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-6/wc1000/13742150082.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l42.webp",
+    "source": "https://www.ozon.ru/product/kotlety-kurinye-180-g-ozon-fresh-2864589595/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-8/wc1000/12275157104.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l43.webp",
+    "source": "https://www.ozon.ru/product/tefteli-kurinye-s-gribnym-sousom-grechka-otvarnaya-300-g-ozon-fresh-2062855771/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-0/wc1000/7538557248.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l44.webp",
+    "source": "https://www.ozon.ru/product/kotleta-rublenaya-tri-myasa-s-pechenym-kartofelem-250-g-ozon-fresh-3134480447/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-8/wc1000/8156658500.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l45.webp",
+    "source": "https://www.ozon.ru/product/pasta-chetyre-syra-210-g-ozon-fresh-5022246229/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-n/wc1000/12529793687.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l46.webp",
+    "source": "https://www.ozon.ru/product/govyadina-tomlenaya-s-kartofelem-i-provanskimi-travami-250-g-ozon-fresh-2062855234/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-8/wc1000/7538557400.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l47.webp",
+    "source": "https://www.ozon.ru/product/pasta-karbonara-250-g-ozon-fresh-5265617592/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-s/wc1000/15183761140.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d43.webp",
+    "source": "https://www.ozon.ru/product/salat-s-kuritsey-tanduri-i-kunzhutnym-sousom-200-g-shindi-kitchen-3184211851/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-f/wc1000/8519834499.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l48.webp",
+    "source": "https://www.ozon.ru/product/shashlyk-kurinyy-s-kartofelem-280-g-domashniy-ochag-1613237371/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-h/wc1000/7581579533.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l49.webp",
+    "source": "https://www.ozon.ru/product/sup-miso-270-g-ozon-fresh-5961704157/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-p/wc1000/20099907673.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l50.webp",
+    "source": "https://www.ozon.ru/product/sup-harcho-300-g-ozon-fresh-2086645538/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-9/wc1000/7436965365.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l51.webp",
+    "source": "https://www.ozon.ru/product/sup-lagman-s-govyadinoy-330-g-ozon-fresh-3229534253/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-n/wc1000/8856449267.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d44.webp",
+    "source": "https://www.ozon.ru/product/sendvich-roll-s-buzheninoy-zapechennoy-175-g-ozon-fresh-3290983287/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-n/wc1000/8950875179.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d45.webp",
+    "source": "https://www.ozon.ru/product/sushi-sendvich-s-kuritsey-teriyaki-210-g-ozon-fresh-2839514949/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-z/wc1000/8096494859.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d46.webp",
+    "source": "https://www.ozon.ru/product/sendvich-s-pesto-i-kuritsey-ozon-fresh-160-g-4320028718/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-i/wc1000/12275167770.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l52.webp",
+    "source": "https://www.ozon.ru/product/ramen-s-kuritsey-270-g-ozon-fresh-3286352844/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-5/wc1000/8881819601.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l53.webp",
+    "source": "https://www.ozon.ru/product/pasta-s-krevetkami-v-tomatnom-souse-220-g-ozon-fresh-5962363348/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-6/wc1000/20326874622.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d47.webp",
+    "source": "https://www.ozon.ru/product/katsu-sando-so-shnitselem-i-slivochnym-sousom-230-g-ozon-fresh-4280060752/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-9/wc1000/10572331257.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d48.webp",
+    "source": "https://www.ozon.ru/product/klab-sendvich-275-g-ozon-fresh-3051763529/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-w/wc1000/8365178588.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l54.webp",
+    "source": "https://www.ozon.ru/product/kurinaya-grudka-s-kabachkami-tomatami-i-sousom-iz-parmezana-250-g-ozon-fresh-i-vitaliy-istomin-3552090852/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-j/wc1000/9136064323.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d49.webp",
+    "source": "https://www.ozon.ru/product/sendvich-tsezar-na-tostovom-pshenichnom-hlebe-180-g-ozon-fresh-1215636342/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-i/wc1000/12275097246.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d50.webp",
+    "source": "https://www.ozon.ru/product/roll-s-ogurtsom-200-g-yumi-2633148495/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-v/wc1000/7784751235.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l55.webp",
+    "source": "https://www.ozon.ru/product/kurinyy-tibetskiy-sup-s-lapshoy-tukhpa-300-g-shindi-kitchen-3633005360/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-f/wc1000/8519834463.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b43.webp",
+    "source": "https://www.ozon.ru/product/kasha-ovsyanaya-molochnaya-s-klubnikoy-i-keshyu-250-g-creative-kitchen-2086645554/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-c/wc1000/7972321044.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b44.webp",
+    "source": "https://www.ozon.ru/product/bliny-s-makom-190-g-shokoladnitsa-4920694529/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-k/wc1000/12641146220.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b45.webp",
+    "source": "https://www.ozon.ru/product/lenivye-vareniki-so-slivochnym-maslom-200-g-duckit-1976377145/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-p/wc1000/7512948997.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d51.webp",
+    "source": "https://www.ozon.ru/product/shaurma-ostraya-s-farshem-iz-mramornoy-govyadiny-halapeno-i-pepperoni-300-g-shaurma-and-people-2801990407/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-7/wc1000/7983926683.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d52.webp",
+    "source": "https://www.ozon.ru/product/roll-indiyskiy-s-kuritsey-tanduri-250-g-shindi-kitchen-3184211842/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-w/wc1000/8519834444.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d53.webp",
+    "source": "https://www.ozon.ru/product/pita-guakamole-tomaty-krem-chiz-130-g-all-day-6012267713/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-i/wc1000/21021289002.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l56.webp",
+    "source": "https://www.ozon.ru/product/zapechennaya-kuritsa-120-g-ozon-fresh-3751780338/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-m/wc1000/9280158178.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l57.webp",
+    "source": "https://www.ozon.ru/product/alfredo-s-limonnoy-kuritsey-230-g-ozon-fresh-2246253452/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-j/wc1000/7657160779.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l58.webp",
+    "source": "https://www.ozon.ru/product/pasta-tom-yam-s-krevetkami-270-g-ozon-fresh-3104071104/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-8/wc1000/8397921788.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b46.webp",
+    "source": "https://www.ozon.ru/product/kruassan-mindalnyy-s-malinoy-90-g-iz-pekarni-ozon-fresh-6091179127/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-c/wc1000/20518354992.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b47.webp",
+    "source": "https://www.ozon.ru/product/plyushka-moskovskaya-s-makom-150-g-iz-pekarni-ozon-fresh-3194604213/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-x/wc1000/14088111261.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l59.webp",
+    "source": "https://www.ozon.ru/product/chiken-nanban-ozon-fresh-230-g-4450711635/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-0/wc1000/10826300232.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l60.webp",
+    "source": "https://www.ozon.ru/product/kurinyy-shnitsel-so-spagetti-i-ketchupom-260g-ozon-fresh-4687134711/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-a/wc1000/12640866670.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b48.webp",
+    "source": "https://www.ozon.ru/product/sloenyy-berliner-s-klubnikoy-i-mindalem-130-g-iz-pekarni-ozon-fresh-5801416597/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-i/wc1000/15063757686.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l61.webp",
+    "source": "https://www.ozon.ru/product/sosiski-s-makaronami-i-ketchupom-250-g-ozon-fresh-2829398073/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-i/wc1000/8045377398.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l62.webp",
+    "source": "https://www.ozon.ru/product/fetuchini-alfredo-s-kuritsey-i-gribami-200-g-ozon-fresh-4853839421/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-b/wc1000/11146205063.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l63.webp",
+    "source": "https://www.ozon.ru/product/pasta-boloneze-bolshaya-portsiya-380-g-ozon-fresh-4987594976/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-e/wc1000/12316740458.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b49.webp",
+    "source": "https://www.ozon.ru/product/shvedskaya-bulochka-110-g-dna-i-ozon-fresh-5612352922/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-d/wc1000/15369543445.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b50.webp",
+    "source": "https://www.ozon.ru/product/bulochka-pryanaya-glintveyn-110-g-dna-i-ozon-fresh-5612360078/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-2/wc1000/15369549734.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d54.webp",
+    "source": "https://www.ozon.ru/product/boul-grin-s-kuritsey-i-sousom-mango-200-g-yumi-1851669518/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-e/wc1000/7438683398.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d55.webp",
+    "source": "https://www.ozon.ru/product/salat-iz-funchozy-i-kopchenogo-kurinogo-file-s-ovoshchami-170-g-creative-kitchen-638196173/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-a/wc1000/7436982358.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l64.webp",
+    "source": "https://www.ozon.ru/product/plov-prazdnichnyy-285-g-creative-kitchen-2086645407/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-y/wc1000/7564330834.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d56.webp",
+    "source": "https://www.ozon.ru/product/chiabatta-s-kopchenoy-indeykoy-200-g-bratya-karavaevy-5112986232/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-i/wc1000/13776369642.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d57.webp",
+    "source": "https://www.ozon.ru/product/chiabatta-s-kurinym-file-165-g-miratorg-317062192/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-5/wc1000/7512947501.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d58.webp",
+    "source": "https://www.ozon.ru/product/chiabatta-s-vetchinoy-i-gorchichnym-sousom-190-g-miratorg-383982858/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-6/wc1000/7436912442.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d59.webp",
+    "source": "https://www.ozon.ru/product/roll-filadelfiya-layt-s-semgoy-235-g-yumi-4236668825/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-h/wc1000/10224996065.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l65.webp",
+    "source": "https://www.ozon.ru/product/roll-na-grile-s-tsyplenkom-v-spetsiyah-200-g-hot-fresh-4478514720/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-b/wc1000/11848852991.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l66.webp",
+    "source": "https://www.ozon.ru/product/rimskaya-pitstsa-pepperoni-375-g-hot-fresh-2261162324/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-d/wc1000/10111435933.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l67.webp",
+    "source": "https://www.ozon.ru/product/rimskaya-pitstsa-supersyrnaya-350-g-hot-fresh-4479612597/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-z/wc1000/11275777583.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d60.webp",
+    "source": "https://www.ozon.ru/product/gril-chiz-s-vetchinoy-190-g-hot-fresh-6030604556/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-l/wc1000/20721520353.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d61.webp",
+    "source": "https://www.ozon.ru/product/kruassan-s-syrom-i-vetchinoy-110-g-miratorg-383982855/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-p/wc1000/7436912425.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d62.webp",
+    "source": "https://www.ozon.ru/product/chiabatta-s-kuritsey-i-sousom-tsezar-245-g-hot-fresh-5473860757/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-y/wc1000/15031110238.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d63.webp",
+    "source": "https://www.ozon.ru/product/chiabatta-s-indeykoy-i-syrom-na-rzhanom-hlebe-175-g-hot-fresh-3671111575/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-5/wc1000/10161709349.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l68.webp",
+    "source": "https://www.ozon.ru/product/kompleksnyy-obed-kotleta-po-kievski-makarony-salat-olive-hleb-435-g-domashniy-ochag-1364990869/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-d/wc1000/7436923213.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l69.webp",
+    "source": "https://www.ozon.ru/product/kompleksnyy-obed-bitochek-kartofel-zarumyanennyy-salat-olive-hleb-475-g-domashniy-ochag-1364990905/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-b/wc1000/7436923175.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l70.webp",
+    "source": "https://www.ozon.ru/product/bitochek-iz-kuritsy-s-grechey-280-g-domashniy-ochag-1364990907/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-r/wc1000/7436923191.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l71.webp",
+    "source": "https://www.ozon.ru/product/lapsha-soba-s-govyadinoy-i-ovoshchami-po-aziatski-235-g-ingredika-2040755694/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-m/wc1000/7512674782.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b51.webp",
+    "source": "https://www.ozon.ru/product/kasha-ovsyanaya-molochnaya-250-g-ozon-fresh-2923040828/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-z/wc1000/7972320887.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l72.webp",
+    "source": "https://www.ozon.ru/product/oladi-pechenochnye-150-g-creative-kitchen-608348158/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-6/wc1000/7564330914.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b52.webp",
+    "source": "https://www.ozon.ru/product/goryachie-ponchiki-klassicheskie-3-sht-145-g-hot-fresh-2396441459/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-r/wc1000/14088113091.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b53.webp",
+    "source": "https://www.ozon.ru/product/berlinery-so-sgushchennym-molokom-2-sht-120-g-hot-fresh-4594348035/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-r/wc1000/11608440435.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l73.webp",
+    "source": "https://www.ozon.ru/product/belyashi-zharenye-2-sht-160-g-hot-fresh-3181258316/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-7/wc1000/14325740431.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l74.webp",
+    "source": "https://www.ozon.ru/product/kartofel-fri-120-g-hot-fresh-3087285941/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-b/wc1000/20613311255.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l75.webp",
+    "source": "https://www.ozon.ru/product/blinchiki-s-myasom-2-sht-160-g-hot-fresh-2634780911/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-y/wc1000/14288377966.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l76.webp",
+    "source": "https://www.ozon.ru/product/shariki-s-syrom-150-g-hot-fresh-5113870845/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-x/wc1000/13225368381.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l77.webp",
+    "source": "https://www.ozon.ru/product/goryachie-chebureki-s-myasom-2-sht-160-g-hot-fresh-3536789698/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-p/wc1000/9199934089.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l78.webp",
+    "source": "https://www.ozon.ru/product/zharenye-pelmeni-s-kuritsey-170-g-hot-fresh-3539051228/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-y/wc1000/14325715150.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l79.webp",
+    "source": "https://www.ozon.ru/product/goryachiy-hachapuri-s-syrom-suluguni-i-motsarella-80-g-hot-fresh-4279556080/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-l/wc1000/11187506757.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l80.webp",
+    "source": "https://www.ozon.ru/product/kartofelnye-dolki-120-g-hot-fresh-3087286178/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-l/wc1000/10107978465.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b54.webp",
+    "source": "https://www.ozon.ru/product/berlinery-s-yablochnoy-nachinkoy-120-g-hot-fresh-6012164578/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-z/wc1000/21441556295.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l81.webp",
+    "source": "https://www.ozon.ru/product/kotlety-iz-indeyki-180-g-ozon-fresh-2872086053/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-x/wc1000/8117704725.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l82.webp",
+    "source": "https://www.ozon.ru/product/hot-dog-na-slivochnom-sloenom-teste-s-sosiskoy-i-syrom-110-g-hot-fresh-3692429464/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-g/wc1000/10027833496.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l83.webp",
+    "source": "https://www.ozon.ru/product/kurinye-krylya-v-souse-barbekyu-200-g-hot-fresh-853304527/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-f/wc1000/14088589503.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d64.webp",
+    "source": "https://www.ozon.ru/product/chiabatta-s-chorizo-145-g-hot-fresh-4744815506/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-q/wc1000/11608418510.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d65.webp",
+    "source": "https://www.ozon.ru/product/chiabatta-s-kuritsey-i-sousom-teriyaki-200-g-hot-fresh-3457277194/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-f/wc1000/10410904419.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l84.webp",
+    "source": "https://www.ozon.ru/product/naggetsy-kurinye-11-sht-250-g-hot-fresh-2517467756/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-e/wc1000/14288382122.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l85.webp",
+    "source": "https://www.ozon.ru/product/gedza-s-kuritsey-i-sousom-120-g-hot-fresh-3762997369/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-8/wc1000/11187471968.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/l86.webp",
+    "source": "https://www.ozon.ru/product/govyadina-tomlenaya-350-g-otkrytyy-ogon-2033887511/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-v/wc1000/7937875363.jpg",
+    "checked_at": "2026-11-24",
+    "region": "Москва"
   }
 ]

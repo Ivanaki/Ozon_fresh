@@ -110,7 +110,7 @@ test('when budget covers only one extra, it goes to the day with the lowest calo
     { ...defaultSettings, budget, wishes: 'На завтрак и обед по одному блюду, на ужин можно два' },
     async () => ({
       ...result,
-      portion_overrides: [{ day: 5, meal: 'dinner', count: 2 }],
+      portion_overrides: [{ day: 0, meal: 'lunch', count: 1 }, { day: 5, meal: 'dinner', count: 2 }],
       replacements: [{ day: 5, meal: 'dinner', dishes: ['D06', 'D02'] }],
     })
   );

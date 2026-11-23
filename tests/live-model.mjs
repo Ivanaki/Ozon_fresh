@@ -1,4 +1,5 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import demoPorts from '../shared/demo-ports.json' with { type: 'json' };
 const catalog = JSON.parse(
   await readFile(new URL('../shared/catalog.json', import.meta.url), 'utf8')
 );
@@ -32,7 +33,8 @@ const profiles = [
   },
 ];
 const report = [];
-const base = process.env.DEMO_TEST_URL || 'http://127.0.0.1:3000';
+const defaultPort = process.platform === 'win32' ? demoPorts.windows : demoPorts.default;
+const base = process.env.DEMO_TEST_URL || `http://127.0.0.1:${defaultPort}`;
 await mkdir('test-results', { recursive: true });
 for (const { name, ...settings } of profiles) {
   const start = Date.now();
@@ -51,6 +53,7 @@ for (const { name, ...settings } of profiles) {
   )
     throw new Error(`${name}: unexpected model or provider`);
   if (plan.days.length !== 5) throw new Error('Not 5 days');
+  const used = new Set();
   const prices = plan.days.map((day, i) => {
     if (day.day !== i + 1) throw new Error('Wrong order');
     return ['breakfast', 'lunch', 'dinner'].reduce(
@@ -64,6 +67,8 @@ for (const { name, ...settings } of profiles) {
             settings.exclusions.some((x) => dish.components.includes(x))
           )
             throw new Error('Catalog validation');
+          if (used.has(id)) throw new Error('Dish repeated during the week');
+          used.add(id);
           return subtotal + dish.price;
         }, 0),
       0
@@ -74,7 +79,8 @@ for (const { name, ...settings } of profiles) {
   if (
     name === 'soup-and-main' &&
     !plan.days.every(
-      (d) => d.lunch.length === 2 && d.lunch.includes('L08') && new Set(d.lunch).size === 2
+      (d) => d.lunch.length === 2 &&
+        d.lunch.filter(id => /суп|^щи |борщ|солянка|рассольник|окрошка|харчо/iu.test(byId[id].name)).length === 1
     )
   )
     throw new Error('Soup and main wish missed');
