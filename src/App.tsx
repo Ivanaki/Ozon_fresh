@@ -759,12 +759,7 @@ export default function App({
 
         {loading && (
           <section className="loading-panel panel" aria-live="polite" aria-busy="true">
-            <div className="plate-loader">
-              <img src="/images/salad.webp" alt="" />
-              <span>
-                <Sparkles size={24} />
-              </span>
-            </div>
+            <img className="loading-mascot" src="/images/ration-robot.webp" width={400} height={488} alt="" />
             <h1>Подбираем блюда на неделю</h1>
             <div className="loading-days">
               {shortDays.map((d, i) => (
