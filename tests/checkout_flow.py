@@ -14,7 +14,7 @@ def saved_plan(envelope):
 def choose_slots(container):
     for group in container.get_by_role('group', name=re.compile('^Время доставки,')).all():
         if not group.locator('input:checked').count():
-            group.get_by_role('radio').first.check()
+            group.locator('label').first.click()
 
 
 def add_ration(page):

@@ -125,8 +125,8 @@ function SlotPicker({
     if (!track) return;
     const [first, second] = track.querySelectorAll('label');
     const step = second.offsetLeft - first.offsetLeft;
-    const pageSize = Math.max(1, Math.floor(track.clientWidth / step));
-    track.scrollBy({ left: direction * pageSize * step });
+    const current = Math.round(track.scrollLeft / step);
+    track.scrollTo({ left: (current + direction) * step });
   }
 
   return (
@@ -137,43 +137,46 @@ function SlotPicker({
           <strong className="shop-date">{date}</strong>
           <small>{deliveryContents(ration.plan, index)}</small>
         </div>
-        <span className="shop-slot-nav">
+      </div>
+      <fieldset className="shop-slot-options" aria-invalid={needsSlot || undefined}>
+        <legend className="sr-only">Время доставки, {date}</legend>
+        <div className="shop-ration-slot-carousel">
           <button
             type="button"
+            className="shop-slot-arrow"
             aria-label={`Более раннее время, ${date}`}
             aria-controls={id}
             aria-disabled={!canScrollBack}
             onClick={() => canScrollBack && scrollSlots(-1)}
           >
-            <ChevronLeft size={20} aria-hidden="true" />
+            <ChevronLeft size={18} aria-hidden="true" />
           </button>
+          <div id={id} ref={trackRef} className="shop-ration-slot-list">
+            {deliverySlots.map((option, optionIndex) => (
+              <label key={option}>
+                <input
+                  className="sr-only"
+                  id={optionIndex === 0 ? slotControlId(ration.week, index) : undefined}
+                  type="radio"
+                  name={id}
+                  value={option}
+                  checked={slot === option}
+                  onChange={() => onSlot(index, option)}
+                />
+                {option}
+              </label>
+            ))}
+          </div>
           <button
             type="button"
+            className="shop-slot-arrow"
             aria-label={`Более позднее время, ${date}`}
             aria-controls={id}
             aria-disabled={!canScrollForward}
             onClick={() => canScrollForward && scrollSlots(1)}
           >
-            <ChevronRight size={20} aria-hidden="true" />
+            <ChevronRight size={18} aria-hidden="true" />
           </button>
-        </span>
-      </div>
-      <fieldset className="shop-slot-options" aria-invalid={needsSlot || undefined}>
-        <legend className="sr-only">Время доставки, {date}</legend>
-        <div id={id} ref={trackRef} className="shop-ration-slot-list">
-          {deliverySlots.map((option, optionIndex) => (
-            <label key={option}>
-              <input
-                id={optionIndex === 0 ? slotControlId(ration.week, index) : undefined}
-                type="radio"
-                name={id}
-                value={option}
-                checked={slot === option}
-                onChange={() => onSlot(index, option)}
-              />
-              {option}
-            </label>
-          ))}
         </div>
       </fieldset>
     </div>

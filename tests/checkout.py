@@ -89,22 +89,26 @@ with sync_playwright() as pw:
     first_week = saved(page)['week']
     deliveries = page.locator('.menu-delivery-picker .shop-delivery-row')
     first_delivery, second_delivery = deliveries.all()
-    later = first_delivery.get_by_role('button', name=re.compile('^Более позднее время'))
-    earlier = first_delivery.get_by_role('button', name=re.compile('^Более раннее время'))
+    later = first_delivery.locator('.shop-slot-arrow').last
+    earlier = first_delivery.locator('.shop-slot-arrow').first
     first_track = first_delivery.locator('.shop-ration-slot-list')
-    expect(earlier).to_be_disabled()
+    expect(earlier).to_be_hidden()
     later.click()
-    assert first_track.evaluate('track => track.scrollLeft') > 0
+    assert first_track.evaluate("""track => {
+        const [first, second] = track.children;
+        const step = second.offsetLeft - first.offsetLeft;
+        return Math.abs(track.scrollLeft - step) <= 1;
+    }"""), 'An arrow must scroll exactly one time card'
     assert second_delivery.locator('.shop-ration-slot-list').evaluate('track => track.scrollLeft') == 0
     earlier.click()
-    expect(earlier).to_be_disabled()
+    expect(earlier).to_be_hidden()
 
     end_of_track = 'track => track.scrollLeft + track.clientWidth >= track.scrollWidth - 1'
     for _ in range(first_delivery.get_by_role('radio').count()):
         if first_track.evaluate(end_of_track):
             break
         later.click()
-    expect(later).to_be_disabled()
+    expect(later).to_be_hidden()
     last_slot = first_delivery.get_by_text('23:30–23:59', exact=True)
     assert_slot_visible(last_slot)
     last_slot.click()
