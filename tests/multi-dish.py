@@ -1,5 +1,5 @@
 """Deterministic browser regression for meal editing and legacy menu migration."""
-import copy, json, re
+import copy, json, math, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from demo_url import BASE
@@ -105,7 +105,8 @@ with sync_playwright() as pw:
     choose(page, 'L01')
     mobile = assert_totals(page)
     kcal = sum(CAT[id]['nutrition']['kcal'] for m in MEALS for id in mobile['days'][0][m])
-    expect(page.locator('.day-active .day-nutrition')).to_contain_text(f'{kcal} ккал')
+    displayed_kcal = f'{math.floor(kcal + 0.5):,}'.replace(',', ' ')
+    expect(page.locator('.day-active .day-nutrition')).to_contain_text(f'{displayed_kcal} ккал')
     page.evaluate('scrollTo(0, 0)')
     page.screenshot(path=str(OUT/'multi-mobile.png'), full_page=True)
     for width in [360, 390, 430, 768, 1024, 1440]:

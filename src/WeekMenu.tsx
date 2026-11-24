@@ -61,12 +61,12 @@ export function WeekMenu({
   function dayNutrition(dayIndex: number) {
     const { complete, kcal, protein, fat, carbs } = prices.nutrition[dayIndex];
     const { dailyKcal } = plan.settings;
-    const remaining = dailyKcal == null ? 0 : dailyKcal - kcal;
+    const roundedKcal = Math.round(kcal);
+    const remaining = dailyKcal == null ? 0 : dailyKcal - roundedKcal;
     return (
       <p className="day-nutrition">
         {complete ? '' : 'Известные КБЖУ: '}
-        {kcal} ккал
-        {dailyKcal != null && ` из ${formatNumber(dailyKcal)} ккал`}
+        {dailyKcal == null ? formatNumber(roundedKcal) : `${roundedKcal}/${dailyKcal}`} ккал
         {complete && remaining !== 0 && (
           <span>
             {remaining > 0 ? 'До цели ' : 'Выше цели на '}
