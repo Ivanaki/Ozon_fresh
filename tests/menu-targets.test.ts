@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { minimumDistinctWeek } from '../server/dayChoices';
+import { isMain, isSoup } from '../server/lunch';
 import { calorieReference } from '../server/menuCompletion';
 import { createInteractivePlan, createPlan, planningContext, PlanningError, type ModelRequest } from '../server/planner';
 import { byId } from '../shared/catalog';
@@ -60,7 +60,7 @@ test('interactive selection offers affordable weeks with the extra breakfast on 
   assert.equal(totals(plan).distinctDishes, totals(plan).count);
 });
 
-test('a 4000-ruble week has two lunches every day and no repeated dishes', async () => {
+test('a 4000-ruble week has one soup and one main at every lunch and no repeated dishes', async () => {
   const plan = await createInteractivePlan(defaultSettings, async ({ user }) => {
     const { weeks } = user as { weeks: { id: number; distinct_dishes: number }[] };
     assert(weeks.every(week => week.distinct_dishes === 20));
@@ -69,7 +69,12 @@ test('a 4000-ruble week has two lunches every day and no repeated dishes', async
   const summary = totals(plan);
   assert.equal(plan.source.attempts, 1);
   assert.equal(summary.count, 20);
-  assert(plan.days.every(day => day.lunch.length === 2));
+  for (const day of plan.days) {
+    assert.equal(day.lunch.length, 2);
+    assert(isSoup(byId[day.lunch[0]]));
+    assert(isMain(byId[day.lunch[1]]));
+    assert(!['L37', 'L74', 'L80'].includes(day.lunch[1]));
+  }
   assert.equal(summary.distinctDishes, summary.count);
   assert(summary.week <= defaultSettings.budget);
   assert(summary.days.some(price => price > defaultSettings.budget / plan.days.length));
@@ -80,12 +85,73 @@ test('a 4000-ruble week has two lunches every day and no repeated dishes', async
 
 test('explicit double lunches fail before a model call when the distinct menu exceeds the budget', async () => {
   const { groups } = planningContext(defaultSettings);
-  const minimum = minimumDistinctWeek(groups, { breakfast: 1, lunch: 2, dinner: 1 });
+  const cheapest = (dishes: Dish[]) => dishes.filter(dish => dish.nutrition !== null)
+    .map(dish => dish.price).sort((a, b) => a - b).slice(0, 5).reduce((sum, price) => sum + price, 0);
+  const minimum = cheapest(groups.breakfast) + cheapest(groups.dinner) +
+    cheapest(groups.lunch.filter(isSoup)) + cheapest(groups.lunch.filter(isMain));
   const settings = { ...defaultSettings, budget: minimum - 1, wishes: 'По одному блюду на завтрак и ужин, по два блюда на обед.' };
   await assert.rejects(
     createInteractivePlan(settings, async () => assert.fail('Unexpected model call')),
     { status: 422, code: 'NO_COMPATIBLE_DISHES', message: new RegExp(money(minimum)) }
   );
+});
+
+test('a tight budget keeps affordable soup and main pairs and reduces the remaining lunches', async () => {
+  const settings = { ...defaultSettings, budget: 3150 };
+  const plan = await createInteractivePlan(settings, async () => ({ selected_week: 1, comment: 'Рацион.' }));
+  const summary = totals(plan);
+  assert.equal(summary.count, 19);
+  assert.equal(summary.distinctDishes, summary.count);
+  assert(summary.week <= settings.budget);
+  for (const day of plan.days.filter(day => day.lunch.length === 2)) {
+    assert(isSoup(byId[day.lunch[0]]));
+    assert(isMain(byId[day.lunch[1]]));
+  }
+});
+
+test('a request for no soup on Wednesday changes only Wednesday lunch', async () => {
+  const settings = { ...defaultSettings, wishes: 'Без супа в среду.' };
+  const plan = await createInteractivePlan(settings, async () => ({ selected_week: 1, comment: 'Рацион.' }));
+  assert.deepEqual(plan.days.map(day => day.lunch.length), [2, 2, 1, 2, 2]);
+  assert(!isSoup(byId[plan.days[2].lunch[0]]));
+  assert(plan.days.filter(day => day.day !== 3).every(day => isSoup(byId[day.lunch[0]]) && isMain(byId[day.lunch[1]])));
+});
+
+test('free-text replies retry if an unrelated wish yields a lunch with two soups', async () => {
+  const settings = { ...defaultSettings, budget: 6500 };
+  const standard = await createInteractivePlan(settings, async () => ({ selected_week: 1, comment: 'Рацион.' }));
+  const used = new Set(standard.days.flatMap(day => day.lunch));
+  const extraSoup = planningContext(settings).groups.lunch.find(dish => isSoup(dish) && !used.has(dish.id))!;
+  let calls = 0;
+  const plan = await createInteractivePlan({ ...settings, wishes: 'Хотелось бы ужины понасыщеннее.' }, async (request) => {
+    const { default_week } = request.user as { default_week: PlanDay[] };
+    assert(default_week.every(day => isSoup(byId[day.lunch[0]]) && isMain(byId[day.lunch[1]])));
+    assert(default_week.flatMap(day => meals.flatMap(meal => day[meal]))
+      .reduce((sum, id) => sum + byId[id].price, 0) <= settings.budget);
+    if (++calls === 1) {
+      const days = structuredClone(standard.days);
+      days[0].lunch[1] = extraSoup.id;
+      return { days, comment: 'Рацион.' };
+    }
+    correction(request, /Понедельник, обед: подбери один суп и одно второе/);
+    return { days: standard.days, comment: 'Рацион.' };
+  });
+  assert.equal(calls, 2);
+  assert.deepEqual(plan.days, standard.days);
+});
+
+test('a free-text lunch override can change Wednesday without changing the other lunches', async () => {
+  const settings = { ...defaultSettings, wishes: 'Без супа в среду, хочу больше овощей на ужин.' };
+  const plan = await createInteractivePlan(settings, async ({ user }) => {
+    const { default_week } = user as { default_week: PlanDay[] };
+    return {
+      days: default_week.map(day => day.day === 3 ? { ...day, lunch: day.lunch.slice(1) } : day),
+      portion_overrides: [{ day: 3, meal: 'lunch', count: 1, lunch_style: 'no-soup' }],
+      comment: 'По вашему пожеланию в среду на обед второе блюдо.',
+    };
+  });
+  assert.deepEqual(plan.days.map(day => day.lunch.length), [2, 2, 1, 2, 2]);
+  assert(isMain(byId[plan.days[2].lunch[0]]));
 });
 
 test('optional second lunches may be removed to fit a calorie goal without repeating dishes', async () => {

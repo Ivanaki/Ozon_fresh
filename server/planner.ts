@@ -3,7 +3,8 @@ import { byId, catalog } from '../shared/catalog';
 import { dietSettingsSchema } from '../shared/dietSettings';
 import { mealModel, planWaitLimitMs } from '../shared/mealModel';
 import { allowedDish, matchingAllergens, totals } from '../shared/plan';
-import { minimumDistinctWeek, prepareWeekChoices } from './dayChoices';
+import { defaultWeek, minimumDistinctWeek, prepareWeekChoices } from './dayChoices';
+import { isMain, isSoup, lunchStyles, matchesLunchStyle, type LunchStyle } from './lunch';
 import { automaticKcalGuide, calorieReference, chooseModelReplacements, wrongMealSizes, type MealCounts } from './menuCompletion';
 import {
   exclusions,
@@ -49,6 +50,7 @@ const overrideSchema = z.object({
   day: z.number().int().min(0).max(5),
   meal: z.enum(meals),
   count: z.number().int().min(1).max(catalog.length),
+  lunch_style: z.enum(['default', ...lunchStyles]).optional(),
 }).strict();
 const reserveDaySchema = daySchema.omit({ day: true });
 const daysSchema = z.object({ days: z.array(daySchema).length(5) });
@@ -196,7 +198,7 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
     settings.scenario === 'normal' &&
     !context.emptyMeals.length;
   const [, secondLunch] = context.groups.lunch.map(({ price }) => price).sort((a, b) => a - b);
-  let lunchSize: 1 | 2 =
+  const lunchSize: 1 | 2 =
     secondLunch !== undefined && settings.budget >= context.minimum + 5 * secondLunch ? 2 : 1;
   const readWishes = canCompleteMenu && settings.wishes.length > 0;
   const defaultCounts: MealCounts = { breakfast: 1, lunch: canCompleteMenu ? lunchSize : 1, dinner: 1 };
@@ -226,7 +228,7 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
       changes: 0,
     };
   }
-  const prepared = requireDistinct ? prepareWeekChoices(context.groups, settings, defaultCounts) : undefined;
+  const prepared = requireDistinct ? prepareWeekChoices(context.groups, settings) : undefined;
   if (prepared) {
     if (!prepared.request) throw new PlanningError(prepared.error, 422, 'NO_COMPATIBLE_DISHES');
     const { request, read } = prepared;
@@ -249,10 +251,10 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
     }
     throw new PlanningError('Не удалось получить подходящий вариант. Попробуйте ещё раз.', 502, 'INVALID_MODEL_RESULT');
   }
-  if (requireDistinct && lunchSize === 2 && minimumDistinctWeek(context.groups, defaultCounts) > settings.budget) {
-    lunchSize = 1;
-    defaultCounts.lunch = 1;
-  }
+  const baseline = requireDistinct ? defaultWeek(context.groups, settings) : undefined;
+  const lunchRules = requireDistinct ? dayNames.map((_, index): LunchStyle =>
+    baseline?.[index].lunch.length === 2 ? 'soup-and-main' : 'any') : undefined;
+  if (lunchRules) defaultCounts.lunch = lunchRules.includes('soup-and-main') ? 2 : 1;
   const allowReserve = canCompleteMenu && !requireDistinct;
   const defaultReference = allowReserve
     ? calorieReference(context.groups, lunchSize, settings.budget, target)
@@ -301,8 +303,9 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
               day: { type: 'integer', enum: [0, 1, 2, 3, 4, 5] },
               meal: { type: 'string', enum: meals },
               count: { type: 'integer', minimum: 1, maximum: Math.max(...meals.map((meal) => context.groups[meal].length)) },
+              ...(lunchRules && { lunch_style: { type: 'string', enum: ['default', ...lunchStyles] } }),
             },
-            required: ['day', 'meal', 'count'],
+            required: ['day', 'meal', 'count', ...(lunchRules ? ['lunch_style'] : [])],
             additionalProperties: false,
           },
         },
@@ -369,7 +372,9 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
       : canCompleteMenu
         ? `Старайся собрать около ${automaticKcalGuide} ккал или больше в каждый день и приблизить общую стоимость к planning_budget. Пожелания о количестве блюд, экономии и размере порций важнее этих ориентиров. `
         : '';
-  const mealSizes = canCompleteMenu && lunchSize === 2
+  const mealSizes = lunchRules
+    ? 'По умолчанию завтрак и ужин содержат по одному блюду. Для обедов следуй default_lunch_styles по дням 1–5: soup-and-main — ровно один суп и одно второе, any — одно подходящее блюдо. '
+    : canCompleteMenu && lunchSize === 2
     ? 'По умолчанию в каждый день выбирай одно блюдо на завтрак, два разных блюда на обед и одно на ужин. Если подходящая пара есть, сочетай суп и горячее. '
     : 'По умолчанию в каждый день выбирай по одному блюду на завтрак, обед и ужин. ';
   const system =
@@ -390,6 +395,12 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
       : '') +
     (readWishes
       ? ' Сначала прочитай wishes и заполни portion_overrides до выбора блюд. «По одному блюду на каждый приём» при default_portions.lunch=2 требует {day:0,meal:"lunch",count:1}. Day=0 применяется ко всей неделе, номер 1–5 — к конкретному дню и имеет приоритет. Просьба о втором завтраке в среду меняет только завтрак среды; число блюд в остальных приёмах определяется default_portions. «Суп и второе» означает два блюда. Если просьба недостижима по бюджету или каталогу, выбери достижимое число и поясни в comment. Перед отправкой сравни фактическое число блюд во всех days с default_portions и portion_overrides. Для каждого дня сложи kcal всех блюд. Если сумма выпадает из daily_kcal_range и можно подобрать ближе, исправь день перед отправкой. В prefer_savings укажи true, только если пользователь просил экономить.'
+      : '') +
+    (lunchRules
+      ? ' Для обедов без явных пожеланий о составе или числе блюд соблюдай default_lunch_styles каждого дня, даже если в wishes есть просьбы про завтрак или ужин. Меняй конкретный день только если пожелание к нему относится. В portion_overrides укажи lunch_style: default сохраняет стандарт для указанного числа блюд (при двух — суп и второе), soup — один суп, no-soup — блюда без супа, any — другой явно запрошенный состав, например суп и салат. Для завтрака и ужина используй default. В каталоге lunch_course различает soup, main и side.'
+      : '') +
+    (baseline
+      ? ' default_week — доступный в бюджете набор разных блюд с базовым составом обедов. Начни с него, затем замени блюда для выполнения wishes, проверяя разницу в цене. После замен ни одно блюдо не должно повторяться за неделю.'
       : '') +
     (allowReserve
       ? ' До заполнения days собери reserve_day — один день, который соблюдает пожелания, близок к цели по калориям и укладывается в average_day_budget. Используй этот день как основу. Если в другом дне пробная замена сильно уводит калории от цели или делает день дороже, оставь проверенный вариант. Если пожелания требуют разного состава по дням и повторение их нарушает, верни пустой reserve_day.'
@@ -415,6 +426,8 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
     planning_budget: Math.max(settings.budget, context.minimum),
     average_day_budget: Math.floor(Math.max(settings.budget, context.minimum) / 5),
     default_portions: defaultCounts,
+    ...(lunchRules && { default_lunch_styles: lunchRules }),
+    ...(baseline && { default_week: baseline }),
     mode: affordable ? 'varied_menu' : 'cheapest_possible',
     excluded: settings.exclusions,
     ...(settings.dailyKcal !== null && { daily_kcal_target: settings.dailyKcal }),
@@ -493,6 +506,7 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
             id: dish.id,
             name: dish.name,
             meal: dish.meal,
+            ...(lunchRules && dish.meal === 'lunch' && { lunch_course: isSoup(dish) ? 'soup' : isMain(dish) ? 'main' : 'side' }),
             price: dish.price,
             ...(!fastRequest && { ingredients: dish.ingredients }),
             kcal: dish.nutrition?.kcal ?? null,
@@ -532,14 +546,24 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
         days,
         usedReserve ? 'Использован запасной вариант рациона, предложенный моделью.' : decoded.comment
       );
-      const counts = days.map(() => ({ ...defaultCounts }));
+      const styles = lunchRules && [...lunchRules];
+      const counts = days.map((_, index) => ({
+        ...defaultCounts,
+        ...(styles && { lunch: styles[index] === 'soup-and-main' ? 2 : 1 }),
+      }));
       if (readWishes) {
         for (const override of [...decoded.portion_overrides].sort((a, b) => a.day - b.day)) {
           if (override.count > context.groups[override.meal].length)
             throw new Error(`Недостаточно разных блюд для приёма «${mealNames[override.meal]}»`);
           for (const [index, dayCounts] of counts.entries()) {
-            if (override.day === 0 || override.day === index + 1)
+            if (override.day === 0 || override.day === index + 1) {
               dayCounts[override.meal] = override.count;
+              if (styles && override.meal === 'lunch') {
+                styles[index] = override.lunch_style && override.lunch_style !== 'default'
+                  ? override.lunch_style
+                  : override.count === 2 ? 'soup-and-main' : 'any';
+              }
+            }
           }
         }
       }
@@ -549,7 +573,8 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
           if (!option.success) return [];
           const { day, meal, dishes } = option.data;
           return dishes.length === counts[day - 1][meal] &&
-            dishes.every((id) => context.groups[meal].some((dish) => dish.id === id))
+            dishes.every((id) => context.groups[meal].some((dish) => dish.id === id)) &&
+            (meal !== 'lunch' || !styles || matchesLunchStyle(dishes.map(id => byId[id]), styles[day - 1]))
             ? [option.data]
             : [];
         });
@@ -598,6 +623,14 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
       if (canCompleteMenu && wrongSize) {
         const { day, meal, expected, actual } = wrongSize;
         throw new Error(`${dayNames[day]}, ${mealNames[meal].toLowerCase()}: блюд ${actual}, требуется ${expected}`);
+      }
+      if (styles) {
+        const wrongLunch = plan.days.findIndex((day, index) => !matchesLunchStyle(day.lunch.map(id => byId[id]), styles[index]));
+        if (wrongLunch !== -1) {
+          const style = styles[wrongLunch];
+          const expected = style === 'soup-and-main' ? 'один суп и одно второе' : style === 'soup' ? 'один суп' : 'блюда без супа';
+          throw new Error(`${dayNames[wrongLunch]}, обед: подбери ${expected}`);
+        }
       }
       if (canCompleteMenu && target !== null) {
         const largeDeviations = calorieGaps(prices);
