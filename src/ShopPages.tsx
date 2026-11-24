@@ -83,55 +83,29 @@ function SlotPicker({
   invalid: boolean;
   onSlot: (index: 0 | 1, slot: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
   const slot = ration.slots[index];
+  const date = dateLabel(addCalendarDays(ration.week, index * 2));
+  const needsSlot = invalid && !slot;
   return (
     <div className="shop-delivery-row">
       <div className="shop-delivery-line">
         <CalendarDays size={20} aria-hidden="true" />
         <div>
-          <strong className="shop-date">
-            {dateLabel(addCalendarDays(ration.week, index * 2))}
-          </strong>
+          <strong className="shop-date">{date}</strong>
           <small>{deliveryContents(ration.plan, index)}</small>
         </div>
-        <button
-          type="button"
+        <select
           id={slotControlId(ration.week, index)}
-          className={invalid && !slot ? 'shop-slot-toggle shop-slot-invalid' : 'shop-slot-toggle'}
-          aria-expanded={open}
-          aria-controls={id}
-          onClick={() => setOpen(!open)}
+          className={needsSlot ? 'shop-slot-select shop-slot-invalid' : 'shop-slot-select'}
+          aria-label={`Время доставки, ${date}`}
+          aria-invalid={needsSlot || undefined}
+          value={slot}
+          onChange={(event) => onSlot(index, event.currentTarget.value)}
         >
-          {slot || 'Выбрать время'}
-          <span className="sr-only">, {dateLabel(addCalendarDays(ration.week, index * 2))}</span>
-          <ChevronDown size={15} />
-        </button>
+          <option value="" disabled>Выбрать время</option>
+          {deliverySlots.map((option) => <option key={option} value={option}>{option}</option>)}
+        </select>
       </div>
-      <fieldset id={id} className="shop-slot-options" hidden={!open}>
-        <legend className="sr-only">
-          Время доставки, {dateLabel(addCalendarDays(ration.week, index * 2))}
-        </legend>
-        <div className="shop-ration-slot-list">
-          {deliverySlots.map((option, optionIndex) => {
-            const optionId = `${id}-${optionIndex}`;
-            return (
-              <label key={option} htmlFor={optionId}>
-                <input
-                  id={optionId}
-                  type="radio"
-                  name={id}
-                  value={option}
-                  checked={slot === option}
-                  onChange={() => onSlot(index, option)}
-                />
-                {option}
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
     </div>
   );
 }

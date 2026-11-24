@@ -12,11 +12,9 @@ def saved_plan(envelope):
 
 
 def choose_slots(container):
-    for row in container.locator('.shop-delivery-row').all():
-        button = row.get_by_role('button', name=re.compile('^Выбрать время'))
-        if button.count():
-            button.click()
-            row.get_by_role('radio').first.check()
+    for picker in container.get_by_role('combobox', name=re.compile('^Время доставки')).all():
+        if not picker.input_value():
+            picker.select_option(index=1)
 
 
 def add_ration(page):

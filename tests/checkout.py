@@ -79,17 +79,29 @@ with sync_playwright() as pw:
     expect(page.get_by_text(re.compile('Подобрано моделью|Можно выбрать время сейчас|Рацион для проверки оформления'))).to_have_count(0)
     capture(page, 'clean-menu')
     first_week = saved(page)['week']
-    first_delivery = page.locator('.shop-delivery-row').first
-    first_delivery.get_by_role('button', name=re.compile('^Выбрать время')).click()
-    first_delivery.get_by_role('radio', name='07:20–07:50').check()
+    first_control = page.locator('#ration-slot-' + first_week + '-0')
+    first_control.select_option('23:30–23:59')
+    second_control = page.locator('#ration-slot-' + first_week + '-1')
+    assert second_control.evaluate("""control => {
+        const row = control.closest('.shop-schedule').getBoundingClientRect();
+        const box = control.getBoundingClientRect();
+        return box.left >= row.left && box.right <= row.right;
+    }"""), 'The first delivery must not push the second time control outside the schedule'
+    expect(second_control).to_have_value('')
     page.get_by_role('button', name='В корзину', exact=True).click()
     expect(page.get_by_role('heading', name='Корзина', exact=True)).to_be_visible()
     expect(page.get_by_role('radio', name='За час')).to_be_checked()
-    expect(page.locator('.cart-ration').first).to_contain_text('07:20–07:50')
+    expect(first_control).to_have_value('23:30–23:59')
     page.get_by_role('button', name='Перейти к оформлению').click()
     expect(page.get_by_role('alert')).to_contain_text('Выберите время для обеих доставок')
-    expect(page.locator('.cart-ration .shop-slot-toggle').nth(1)).to_be_focused()
-    choose_slots(page.locator('.cart-ration'))
+    expect(second_control).to_be_focused()
+    page.set_viewport_size({'width': 390, 'height': 844})
+    second_control.scroll_into_view_if_needed()
+    expect(second_control).to_be_in_viewport(ratio=1)
+    second_control.press('End')
+    second_control.press('ArrowUp')
+    expect(second_control).to_have_value('23:20–23:50')
+    page.set_viewport_size({'width': 1440, 'height': 1000})
 
     page.get_by_role('button', name='Добавить рацион на другую неделю').click()
     page.get_by_role('button', name='Выбрать другую неделю').click()
@@ -130,7 +142,7 @@ with sync_playwright() as pw:
     shop = saved(page)['shop']
     assert not shop['cart'] and not shop['products']
     assert len(shop['orders']) == 1 and len(shop['orders'][0]['rations']) == 2
-    assert shop['orders'][0]['rations'][0]['slots'][0] == '07:20–07:50'
+    assert shop['orders'][0]['rations'][0]['slots'] == ['23:30–23:59', '23:20–23:50']
     order_id = shop['orders'][0]['id']
     page.reload(wait_until='networkidle')
     expect(page.get_by_role('heading', name=f'Заказ № {order_id}')).to_be_visible()

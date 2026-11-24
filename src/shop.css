@@ -307,6 +307,7 @@
 
 .shop-schedule {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1px;
   margin-top: 14px;
   background: var(--shop-line, #dce6ed);
@@ -339,27 +340,23 @@
 .shop-date::first-letter {
   text-transform: uppercase;
 }
-.shop-slot-toggle {
-  display: inline-flex;
-  min-height: 42px;
-  align-items: center;
-  gap: 5px;
-  text-align: left;
-  width: fit-content;
-  white-space: nowrap;
-  padding: 5px 7px;
+.shop-slot-select {
+  min-height: 48px;
+  max-width: 100%;
+  padding: 5px 8px;
+  border: 1px solid #b6c6d4;
+  border-radius: 8px;
   color: #0053df;
-  background: transparent;
-  font-size: 0.9375rem;
+  background: #fff;
+  font: inherit;
+  font-size: 1rem;
   font-weight: 650;
-}
-.shop-slot-toggle[aria-expanded='true'] > svg {
-  transform: rotate(180deg);
+  cursor: pointer;
 }
 .shop-slot-invalid {
+  border-color: #a62935;
   color: #a62935;
   background: #ffeaed;
-  border-radius: 8px;
 }
 
 .shop-slot-options {
@@ -372,15 +369,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
-}
-.shop-slot-options > .shop-ration-slot-list {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  padding: 3px;
-}
-.shop-ration-slot-list label {
-  flex-shrink: 0;
-  white-space: nowrap;
 }
 .shop-slot-options label {
   display: flex;
@@ -596,10 +584,6 @@
   .shop-delivery-line > .shop-status {
     max-width: 112px;
   }
-  .shop-slot-toggle {
-    min-height: 48px;
-    white-space: normal;
-  }
   .shop-quantity button {
     min-height: 48px;
   }
@@ -645,9 +629,9 @@
     grid-template-columns: auto minmax(0, 1fr);
     gap: 2px 10px;
   }
-  .shop-delivery-line > button {
+  .shop-delivery-line > .shop-slot-select {
     grid-column: 2;
-    padding-inline-start: 0;
+    justify-self: start;
   }
   .shop-product-row {
     grid-template-columns: auto 43px minmax(0, 1fr);
