@@ -408,6 +408,11 @@
   scroll-padding-inline: 3px;
   scroll-snap-type: x proximity;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .shop-ration-slot-list {
+    scroll-behavior: smooth;
+  }
+}
 .shop-ration-slot-list label {
   position: relative;
   flex: none;

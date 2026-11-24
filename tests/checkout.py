@@ -92,15 +92,34 @@ with sync_playwright() as pw:
     later = first_delivery.locator('.shop-slot-arrow').last
     earlier = first_delivery.locator('.shop-slot-arrow').first
     first_track = first_delivery.locator('.shop-ration-slot-list')
+    step = first_track.evaluate('track => track.children[1].offsetLeft - track.children[0].offsetLeft')
+    page.emulate_media(reduced_motion='no-preference')
+    first_track.evaluate("""track => {
+        window.slotScrollPositions = [];
+        track.addEventListener('scroll', () => window.slotScrollPositions.push(track.scrollLeft));
+    }""")
     expect(earlier).to_be_hidden()
     later.click()
-    assert first_track.evaluate("""track => {
-        const [first, second] = track.children;
-        const step = second.offsetLeft - first.offsetLeft;
-        return Math.abs(track.scrollLeft - step) <= 1;
-    }"""), 'An arrow must scroll exactly one time card'
+    expect(first_track).to_have_js_property('scrollLeft', step)
+    positions = page.evaluate('window.slotScrollPositions')
+    intermediate_positions = {position for position in positions if 0 < position < step}
+    assert len(intermediate_positions) >= 2, (
+        f'Scroll must pass through intermediate positions, got {positions}'
+    )
     assert second_delivery.locator('.shop-ration-slot-list').evaluate('track => track.scrollLeft') == 0
+
+    later.dblclick()
+    expect(first_track).to_have_js_property('scrollLeft', step * 3)
+
+    page.emulate_media(reduced_motion='reduce')
+    first_track.evaluate("""track => {
+        window.addEventListener('click', () => {
+            window.slotOffsetAtReducedMotionClick = track.scrollLeft;
+        }, { once: true });
+    }""")
     earlier.click()
+    assert page.evaluate('window.slotOffsetAtReducedMotionClick') == step * 2
+    earlier.dblclick()
     expect(earlier).to_be_hidden()
 
     end_of_track = 'track => track.scrollLeft + track.clientWidth >= track.scrollWidth - 1'
@@ -114,6 +133,7 @@ with sync_playwright() as pw:
     last_slot.click()
     expect(first_delivery.get_by_role('radio', name='23:30–23:59')).to_be_checked()
     expect(second_delivery.locator('input:checked')).to_have_count(0)
+    page.emulate_media(reduced_motion='no-preference')
     page.get_by_role('button', name='В корзину', exact=True).click()
     expect(page.get_by_role('heading', name='Корзина', exact=True)).to_be_visible()
     expect(page.get_by_role('radio', name='За час')).to_be_checked()
@@ -196,6 +216,13 @@ with sync_playwright() as pw:
     assert not saved(page)['shop']['drafts']
     assert saved(page)['shop']['address'] is None
     assert not errors, errors
-    print(json.dumps({'passed': True, 'rations': 2, 'scheduled_deliveries': 4, 'regular_product': True, 'restore_and_reset': True}))
+    print(json.dumps({
+        'passed': True,
+        'rations': 2,
+        'scheduled_deliveries': 4,
+        'regular_product': True,
+        'restore_and_reset': True,
+        'scroll_intermediate_positions': len(intermediate_positions),
+    }))
     context.close()
     browser.close()

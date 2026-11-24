@@ -89,6 +89,7 @@ function SlotPicker({
   const needsSlot = invalid && !slot;
   const id = useId();
   const trackRef = useRef<HTMLDivElement>(null);
+  const scrollTarget = useRef<number | null>(null);
   const [canScrollBack, setCanScrollBack] = useState(false);
   const [canScrollForward, setCanScrollForward] = useState(true);
 
@@ -96,12 +97,20 @@ function SlotPicker({
     const track = trackRef.current;
     if (!track) return;
 
+    const clearScrollTarget = () => {
+      scrollTarget.current = null;
+    };
     const updateArrows = () => {
-      setCanScrollBack(track.scrollLeft > 1);
-      setCanScrollForward(track.scrollLeft + track.clientWidth < track.scrollWidth - 1);
+      const left = track.scrollLeft;
+      if (scrollTarget.current !== null && Math.abs(left - scrollTarget.current) <= 1) {
+        clearScrollTarget();
+      }
+      setCanScrollBack(left > 1);
+      setCanScrollForward(left + track.clientWidth < track.scrollWidth - 1);
     };
 
     const syncSelection = () => {
+      clearScrollTarget();
       const selected = track.querySelector('input:checked')?.closest('label');
       const end = track.scrollLeft + track.clientWidth;
       if (selected && (selected.offsetLeft < track.scrollLeft || selected.offsetLeft + selected.offsetWidth > end)) {
@@ -113,10 +122,15 @@ function SlotPicker({
     syncSelection();
     const observer = new ResizeObserver(syncSelection);
     observer.observe(track);
-    track.addEventListener('scroll', updateArrows, { passive: true });
+    const listeners = new AbortController();
+    const options = { passive: true, signal: listeners.signal };
+    track.addEventListener('scroll', updateArrows, options);
+    for (const event of ['scrollend', 'pointerdown', 'wheel', 'keydown']) {
+      track.addEventListener(event, clearScrollTarget, options);
+    }
     return () => {
       observer.disconnect();
-      track.removeEventListener('scroll', updateArrows);
+      listeners.abort();
     };
   }, [slot]);
 
@@ -125,8 +139,12 @@ function SlotPicker({
     if (!track) return;
     const [first, second] = track.querySelectorAll('label');
     const step = second.offsetLeft - first.offsetLeft;
-    const current = Math.round(track.scrollLeft / step);
-    track.scrollTo({ left: (current + direction) * step });
+    const position = scrollTarget.current ?? track.scrollLeft;
+    const current = direction > 0 ? Math.floor((position + 1) / step) : Math.ceil((position - 1) / step);
+    const limit = track.scrollWidth - track.clientWidth;
+    const left = Math.min(limit, Math.max(0, (current + direction) * step));
+    scrollTarget.current = Math.abs(left - track.scrollLeft) > 1 ? left : null;
+    track.scrollTo({ left });
   }
 
   return (
