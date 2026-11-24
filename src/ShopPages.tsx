@@ -1,9 +1,10 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   CalendarDays,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   CreditCard,
   MapPin,
@@ -86,6 +87,48 @@ function SlotPicker({
   const slot = ration.slots[index];
   const date = dateLabel(addCalendarDays(ration.week, index * 2));
   const needsSlot = invalid && !slot;
+  const id = useId();
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [canScrollBack, setCanScrollBack] = useState(false);
+  const [canScrollForward, setCanScrollForward] = useState(true);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const updateArrows = () => {
+      setCanScrollBack(track.scrollLeft > 1);
+      setCanScrollForward(track.scrollLeft + track.clientWidth < track.scrollWidth - 1);
+    };
+
+    const syncSelection = () => {
+      const selected = track.querySelector('input:checked')?.closest('label');
+      const end = track.scrollLeft + track.clientWidth;
+      if (selected && (selected.offsetLeft < track.scrollLeft || selected.offsetLeft + selected.offsetWidth > end)) {
+        track.scrollTo({ left: selected.offsetLeft, behavior: 'instant' });
+      }
+      updateArrows();
+    };
+
+    syncSelection();
+    const observer = new ResizeObserver(syncSelection);
+    observer.observe(track);
+    track.addEventListener('scroll', updateArrows, { passive: true });
+    return () => {
+      observer.disconnect();
+      track.removeEventListener('scroll', updateArrows);
+    };
+  }, [slot]);
+
+  function scrollSlots(direction: -1 | 1) {
+    const track = trackRef.current;
+    if (!track) return;
+    const [first, second] = track.querySelectorAll('label');
+    const step = second.offsetLeft - first.offsetLeft;
+    const pageSize = Math.max(1, Math.floor(track.clientWidth / step));
+    track.scrollBy({ left: direction * pageSize * step });
+  }
+
   return (
     <div className="shop-delivery-row">
       <div className="shop-delivery-line">
@@ -94,18 +137,45 @@ function SlotPicker({
           <strong className="shop-date">{date}</strong>
           <small>{deliveryContents(ration.plan, index)}</small>
         </div>
-        <select
-          id={slotControlId(ration.week, index)}
-          className={needsSlot ? 'shop-slot-select shop-slot-invalid' : 'shop-slot-select'}
-          aria-label={`Время доставки, ${date}`}
-          aria-invalid={needsSlot || undefined}
-          value={slot}
-          onChange={(event) => onSlot(index, event.currentTarget.value)}
-        >
-          <option value="" disabled>Выбрать время</option>
-          {deliverySlots.map((option) => <option key={option} value={option}>{option}</option>)}
-        </select>
+        <span className="shop-slot-nav">
+          <button
+            type="button"
+            aria-label={`Более раннее время, ${date}`}
+            aria-controls={id}
+            aria-disabled={!canScrollBack}
+            onClick={() => canScrollBack && scrollSlots(-1)}
+          >
+            <ChevronLeft size={20} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label={`Более позднее время, ${date}`}
+            aria-controls={id}
+            aria-disabled={!canScrollForward}
+            onClick={() => canScrollForward && scrollSlots(1)}
+          >
+            <ChevronRight size={20} aria-hidden="true" />
+          </button>
+        </span>
       </div>
+      <fieldset className="shop-slot-options" aria-invalid={needsSlot || undefined}>
+        <legend className="sr-only">Время доставки, {date}</legend>
+        <div id={id} ref={trackRef} className="shop-ration-slot-list">
+          {deliverySlots.map((option, optionIndex) => (
+            <label key={option}>
+              <input
+                id={optionIndex === 0 ? slotControlId(ration.week, index) : undefined}
+                type="radio"
+                name={id}
+                value={option}
+                checked={slot === option}
+                onChange={() => onSlot(index, option)}
+              />
+              {option}
+            </label>
+          ))}
+        </div>
+      </fieldset>
     </div>
   );
 }

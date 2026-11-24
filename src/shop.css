@@ -340,23 +340,31 @@
 .shop-date::first-letter {
   text-transform: uppercase;
 }
-.shop-slot-select {
-  min-height: 48px;
-  max-width: 100%;
-  padding: 5px 8px;
-  border: 1px solid #b6c6d4;
-  border-radius: 8px;
-  color: #0053df;
-  background: #fff;
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 650;
-  cursor: pointer;
+.shop-slot-nav {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
 }
-.shop-slot-invalid {
-  border-color: #a62935;
-  color: #a62935;
-  background: #ffeaed;
+.shop-slot-nav button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #b6c6d4;
+  border-radius: 50%;
+  color: var(--shop-fresh, #007a70);
+  background: #fff;
+}
+.shop-slot-nav button:not([aria-disabled='true']):hover {
+  border-color: currentColor;
+  background: var(--shop-mint, #e7f7f1);
+}
+.shop-slot-nav button[aria-disabled='true'] {
+  color: #687c88;
+  background: transparent;
+  border-color: transparent;
+  cursor: default;
 }
 
 .shop-slot-options {
@@ -390,6 +398,34 @@
 .shop-slot-options input {
   accent-color: #005bff;
   margin: 0;
+}
+.shop-slot-options > .shop-ration-slot-list {
+  position: relative;
+  flex-wrap: nowrap;
+  padding: 3px 3px 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scroll-padding-inline: 3px;
+  scroll-snap-type: x proximity;
+}
+.shop-ration-slot-list label {
+  flex: none;
+  scroll-snap-align: start;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.shop-ration-slot-list label:has(:checked) {
+  border-color: var(--shop-fresh, #007a70);
+  background: var(--shop-mint, #e7f7f1);
+}
+.shop-ration-slot-list input {
+  accent-color: var(--shop-fresh, #007a70);
+}
+.shop-slot-options[aria-invalid='true'] > .shop-ration-slot-list {
+  outline: 1px solid #a62935;
+  outline-offset: -1px;
+  border-radius: 10px;
 }
 .shop-fresh-options {
   margin-top: 14px;
@@ -629,9 +665,8 @@
     grid-template-columns: auto minmax(0, 1fr);
     gap: 2px 10px;
   }
-  .shop-delivery-line > .shop-slot-select {
-    grid-column: 2;
-    justify-self: start;
+  .shop-delivery-line:has(> .shop-slot-nav) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
   .shop-product-row {
     grid-template-columns: auto 43px minmax(0, 1fr);

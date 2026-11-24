@@ -16,6 +16,14 @@ def capture(page, name):
     page.screenshot(path=OUT / f'checkout-{name}.png', full_page=True, style='.toast { visibility: hidden !important; }')
 
 
+def assert_slot_visible(card):
+    assert card.evaluate("""card => {
+        const track = card.parentElement.getBoundingClientRect();
+        const box = card.getBoundingClientRect();
+        return box.left >= track.left && box.right <= track.right;
+    }"""), 'The full time card must be visible in its track'
+
+
 def fixture(route):
     settings = route.request.post_data_json
     route.fulfill(json={
@@ -79,28 +87,48 @@ with sync_playwright() as pw:
     expect(page.get_by_text(re.compile('Подобрано моделью|Можно выбрать время сейчас|Рацион для проверки оформления'))).to_have_count(0)
     capture(page, 'clean-menu')
     first_week = saved(page)['week']
-    first_control = page.locator('#ration-slot-' + first_week + '-0')
-    first_control.select_option('23:30–23:59')
-    second_control = page.locator('#ration-slot-' + first_week + '-1')
-    assert second_control.evaluate("""control => {
-        const row = control.closest('.shop-schedule').getBoundingClientRect();
-        const box = control.getBoundingClientRect();
-        return box.left >= row.left && box.right <= row.right;
-    }"""), 'The first delivery must not push the second time control outside the schedule'
-    expect(second_control).to_have_value('')
+    deliveries = page.locator('.menu-delivery-picker .shop-delivery-row')
+    first_delivery, second_delivery = deliveries.all()
+    later = first_delivery.get_by_role('button', name=re.compile('^Более позднее время'))
+    earlier = first_delivery.get_by_role('button', name=re.compile('^Более раннее время'))
+    first_track = first_delivery.locator('.shop-ration-slot-list')
+    expect(earlier).to_be_disabled()
+    later.click()
+    assert first_track.evaluate('track => track.scrollLeft') > 0
+    assert second_delivery.locator('.shop-ration-slot-list').evaluate('track => track.scrollLeft') == 0
+    earlier.click()
+    expect(earlier).to_be_disabled()
+
+    end_of_track = 'track => track.scrollLeft + track.clientWidth >= track.scrollWidth - 1'
+    for _ in range(first_delivery.get_by_role('radio').count()):
+        if first_track.evaluate(end_of_track):
+            break
+        later.click()
+    expect(later).to_be_disabled()
+    last_slot = first_delivery.get_by_text('23:30–23:59', exact=True)
+    assert_slot_visible(last_slot)
+    last_slot.click()
+    expect(first_delivery.get_by_role('radio', name='23:30–23:59')).to_be_checked()
+    expect(second_delivery.locator('input:checked')).to_have_count(0)
     page.get_by_role('button', name='В корзину', exact=True).click()
     expect(page.get_by_role('heading', name='Корзина', exact=True)).to_be_visible()
     expect(page.get_by_role('radio', name='За час')).to_be_checked()
-    expect(first_control).to_have_value('23:30–23:59')
+    cart_rows = page.locator('.cart-ration .shop-delivery-row')
+    expect(cart_rows.first.get_by_role('radio', name='23:30–23:59')).to_be_checked()
     page.get_by_role('button', name='Перейти к оформлению').click()
     expect(page.get_by_role('alert')).to_contain_text('Выберите время для обеих доставок')
+    second_control = page.locator('#ration-slot-' + first_week + '-1')
     expect(second_control).to_be_focused()
     page.set_viewport_size({'width': 390, 'height': 844})
-    second_control.scroll_into_view_if_needed()
-    expect(second_control).to_be_in_viewport(ratio=1)
-    second_control.press('End')
-    second_control.press('ArrowUp')
-    expect(second_control).to_have_value('23:20–23:50')
+    second_later = cart_rows.nth(1).get_by_role('button', name=re.compile('^Более позднее время'))
+    second_later.scroll_into_view_if_needed()
+    expect(second_later).to_be_in_viewport(ratio=1)
+    assert_slot_visible(cart_rows.first.get_by_text('23:30–23:59', exact=True))
+    second_control.press('ArrowLeft')
+    second_last_slot = cart_rows.nth(1).get_by_role('radio', name='23:30–23:59')
+    expect(second_last_slot).to_be_checked()
+    second_last_slot.press('ArrowLeft')
+    expect(cart_rows.nth(1).get_by_role('radio', name='23:20–23:50')).to_be_checked()
     page.set_viewport_size({'width': 1440, 'height': 1000})
 
     page.get_by_role('button', name='Добавить рацион на другую неделю').click()

@@ -12,9 +12,9 @@ def saved_plan(envelope):
 
 
 def choose_slots(container):
-    for picker in container.get_by_role('combobox', name=re.compile('^Время доставки')).all():
-        if not picker.input_value():
-            picker.select_option(index=1)
+    for group in container.get_by_role('group', name=re.compile('^Время доставки,')).all():
+        if not group.locator('input:checked').count():
+            group.get_by_role('radio').first.check()
 
 
 def add_ration(page):
