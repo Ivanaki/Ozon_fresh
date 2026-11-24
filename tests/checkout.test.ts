@@ -20,7 +20,7 @@ function complete(): Checkout {
     ...freshCheckout(now),
     address: { ...demoAddress },
     card: { kind: 'demo', last4: '4242' },
-    slots: ['07:00–09:00', '18:00–20:00'],
+    slots: ['07:00–07:30', '18:00–18:30'],
   };
 }
 function plan(): Plan {
@@ -64,7 +64,7 @@ test('address, test card and each independent delivery slot are required', () =>
   assert.deepEqual(checkoutErrors(complete(), now), {});
   const invalid = complete();
   invalid.address!.street = '  ';
-  invalid.slots = ['18:00–20:00', '07:00–09:00'] as unknown as Checkout['slots'];
+  invalid.slots = ['07:00–09:00', '18:00–20:00'];
   assert.deepEqual(Object.keys(checkoutErrors(invalid, now)), ['address', 'slot0', 'slot1']);
   assert.throws(() => createDemoOrder(plan(), invalid, now));
 });
@@ -95,7 +95,7 @@ test('order is an independent snapshot, strips card payload and restores after t
   menu.days[0].lunch.push('L01');
   menu.settings.budget = 5000;
   checkout.address!.house = '99';
-  checkout.slots[0] = '11:00–13:00';
+  checkout.slots[0] = '11:00–11:30';
   assert.deepEqual(order, original);
   assert.deepEqual(order.checkout.card, { kind: 'demo', last4: '4242' });
   assert.equal(JSON.stringify(order).includes('4242424242424242'), false);
@@ -128,13 +128,13 @@ test('shared checkout pays selected weeks and products together and leaves unche
     products: [selected, unchecked],
     cart: { [first]: true, [second]: true, [third]: false },
     drafts: {
-      [first]: { week: first, plan: plan(), slots: ['07:00–09:00', '18:00–20:00'] },
-      [second]: { week: second, plan: plan(), slots: ['09:00–11:00', ''] },
+      [first]: { week: first, plan: plan(), slots: ['07:00–07:30', '18:00–18:30'] },
+      [second]: { week: second, plan: plan(), slots: ['09:00–09:30', ''] },
       [third]: { week: third, plan: plan(), slots: ['', ''] },
     },
   };
   assert.equal(completePayment(shop, now), null);
-  shop.drafts[second].slots[1] = '20:00–22:00';
+  shop.drafts[second].slots[1] = '20:00–20:30';
   const result = completePayment(shop, now);
   assert.ok(result);
   assert.deepEqual(result.order.rations.map(({ week }) => week), [first, second]);

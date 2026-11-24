@@ -5,8 +5,10 @@ import {
   moscowDate,
   nextDeliveryDates,
   restoreDeliveryAddress,
+  restoreDraftSlots,
   restoreOrder,
   restorePlan,
+  savedDeliverySlotsSchema,
   type DeliveryAddress,
 } from '../shared/checkout';
 import { totals } from '../shared/plan';
@@ -94,7 +96,9 @@ export function completePayment(shop: Shop, now = new Date()) {
     (!products.length && !rations.length) ||
     rations.some(
       ({ week, slots }) =>
-        week < earliestWeek || orderForWeek(shop, week) || slots.some((slot) => !slot)
+        week < earliestWeek ||
+        orderForWeek(shop, week) ||
+        slots.some((slot) => !deliverySlots.includes(slot))
     )
   )
     return null;
@@ -132,11 +136,11 @@ export function completePayment(shop: Shop, now = new Date()) {
 }
 
 const mondaySchema = z.iso.date().refine((date) => new Date(`${date}T12:00:00Z`).getUTCDay() === 1);
-const slotsSchema = z.tuple([
-  z.union([z.literal(''), z.enum(deliverySlots[0])]),
-  z.union([z.literal(''), z.enum(deliverySlots[1])]),
-]);
-const rationSchema = z.object({ week: mondaySchema, plan: z.unknown(), slots: slotsSchema });
+const rationSchema = z.object({
+  week: mondaySchema,
+  plan: z.unknown(),
+  slots: savedDeliverySlotsSchema,
+});
 const productSchema = z.object({
   image: z.string().regex(/^product-[a-z-]+$/),
   name: z.string().min(1),
@@ -186,7 +190,7 @@ export function restoreShop(value: unknown): Shop | null {
       .filter(
         ({ week }) => !orders.some((order) => order.rations.some((ration) => ration.week === week))
       )
-      .map((ration) => [ration.week, ration])
+      .map((ration) => [ration.week, { ...ration, slots: restoreDraftSlots(ration.slots) }])
   );
   const cart = Object.fromEntries(
     Object.entries(saved.cart).filter(([week]) => Object.hasOwn(drafts, week))

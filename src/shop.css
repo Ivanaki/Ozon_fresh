@@ -373,6 +373,15 @@
   flex-wrap: wrap;
   gap: 7px;
 }
+.shop-slot-options > .shop-ration-slot-list {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 3px;
+}
+.shop-ration-slot-list label {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .shop-slot-options label {
   display: flex;
   align-items: center;

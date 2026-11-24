@@ -113,19 +113,23 @@ function SlotPicker({
         <legend className="sr-only">
           Время доставки, {dateLabel(addCalendarDays(ration.week, index * 2))}
         </legend>
-        <div>
-          {deliverySlots[index].map((option) => (
-            <label key={option}>
-              <input
-                type="radio"
-                name={id}
-                value={option}
-                checked={slot === option}
-                onChange={() => onSlot(index, option)}
-              />
-              {option}
-            </label>
-          ))}
+        <div className="shop-ration-slot-list">
+          {deliverySlots.map((option, optionIndex) => {
+            const optionId = `${id}-${optionIndex}`;
+            return (
+              <label key={option} htmlFor={optionId}>
+                <input
+                  id={optionId}
+                  type="radio"
+                  name={id}
+                  value={option}
+                  checked={slot === option}
+                  onChange={() => onSlot(index, option)}
+                />
+                {option}
+              </label>
+            );
+          })}
         </div>
       </fieldset>
     </div>

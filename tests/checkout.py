@@ -81,11 +81,11 @@ with sync_playwright() as pw:
     first_week = saved(page)['week']
     first_delivery = page.locator('.shop-delivery-row').first
     first_delivery.get_by_role('button', name=re.compile('^Выбрать время')).click()
-    first_delivery.get_by_role('radio', name='09:00–11:00').check()
+    first_delivery.get_by_role('radio', name='07:20–07:50').check()
     page.get_by_role('button', name='В корзину', exact=True).click()
     expect(page.get_by_role('heading', name='Корзина', exact=True)).to_be_visible()
     expect(page.get_by_role('radio', name='За час')).to_be_checked()
-    expect(page.locator('.cart-ration').first).to_contain_text('09:00–11:00')
+    expect(page.locator('.cart-ration').first).to_contain_text('07:20–07:50')
     page.get_by_role('button', name='Перейти к оформлению').click()
     expect(page.get_by_role('alert')).to_contain_text('Выберите время для обеих доставок')
     expect(page.locator('.cart-ration .shop-slot-toggle').nth(1)).to_be_focused()
@@ -130,7 +130,7 @@ with sync_playwright() as pw:
     shop = saved(page)['shop']
     assert not shop['cart'] and not shop['products']
     assert len(shop['orders']) == 1 and len(shop['orders'][0]['rations']) == 2
-    assert shop['orders'][0]['rations'][0]['slots'][0] == '09:00–11:00'
+    assert shop['orders'][0]['rations'][0]['slots'][0] == '07:20–07:50'
     order_id = shop['orders'][0]['id']
     page.reload(wait_until='networkidle')
     expect(page.get_by_role('heading', name=f'Заказ № {order_id}')).to_be_visible()

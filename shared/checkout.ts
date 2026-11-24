@@ -3,7 +3,25 @@ import { byId } from './catalog';
 import { dietSettingsSchema } from './dietSettings';
 import { exclusions, meals, type Plan } from './types';
 
-export const deliverySlots = [
+function formatTime(minutes: number) {
+  const hours = Math.floor(minutes / 60).toString().padStart(2, '0');
+  const remainder = (minutes % 60).toString().padStart(2, '0');
+  return `${hours}:${remainder}`;
+}
+
+const firstSlotStart = 7 * 60;
+const lastRegularSlotStart = 23 * 60 + 20;
+const slotStep = 20;
+const slotDuration = 30;
+export const deliverySlots: readonly string[] = [
+  ...Array.from({ length: (lastRegularSlotStart - firstSlotStart) / slotStep + 1 }, (_, index) => {
+    const start = firstSlotStart + index * slotStep;
+    return `${formatTime(start)}–${formatTime(start + slotDuration)}`;
+  }),
+  '23:30–23:59',
+];
+
+const legacyDeliverySlots = [
   ['07:00–09:00', '09:00–11:00', '11:00–13:00'],
   ['16:00–18:00', '18:00–20:00', '20:00–22:00'],
 ] as const;
@@ -21,15 +39,15 @@ const addressSchema = z.object({
 });
 const cardSchema = z.object({ kind: z.literal('demo'), last4: z.enum(['4242', '4444']) });
 const datesSchema = z.tuple([z.iso.date(), z.iso.date()]);
-const slotsSchema = z.tuple([
-  z.union([z.literal(''), z.enum(deliverySlots[0])]),
-  z.union([z.literal(''), z.enum(deliverySlots[1])]),
+export const savedDeliverySlotsSchema = z.tuple([
+  z.enum(['', ...deliverySlots, ...legacyDeliverySlots[0]]),
+  z.enum(['', ...deliverySlots, ...legacyDeliverySlots[1]]),
 ]);
 const checkoutSchema = z.object({
   address: addressSchema.nullable(),
   card: cardSchema.nullable(),
   dates: datesSchema,
-  slots: slotsSchema,
+  slots: savedDeliverySlotsSchema,
 });
 export type DeliveryAddress = z.infer<typeof addressSchema>;
 export type DemoCard = z.infer<typeof cardSchema>;
@@ -92,13 +110,16 @@ export function deliveryDateLabel(date: string) {
 export function freshCheckout(now = new Date()): Checkout {
   return { address: null, card: null, dates: nextDeliveryDates(now), slots: ['', ''] };
 }
+export function restoreDraftSlots([first, second]: Checkout['slots']): Checkout['slots'] {
+  return [deliverySlots.includes(first) ? first : '', deliverySlots.includes(second) ? second : ''];
+}
 export function restoreCheckout(value: unknown, now = new Date()): Checkout {
   const result = checkoutSchema.safeParse(value);
   if (!result.success) return freshCheckout(now);
   const data = result.data;
   const dates = nextDeliveryDates(now);
   return data.dates[0] === dates[0] && data.dates[1] === dates[1]
-    ? data
+    ? { ...data, slots: restoreDraftSlots(data.slots) }
     : { ...data, dates, slots: ['', ''] };
 }
 export function addressLabel(address: DeliveryAddress) {
@@ -123,7 +144,7 @@ export function checkoutErrors(checkout: Checkout, now = new Date()) {
   for (const i of [0, 1] as const) {
     if (checkout.dates[i] !== dates[i])
       errors[`slot${i}`] = 'Даты обновились. Выберите время заново.';
-    else if (!(deliverySlots[i] as readonly string[]).includes(checkout.slots[i]))
+    else if (!deliverySlots.includes(checkout.slots[i]))
       errors[`slot${i}`] = 'Выберите время доставки.';
   }
   return errors;
@@ -219,7 +240,7 @@ export function restoreOrder(value: unknown): DemoOrder | null {
     !order.checkout.address ||
     !order.checkout.card ||
     order.checkout.dates.some((date, i) => date !== expected[i]) ||
-    order.checkout.slots.some((slot, i) => !(deliverySlots[i] as readonly string[]).includes(slot))
+    order.checkout.slots.some((slot) => !slot)
   )
     return null;
   return order;
