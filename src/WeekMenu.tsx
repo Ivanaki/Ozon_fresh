@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type CSSProperties } from 'react';
 import { CircleAlert, Moon, Plus, RefreshCw, Sun, Sunrise, Trash2 } from 'lucide-react';
 import { byId } from '../shared/catalog';
 import { dishNotices, type totals } from '../shared/plan';
@@ -124,8 +124,13 @@ export function WeekMenu({
                       <b className="dish-price">{money(dish.price)}</b>
                       <h4>{dish.name}</h4>
                       <p>
-                        {dish.weight} г <span>·</span>{' '}
-                        {dish.nutrition ? `${dish.nutrition.kcal} ккал` : 'КБЖУ не указаны'}
+                        <span className="dish-meta-value">{dish.weight} г</span>{' '}
+                        <span className="dish-meta-separator">·</span>{' '}
+                        {dish.nutrition ? (
+                          <span className="dish-meta-value">{dish.nutrition.kcal} ккал</span>
+                        ) : (
+                          'КБЖУ не указаны'
+                        )}
                       </p>
                     </div>
                   </button>
@@ -222,6 +227,7 @@ export function WeekMenu({
       </div>
       {meals.map((meal) => {
         const { title, Icon } = mealBands[meal];
+        const dishRowCount = Math.max(...plan.days.map((day) => day[meal].length));
         return (
           <section
             key={meal}
@@ -232,7 +238,10 @@ export function WeekMenu({
             <h2 id={`week-meal-${meal}`} className="week-meal-title">
               <Icon aria-hidden="true" size={19} /> {title}
             </h2>
-            <div className="week-menu-row">
+            <div
+              className="week-menu-row week-menu-dishes"
+              style={{ '--meal-dish-rows': dishRowCount } as CSSProperties}
+            >
               {plan.days.map((_, dayIndex) => mealGroup(dayIndex, meal))}
             </div>
           </section>

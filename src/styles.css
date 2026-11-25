@@ -1263,7 +1263,7 @@ textarea::placeholder {
   color: #8a96a2;
   margin: 7px 0 13px;
 }
-.dish-info p > span {
+.dish-info p > .dish-meta-separator {
   margin: 0 3px;
   color: #c2cad2;
 }
@@ -3650,11 +3650,15 @@ textarea::placeholder {
 }
 .week-menu-desktop .dish-info h4 {
   margin-top: 4px;
-  min-height: 2.8em;
+  min-height: 5.6em;
+  min-block-size: 4lh;
   overflow-wrap: anywhere;
 }
 .week-menu-desktop .dish-info p {
   margin: 4px 0 8px;
+}
+.week-menu-desktop .dish-meta-value {
+  white-space: nowrap;
 }
 .week-menu-desktop .add-dish {
   border-color: var(--meal-accent);
@@ -3663,6 +3667,50 @@ textarea::placeholder {
 }
 .week-menu-desktop .add-dish:hover {
   background: var(--section-background);
+}
+@supports (grid-template-rows: subgrid) {
+  .week-menu-dishes {
+    /* Each card shares a content, replace and remove track across the five days. */
+    grid-template-rows: auto repeat(var(--meal-dish-rows), auto auto auto) auto;
+    row-gap: 0;
+    align-items: stretch;
+  }
+  .week-menu-dishes .meal-group,
+  .week-menu-dishes .meal-dishes,
+  .week-menu-dishes .meal-dishes > li,
+  .week-menu-dishes .dish-card {
+    display: grid;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  .week-menu-dishes .meal-group,
+  .week-menu-dishes .dish-card {
+    grid-row: 1 / -1;
+  }
+  .week-menu-dishes .meal-group-title {
+    grid-row: 1;
+  }
+  .week-menu-dishes .meal-dishes {
+    grid-row: 2 / -2;
+  }
+  .week-menu-dishes .meal-dishes > li {
+    grid-row: span 3;
+    margin-block-end: 9px;
+  }
+  .week-menu-dishes .dish-open {
+    grid-row: 1;
+    align-self: start;
+  }
+  .week-menu-dishes .replace-button {
+    grid-row: 2;
+  }
+  .week-menu-dishes .remove-dish {
+    grid-row: 3;
+  }
+  .week-menu-dishes .add-dish {
+    grid-row: -2 / -1;
+    margin-block-start: 0;
+  }
 }
 @media (max-width: 700px) {
   .meal-group-title { font-size: 1rem; }
