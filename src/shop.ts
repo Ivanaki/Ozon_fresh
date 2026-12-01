@@ -11,7 +11,7 @@ import {
   savedDeliverySlotsSchema,
   type DeliveryAddress,
 } from '../shared/checkout';
-import { rationMinimumIssue, totals } from '../shared/plan';
+import { planDishIds, rationMinimumIssue, totals } from '../shared/plan';
 import type { Plan } from '../shared/types';
 
 export type Slots = [string, string];
@@ -63,6 +63,13 @@ export function weekLabel(week: string) {
 
 export function orderForWeek(shop: Shop, week: string) {
   return shop.orders.find((order) => order.rations.some((ration) => ration.week === week));
+}
+
+export function previousWeekDishIds(shop: Shop, target: string, now = new Date()) {
+  if (target > addCalendarDays(nextDeliveryDates(now)[0], 7)) return [];
+  const previous = addCalendarDays(target, -7);
+  const ration = orderForWeek(shop, previous)?.rations.find(item => item.week === previous) ?? shop.drafts[previous];
+  return ration ? [...new Set(planDishIds(ration.plan))] : [];
 }
 
 export function bookableWeeks(shop: Shop, count = 8) {

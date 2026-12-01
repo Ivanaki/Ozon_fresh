@@ -185,6 +185,74 @@ function cheapestAssignment(slots: Slot[], shift = 0): Dish[] | undefined {
   return chosen;
 }
 
+type Edge = { to: number; capacity: number; price: number; reverse: number };
+
+// Find the cheapest complete assignment for a given limit on previously used dishes.
+function assignmentWithRepeatLimit(slots: Slot[], previous: ReadonlySet<string>, limit: number) {
+  const dishes = [...new Set(slots.flatMap(slot => slot.options))];
+  const indexByDish = new Map(dishes.map((dish, index) => [dish.id, slots.length + index]));
+  const repeated = slots.length + dishes.length;
+  const source = repeated + 1;
+  const sink = repeated + 2;
+  const graph: Edge[][] = Array.from({ length: sink + 1 }, () => []);
+  function connect(from: number, to: number, capacity: number, price = 0) {
+    const edge = { to, capacity, price, reverse: graph[to].length };
+    graph[to].push({ to: from, capacity: 0, price: -price, reverse: graph[from].length });
+    graph[from].push(edge);
+    return edge;
+  }
+  connect(repeated, sink, limit);
+  for (const [index, dish] of dishes.entries()) {
+    connect(slots.length + index, previous.has(dish.id) ? repeated : sink, 1, dish.price);
+  }
+  const options = slots.map((slot, index) => {
+    connect(source, index, 1);
+    return slot.options.map(dish => ({ dish, edge: connect(index, indexByDish.get(dish.id)!, 1) }));
+  });
+  for (const _ of slots) {
+    const prices = Array<number>(graph.length).fill(Infinity);
+    const parent: ({ from: number; edge: Edge } | undefined)[] = [];
+    const queued = new Set([source]);
+    const queue = [source];
+    prices[source] = 0;
+    for (let i = 0; i < queue.length; i++) {
+      const from = queue[i];
+      queued.delete(from);
+      for (const edge of graph[from]) {
+        const price = prices[from] + edge.price;
+        if (!edge.capacity || price >= prices[edge.to]) continue;
+        prices[edge.to] = price;
+        parent[edge.to] = { from, edge };
+        if (!queued.has(edge.to)) {
+          queued.add(edge.to);
+          queue.push(edge.to);
+        }
+      }
+    }
+    if (!parent[sink]) return;
+    for (let to = sink; to !== source;) {
+      const { from, edge } = parent[to]!;
+      edge.capacity--;
+      graph[to][edge.reverse].capacity++;
+      to = from;
+    }
+  }
+  return options.map(row => row.find(({ edge }) => edge.capacity === 0)!.dish);
+}
+
+const assignmentCost = (dishes: Dish[] | undefined) => dishes?.reduce((sum, dish) => sum + dish.price, 0) ?? Infinity;
+const countRepeated = (dishes: Dish[], previous: ReadonlySet<string>) => dishes.filter(dish => previous.has(dish.id)).length;
+
+function variedAssignment(slots: Slot[], budget: number, previous: ReadonlySet<string>, limit: number) {
+  const freshSlots = slots.map(slot => ({ ...slot, options: slot.options.filter(dish => !previous.has(dish.id)) }));
+  const fresh = cheapestAssignment(freshSlots);
+  if (fresh && assignmentCost(fresh) <= budget) return { slots: freshSlots, seed: fresh };
+  for (let repeats = 0; repeats <= limit; repeats++) {
+    const seed = assignmentWithRepeatLimit(slots, previous, repeats);
+    if (seed && assignmentCost(seed) <= budget) return { slots, seed };
+  }
+}
+
 export function minimumDistinctWeek(groups: Record<Meal, Dish[]>, portions: MealCounts) {
   return meals.reduce((sum, meal) => {
     const count = dayNames.length * portions[meal];
@@ -196,7 +264,7 @@ export function minimumDistinctWeek(groups: Record<Meal, Dish[]>, portions: Meal
   }, 0);
 }
 
-type Score = { gap: number; outsideKcal: number; price: number; lunchKcal: number; heartyDinners: number; mainCourses: number };
+type Score = { repeated: number; gap: number; outsideKcal: number; price: number; lunchKcal: number; heartyDinners: number; mainCourses: number };
 type Change = { index: number; dish: Dish };
 type Swap = { first: Change; second: Change; delta: number };
 
@@ -207,6 +275,7 @@ function compareCalories(a: Score, b: Score) {
 
 function compare(a: Score, b: Score, search: Search, settings: Settings) {
   return Math.max(0, minimumRationPrice - a.price) - Math.max(0, minimumRationPrice - b.price) ||
+    a.repeated - b.repeated ||
     compareCalories(a, b) ||
     (search.savings ? a.price - b.price : budgetDistance(a.price, settings.budget) - budgetDistance(b.price, settings.budget)) ||
     a.gap - b.gap ||
@@ -245,7 +314,7 @@ function calorieSeed(slots: Slot[], budget: number, direction: number) {
   return best;
 }
 
-function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: Search) {
+function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: Search, previous: ReadonlySet<string>) {
   const byDay = dayNames.map(() => 0);
   for (const [i, slot] of slots.entries()) byDay[slot.day] += calories(chosen[i]);
   const target = settings.dailyKcal;
@@ -255,6 +324,7 @@ function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: 
   const mainCourses = new Map(slots.flatMap(slot => slot.options.map(dish => [dish.id, mainCourse(dish)])));
   const used = new Set(chosen.map(dish => dish.id));
   let score: Score = {
+    repeated: countRepeated(chosen, previous),
     gap: byDay.reduce((sum, kcal) => sum + penalty(kcal), 0),
     outsideKcal: byDay.reduce((sum, kcal) => sum + outsideKcal(kcal), 0),
     price: chosen.reduce((sum, dish) => sum + dish.price, 0),
@@ -274,6 +344,7 @@ function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: 
         if (price > settings.budget) continue;
         const delta = calories(dish) - calories(current);
         const next = {
+          repeated: score.repeated + Number(previous.has(dish.id)) - Number(previous.has(current.id)),
           price,
           gap: score.gap - penalty(kcal) + penalty(kcal + delta),
           outsideKcal: score.outsideKcal - outsideKcal(kcal) + outsideKcal(kcal + delta),
@@ -311,6 +382,7 @@ function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: 
         const current = chosen[index];
         const kcal = calories(dish) - calories(current);
         return { index, dish, kcal, price: dish.price - current.price,
+          repeated: Number(previous.has(dish.id)) - Number(previous.has(current.id)),
           gap: outsideKcal(byDay[slot.day] + kcal) - penalties[slot.day],
           heartyDinners: Number(isHeartyDinner(dish)) - Number(isHeartyDinner(current)),
           mainCourses: mainCourses.get(dish.id)! - mainCourses.get(current.id)!,
@@ -336,7 +408,8 @@ function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: 
                 ? penalty(byDay[day] + first.kcal + second.kcal) - penalty(byDay[day])
                 : penalty(byDay[day] + first.kcal) - penalty(byDay[day]) +
                   penalty(byDay[otherDay] + second.kcal) - penalty(byDay[otherDay]);
-              const next = { ...score, price, gap: score.gap + gap, outsideKcal: score.outsideKcal + delta,
+              const next = { ...score, price, repeated: score.repeated + first.repeated + second.repeated,
+                gap: score.gap + gap, outsideKcal: score.outsideKcal + delta,
                 lunchKcal: score.lunchKcal + (firstSlot.meal === 'lunch' ? first.kcal : 0) +
                   (secondSlot.meal === 'lunch' ? second.kcal : 0),
                 heartyDinners: score.heartyDinners + first.heartyDinners + second.heartyDinners,
@@ -388,11 +461,10 @@ const selection = z.object({
   comment: z.string().max(500),
 }).strict();
 
-function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule: Schedule, allowExtras = false) {
+function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule: Schedule, previous: ReadonlySet<string>, allowExtras = false) {
   const included = getIncludedMeals(settings);
   const hasLunch = included.includes('lunch');
   let searches = dayNames.map((_, i) => i === schedule.exception?.index ? schedule.exception.search : schedule.regular);
-  const cost = (dishes: Dish[] | undefined) => dishes?.reduce((sum, dish) => sum + dish.price, 0) ?? Infinity;
   const optional = searches.map((search, i) => hasLunch && search.optionalSecondLunch && search.portions.lunch === 2 ? i : -1)
     .filter(i => i >= 0).reverse();
   let variants: ReturnType<typeof improveWeek>[] = [];
@@ -403,10 +475,16 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
   function trySchedule(extraMeals: Meal[][], shifts: number[]) {
     const slots = slotsFor(groups, searches, extraMeals, included);
     const seed = cheapestAssignment(slots);
-    minimum = Math.min(minimum, cost(seed));
-    if (!seed || cost(seed) > settings.budget) return;
-    let choiceSlots = slots;
-    let choiceSeed = seed;
+    const seedCost = assignmentCost(seed);
+    minimum = Math.min(minimum, seedCost);
+    if (!seed || seedCost > settings.budget) return;
+    const choose = (pool: Slot[], maxRepeats: number) => {
+      if (previous.size) return variedAssignment(pool, settings.budget, previous, maxRepeats);
+      const seed = cheapestAssignment(pool);
+      if (seed && assignmentCost(seed) <= settings.budget) return { slots: pool, seed };
+    };
+    const original = choose(slots, countRepeated(seed, previous)) ?? { slots, seed };
+    let choice = original;
     if (settings.dailyKcal === null && !schedule.regular.savings) {
       // Reserve a main dish for each eligible evening when the budget allows it.
       const preferred = slots.map((slot, index) => {
@@ -415,32 +493,33 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
         const options = slot.options.filter(isHeartyDinner);
         return options.length ? { ...slot, options } : slot;
       });
-      const preferredSeed = cheapestAssignment(preferred);
-      if (preferredSeed && cost(preferredSeed) <= settings.budget) {
-        choiceSlots = preferred;
-        choiceSeed = preferredSeed;
-      }
+      choice = choose(preferred, countRepeated(original.seed, previous)) ?? original;
     }
+    const { slots: choiceSlots, seed: choiceSeed } = choice;
+    const improve = (pool: Slot[], dishes: Dish[]) => improveWeek(pool, [...dishes], settings, schedule.regular, previous);
     const options = [choiceSeed, ...shifts.map(shift => cheapestAssignment(choiceSlots, shift))]
-      .filter((variant): variant is Dish[] => variant !== undefined && cost(variant) <= settings.budget)
-      .map(variant => improveWeek(choiceSlots, [...variant], settings, schedule.regular))
+      .filter((variant): variant is Dish[] => variant !== undefined && assignmentCost(variant) <= settings.budget)
+      .map(variant => improve(choiceSlots, variant))
       .sort((a, b) => compare(a.score, b.score, schedule.regular, settings));
     const target = settings.dailyKcal;
     if (target !== null && options[0].score.outsideKcal > 0) {
       const total = options[0].calories.reduce((sum, kcal) => sum + kcal, 0);
       const direction = Math.sign(target * dayNames.length - total);
-      const guided = direction && calorieSeed(slots, settings.budget, direction);
+      const guided = direction && calorieSeed(original.slots, settings.budget, direction);
       if (guided && direction * (guided.reduce((sum, dish) => sum + calories(dish), 0) - total) > 0) {
-        options.push(improveWeek(slots, guided, settings, schedule.regular));
+        options.push(improve(original.slots, guided));
         options.sort((a, b) => compare(a.score, b.score, schedule.regular, settings));
       }
     }
-    if (choiceSlots !== slots && options[0].score.price < minimumRationPrice) {
-      options.push(improveWeek(slots, [...seed], settings, schedule.regular));
+    if (choice !== original && options[0].score.price < minimumRationPrice) {
+      options.push(improve(original.slots, original.seed));
     }
     const valid = options.filter(week => week.score.price >= minimumRationPrice);
     if (!valid.length) return;
-    return { options: valid, baseline: target === null && cost(seed) >= minimumRationPrice ? weekDays(slots, seed) : valid[0].days };
+    return {
+      options: valid,
+      baseline: !previous.size && target === null && seedCost >= minimumRationPrice ? weekDays(slots, seed) : valid[0].days,
+    };
   }
 
   function keepBest(options: ReturnType<typeof improveWeek>[]) {
@@ -494,18 +573,18 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
   return { variants, minimum, baseline };
 }
 
-export function defaultWeek(groups: Record<Meal, Dish[]>, settings: Settings) {
-  return weekVariants(groups, settings, { regular: standard }).baseline;
+export function defaultWeek(groups: Record<Meal, Dish[]>, settings: Settings, previous: ReadonlySet<string> = new Set()) {
+  return weekVariants(groups, settings, { regular: standard }, previous).baseline;
 }
 
-export function prepareWeekChoices(groups: Record<Meal, Dish[]>, settings: Settings) {
+export function prepareWeekChoices(groups: Record<Meal, Dish[]>, settings: Settings, previous: ReadonlySet<string> = new Set()) {
   const schedule = scheduleFor(settings);
   if (!schedule) return;
   const savings = schedule.regular.savings === true;
   const included = getIncludedMeals(settings);
   const allowExtras = !settings.wishes || (included.length < meals.length &&
     schedule.regular.fixedPortions?.every(meal => !included.includes(meal)));
-  const { variants, minimum } = weekVariants(groups, settings, schedule, allowExtras);
+  const { variants, minimum } = weekVariants(groups, settings, schedule, previous, allowExtras);
   if (!variants.length) {
     const error = !Number.isFinite(minimum)
       ? 'В каталоге недостаточно разных блюд на пять дней с этими условиями. Измените пожелания или исключения.'
@@ -516,6 +595,7 @@ export function prepareWeekChoices(groups: Record<Meal, Dish[]>, settings: Setti
   }
   const [best] = variants;
   const acceptable = variants.filter(week =>
+    week.score.repeated === best.score.repeated &&
     compareCalories(week.score, best.score) === 0 &&
     (savings ? week.score.price === best.score.price :
       budgetDistance(week.score.price, settings.budget) === budgetDistance(best.score.price, settings.budget))
