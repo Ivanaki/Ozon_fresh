@@ -15,6 +15,8 @@ export const exclusions = [
   'яйца',
   'мясо',
   'морепродукты',
+  'грибы',
+  'зелень',
 ] as const;
 export type Exclusion = (typeof exclusions)[number];
 export const allergenLabels = {
