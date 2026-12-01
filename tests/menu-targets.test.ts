@@ -112,10 +112,11 @@ test('interactive selection offers affordable weeks with the extra breakfast on 
   assert.equal(totals(plan).distinctDishes, totals(plan).count);
 });
 
-test('a 4000-ruble week has one soup and one main at every lunch and no repeated dishes', async () => {
+test('a 4000-ruble week leaves money unspent and keeps five soup and main pairs without repeats', async () => {
   const plan = await createInteractivePlan(defaultSettings, async ({ user }) => {
-    const { weeks } = user as { weeks: { id: number; distinct_dishes: number }[] };
+    const { weeks } = user as { weeks: { id: number; distinct_dishes: number; price: number }[] };
     assert(weeks.every(week => week.distinct_dishes === 20));
+    assert(weeks.every(week => week.price < 4000), `Offered prices: ${weeks.map(week => week.price).join(', ')}`);
     return { selected_week: weeks[0].id, comment: 'Рацион.' };
   });
   const summary = totals(plan);
@@ -128,7 +129,7 @@ test('a 4000-ruble week has one soup and one main at every lunch and no repeated
     assert(!['L37', 'L74', 'L80'].includes(day.lunch[1]));
   }
   assert.equal(summary.distinctDishes, summary.count);
-  assert(summary.week <= defaultSettings.budget);
+  assert(summary.week >= 3840 && summary.week < defaultSettings.budget);
   assert(summary.days.some(price => price > defaultSettings.budget / plan.days.length));
   for (const meal of meals) {
     assert.equal(new Set(plan.days.map(day => day[meal].join())).size, 5);

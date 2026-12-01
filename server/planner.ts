@@ -4,7 +4,7 @@ import { byId, catalog } from '../shared/catalog';
 import { dietSettingsSchema } from '../shared/dietSettings';
 import { mealModel, planWaitLimitMs } from '../shared/mealModel';
 import { allowedDish, matchingAllergens, planDishIds, totals } from '../shared/plan';
-import { budgetDistance, budgetInstructions, budgetNote, budgetTarget } from './budgetTarget';
+import { budgetInstructions, budgetNote, budgetTarget, compareBudgetPrices } from './budgetTarget';
 import { defaultWeek, isMealComplement, minimumDistinctWeek, prepareWeekChoices } from './dayChoices';
 import { isHeartyDinner, isLightDinner } from './dinner';
 import { isMain, isSoup, lunchStyles, matchesLunchStyle, type LunchStyle } from './lunch';
@@ -526,7 +526,7 @@ export async function createPlan(
     ...(readWishes && defaultReference && { default_day_reference: defaultReference }),
     wishes: settings.wishes,
   };
-  let firstValid: { plan: Plan; deviation: number; distance: number; repeated: number } | undefined;
+  let firstValid: { plan: Plan; deviation: number; price: number; repeated: number } | undefined;
   const calorieScore = ({ nutrition }: ReturnType<typeof totals>) =>
     nutrition.reduce((sum, { kcal }) => sum + caloriePenalty(kcal, target), 0);
   function finish(plan: Plan, attempts: number) {
@@ -768,9 +768,8 @@ export async function createPlan(
       if (requireDistinct) plan.budgetNote = budgetNote(settings, prices.week, savings);
       const repeated = previous.size ? planDishIds(plan).filter(id => previous.has(id)).length : 0;
       const deviation = canCompleteMenu && calorieRange ? calorieScore(prices) : 0;
-      const distance = savings ? prices.week : budgetDistance(prices.week, settings.budget);
       if (attempt === 1 && repeated) {
-        firstValid = { plan, deviation, distance, repeated };
+        firstValid = { plan, deviation, price: prices.week, repeated };
         lastError = `Повторено блюд прошлой недели: ${repeated}. Замени как можно больше повторов подходящими новыми блюдами`;
         continue;
       }
@@ -778,12 +777,15 @@ export async function createPlan(
         const outside = prices.nutrition.flatMap(({ kcal }, day) => caloriesOutsideRange(kcal, target) > 0
           ? [`${dayNames[day]}: ${kcal} ккал`]
           : []);
-        firstValid = { plan, deviation, distance, repeated };
+        firstValid = { plan, deviation, price: prices.week, repeated };
         lastError = `Цель ${target} ккал, диапазон ${calorieRange.min}–${calorieRange.max} ккал. За пределами: ${outside.join(', ')}. Уменьши выход за границы по этим дням`;
         continue;
       }
-      if (firstValid && (firstValid.repeated - repeated || firstValid.deviation - deviation || firstValid.distance - distance) < 0)
-        return finish(firstValid.plan, attempt);
+      if (firstValid) {
+        const priceDifference = savings ? firstValid.price - prices.week : compareBudgetPrices(firstValid.price, prices.week, settings.budget);
+        if ((firstValid.repeated - repeated || firstValid.deviation - deviation || priceDifference) < 0)
+          return finish(firstValid.plan, attempt);
+      }
       return finish(plan, attempt);
     } catch (error) {
       if (error instanceof PlanningError) {

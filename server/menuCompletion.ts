@@ -1,7 +1,7 @@
 import { caloriesOutsideRange } from '../shared/calorieRange';
 import { totals } from '../shared/plan';
 import { meals, minimumRationPrice, type Dish, type Meal, type Plan, type PlanDay } from '../shared/types';
-import { budgetDistance } from './budgetTarget';
+import { budgetDistance, budgetPriceRank } from './budgetTarget';
 
 export const automaticKcalGuide = 1000;
 
@@ -78,10 +78,13 @@ export function chooseModelReplacements(
     const underMinimum = Math.max(0, minimumRationPrice - week);
     const repeats = requireDistinct ? count - distinctDishes : 0;
     const outsideKcal = nutrition.reduce((sum, { kcal }) => sum + caloriePenalty(kcal, target), 0);
+    const priceRank = preferSavings ? [week] : requireDistinct
+      ? budgetPriceRank(week, candidate.settings.budget)
+      : [budgetDistance(week, candidate.settings.budget)];
     return [
       sizeErrors + Number(overBudget > 0) + Number(underMinimum > 0) + Number(repeats > 0),
       sizeErrors, overBudget, underMinimum, repeats, outsideKcal,
-      preferSavings ? week : budgetDistance(week, candidate.settings.budget),
+      ...priceRank,
       -distinctDishes,
     ];
   }

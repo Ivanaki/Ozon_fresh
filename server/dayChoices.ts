@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { dailyCalorieRange } from '../shared/calorieRange';
 import { dayNames, getIncludedMeals, meals, minimumRationPrice, money, type Dish, type Meal, type PlanDay, type Settings } from '../shared/types';
-import { budgetDistance, budgetInstructions, budgetNote, budgetTarget } from './budgetTarget';
+import { budgetDistance, budgetInstructions, budgetNote, budgetTarget, compareBudgetPrices } from './budgetTarget';
 import { isHeartyDinner, isLightDinner } from './dinner';
 import { isMain, isSoup, type LunchStyle } from './lunch';
 import { automaticKcalGuide, caloriePenalty, type MealCounts } from './menuCompletion';
@@ -277,7 +277,7 @@ function compare(a: Score, b: Score, search: Search, settings: Settings) {
   return Math.max(0, minimumRationPrice - a.price) - Math.max(0, minimumRationPrice - b.price) ||
     a.repeated - b.repeated ||
     compareCalories(a, b) ||
-    (search.savings ? a.price - b.price : budgetDistance(a.price, settings.budget) - budgetDistance(b.price, settings.budget)) ||
+    (search.savings ? a.price - b.price : compareBudgetPrices(a.price, b.price, settings.budget)) ||
     a.gap - b.gap ||
     (search.heartyLunch ? b.lunchKcal - a.lunchKcal : 0) ||
     (search.savings ? 0 : b.heartyDinners - a.heartyDinners) ||
@@ -598,7 +598,7 @@ export function prepareWeekChoices(groups: Record<Meal, Dish[]>, settings: Setti
     week.score.repeated === best.score.repeated &&
     compareCalories(week.score, best.score) === 0 &&
     (savings ? week.score.price === best.score.price :
-      budgetDistance(week.score.price, settings.budget) === budgetDistance(best.score.price, settings.budget))
+      compareBudgetPrices(week.score.price, best.score.price, settings.budget) === 0)
   );
   const weeks = [...new Map(acceptable.map(week => [JSON.stringify(week.days), week])).values()];
   const target = settings.dailyKcal;
