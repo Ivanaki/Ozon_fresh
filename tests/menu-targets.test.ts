@@ -187,17 +187,18 @@ test('a first request warns for a 3000 kcal goal with milk, gluten and eggs excl
     dailyKcal: 3000,
     exclusions: ['молоко', 'глютен', 'яйца'],
   };
+  const estimatedDailyKcal = 2250;
   const select = async () => ({ selected_week: 1, comment: 'Рацион.' });
   await assert.rejects(
     createInteractivePlan(settings, select),
-    { status: 409, code: 'CALORIE_BUDGET_WARNING', estimatedDailyKcal: 1850 },
+    { status: 409, code: 'CALORIE_BUDGET_WARNING', estimatedDailyKcal },
   );
   const plan = await createInteractivePlan({ ...settings, acceptCalorieBudget: true }, select);
   assert.deepEqual(plan.settings, settings);
   const { week, count, distinctDishes, nutrition } = totals(plan);
   assert(week <= settings.budget);
   assert.equal(distinctDishes, count);
-  assert.equal(Math.round(nutrition.reduce((sum, day) => sum + day.kcal, 0) / plan.days.length / 50) * 50, 1850);
+  assert.equal(Math.round(nutrition.reduce((sum, day) => sum + day.kcal, 0) / plan.days.length / 50) * 50, estimatedDailyKcal);
 });
 
 test('the calorie check allows close or exceeded goals and keeps impossible menus as errors', async () => {

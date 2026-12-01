@@ -37,7 +37,7 @@ test('a second 4000-ruble menu from the previous draft or paid order uses 20 new
   assert.deepEqual(previousWeekDishIds(withSecondDraft, addCalendarDays(target, 7), now), []);
 });
 
-test('only five breakfasts and four soups repeat when their compatible pools are exhausted', async () => {
+test('only three breakfasts and four soups repeat when five soup and main pairs are required', async () => {
   const settings = {
     ...defaultSettings,
     budget: 6500,
@@ -48,9 +48,9 @@ test('only five breakfasts and four soups repeat when their compatible pools are
   const previous = planDishIds(first);
   const second = await createInteractivePlan({ ...settings, previousWeekDishIds: previous }, selectFirst);
   const repeated = planDishIds(second).filter(id => previous.includes(id));
-  assert.equal(repeated.length, 9);
+  assert.equal(repeated.length, 7);
   assert.equal(repeated.filter(id => isSoup(byId[id])).length, 4);
-  assert(first.days.every(day => repeated.includes(day.breakfast[0])));
+  assert.equal(repeated.filter(id => byId[id].meal === 'breakfast').length, 3);
   const prices = totals(second);
   assert.equal(prices.count, 20);
   assert.equal(prices.distinctDishes, prices.count);
@@ -65,4 +65,40 @@ test('a second menu with two meals keeps the omitted meal empty', async () => {
   assert(second.days.every(day => day.breakfast.length === 0 && day.lunch.length && day.dinner.length));
   assert(planDishIds(second).every(id => !previousWeekDishIds.includes(id)));
   assert(totals(second).week <= settings.budget);
+});
+
+test('the second affordable week can drop an optional lunch course to stay below 30% repeats', async () => {
+  const settings = { ...defaultSettings, budget: 3150 };
+  const first = await createInteractivePlan(settings, selectFirst);
+  const previousWeekDishIds = planDishIds(first);
+  const second = await createInteractivePlan({ ...settings, previousWeekDishIds }, selectFirst);
+  const ids = planDishIds(second);
+  assert.equal(previousWeekDishIds.length, 19);
+  assert(ids.filter(id => previousWeekDishIds.includes(id)).length * 100 <= ids.length * 30);
+  assert.equal(new Set(ids).size, ids.length);
+  assert(second.days.every(day => day.breakfast.length === 1 && day.lunch.length && day.dinner.length === 1));
+  assert(totals(second).week <= settings.budget);
+});
+
+test('both weeks honor porridge and salad requests written without a leading verb', async () => {
+  const settings = {
+    ...defaultSettings,
+    budget: 4200,
+    exclusions: ['рыба', 'орехи'],
+    wishes: 'Каша на завтрак и салаты на ужин каждый день.',
+  };
+  const first = await createInteractivePlan(settings, selectFirst);
+  const previousWeekDishIds = planDishIds(first);
+  const second = await createInteractivePlan({ ...settings, previousWeekDishIds }, selectFirst);
+  for (const plan of [first, second]) {
+    const ids = planDishIds(plan);
+    assert(plan.days.every(day =>
+      day.breakfast.length === 1 && /каша/iu.test(byId[day.breakfast[0]].name) &&
+      day.dinner.length === 1 && /салат/iu.test(byId[day.dinner[0]].name)
+    ));
+    assert.equal(new Set(ids).size, ids.length);
+    assert(totals(plan).week <= settings.budget);
+  }
+  const ids = planDishIds(second);
+  assert(ids.filter(id => previousWeekDishIds.includes(id)).length * 100 <= ids.length * 30);
 });

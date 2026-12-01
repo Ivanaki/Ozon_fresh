@@ -93,12 +93,12 @@ function scheduleFor(settings: Settings): Schedule | undefined {
     return { regular: { ...standard, vegetables: 'lunch' } };
 
   // Use precomputed options when every part of the request is understood.
-  const mealRequests = wishes.split(/ и (?=(?:хочу )?(?:кашу|салаты?) на )/u).map(part =>
-    part.match(/^(?:хочу )?(кашу|салаты?) на (завтрак|обед|ужин)(?: каждый день)?$/u)
+  const mealRequests = wishes.split(/ и (?=(?:хочу )?(?:каш[ау]|салаты?) на )/u).map(part =>
+    part.match(/^(?:хочу )?(каш[ау]|салаты?) на (завтрак|обед|ужин)(?: каждый день)?$/u)
   );
   if (mealRequests.every(request => request !== null) && new Set(mealRequests.map(request => request[2])).size === mealRequests.length) {
     const categories = Object.fromEntries(mealRequests.map(request => [
-      mealByName[request[2] as keyof typeof mealByName], request[1] === 'кашу' ? /каша/iu : /салат/iu,
+      mealByName[request[2] as keyof typeof mealByName], request[1].startsWith('каш') ? /каша/iu : /салат/iu,
     ]));
     return { regular: { ...standard, categories } };
   }
@@ -522,6 +522,11 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
     };
   }
 
+  function removeOptionalLunch(day: number) {
+    const search = searches[day];
+    searches[day] = { ...search, portions: { ...search.portions, lunch: 1 }, lunchStyle: 'any' };
+  }
+
   function keepBest(options: ReturnType<typeof improveWeek>[]) {
     return options.sort((a, b) => compare(a.score, b.score, schedule.regular, settings)).slice(0, 3);
   }
@@ -545,8 +550,7 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
     // Explicit portions are never removed. Try fewer optional second lunches
     // when the full schedule costs too much or misses an explicit calorie goal.
     if (day === -1) break;
-    const search = searches[day];
-    searches[day] = { ...search, portions: { ...search.portions, lunch: 1 }, lunchStyle: 'any' };
+    removeOptionalLunch(day);
   }
   if (allowExtras && variants.length && !variants.some(inRange) &&
       (!hasLunch || settings.dailyKcal !== null || bestSearches.every(search => search.portions.lunch === 2))) {
@@ -568,6 +572,21 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
         if (candidate) variants = keepBest([...variants, ...candidate.options]);
       }
       if (variants.some(inRange)) break;
+    }
+  }
+  // Keep the usual portions if they already meet the repeat limit. Only
+  // shorten optional lunches when doing so can bring the week below it.
+  const withinRepeatLimit = ({ score, count }: ReturnType<typeof improveWeek>) => score.repeated * 10 <= count * 3;
+  if (previous.size && settings.dailyKcal === null && variants.length && !withinRepeatLimit(variants[0])) {
+    searches = [...bestSearches];
+    for (const day of optional.filter(day => searches[day].portions.lunch === 2)) {
+      removeOptionalLunch(day);
+      const candidate = trySchedule(extras, [1, 3]);
+      if (candidate && withinRepeatLimit(candidate.options[0])) {
+        variants = candidate.options;
+        baseline = candidate.baseline;
+        break;
+      }
     }
   }
   return { variants, minimum, baseline };

@@ -1320,5 +1320,21 @@
     "image_url": "https://ir.ozone.ru/s3/multimedia-1-v/wc1000/7937875363.jpg",
     "checked_at": "2026-11-24",
     "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b55.webp",
+    "source": "https://www.ozon.ru/product/humus-retsept-iz-ierusalima-300-g-sababa-143376556/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-i/wc1000/7557619122.jpg",
+    "checked_at": "2026-12-02",
+    "region": "Москва",
+    "composition_source": "https://kvasprom.ru/catalog-humus-ierusalim/"
+  },
+  {
+    "file": "/images/dishes/b56.webp",
+    "source": "https://www.ozon.ru/product/humus-retsept-iz-nazareta-300-g-sababa-143376557/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-s/wc1000/7557613156.jpg",
+    "checked_at": "2026-12-02",
+    "region": "Москва",
+    "composition_source": "https://kvasprom.ru/catalog-humus-nazaret/"
   }
 ]
