@@ -127,6 +127,32 @@ with sync_playwright() as pw:
     earlier.dblclick()
     expect(earlier).to_be_hidden()
 
+    drag_card = first_track.get_by_text('09:30–10:00', exact=True)
+    drag_card.hover()
+    expect(drag_card).to_have_css('background-color', 'rgb(237, 242, 247)')
+    box = drag_card.bounding_box()
+    assert box is not None
+    x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x - step * 2 - 25, y, steps=8)
+    expect(first_track).to_have_css('cursor', 'grabbing')
+    assert first_track.evaluate('track => track.scrollLeft') > step * 2
+    page.mouse.up()
+    expect(first_track).to_have_css('cursor', 'grab')
+    expect(first_delivery.locator('input:checked')).to_have_count(0)
+    expect(second_delivery.locator('input:checked')).to_have_count(0)
+    assert page.evaluate('getSelection().toString()') == ''
+
+    page.emulate_media(reduced_motion='no-preference')
+    selected_card = first_track.get_by_text('10:00–10:30', exact=True)
+    selected_card.click()
+    expect(first_delivery.get_by_role('radio', name='10:00–10:30')).to_be_checked()
+    expect(selected_card).to_have_css('border-top-color', 'rgb(0, 91, 255)')
+    expect(first_track).to_have_js_property('scrollLeft', step * 4)
+    assert_slot_visible(selected_card)
+
+    page.emulate_media(reduced_motion='reduce')
     end_of_track = 'track => track.scrollLeft + track.clientWidth >= track.scrollWidth - 1'
     for _ in range(first_delivery.get_by_role('radio').count()):
         if first_track.evaluate(end_of_track):

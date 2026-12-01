@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import {
   ArrowLeft,
   CalendarDays,
@@ -91,6 +99,8 @@ function SlotPicker({
   const id = useId();
   const trackRef = useRef<HTMLDivElement>(null);
   const scrollTarget = useRef<number | null>(null);
+  const drag = useRef<{ pointerId: number; x: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
   const [canScrollBack, setCanScrollBack] = useState(false);
   const [canScrollForward, setCanScrollForward] = useState(true);
 
@@ -111,11 +121,16 @@ function SlotPicker({
     };
 
     const syncSelection = () => {
-      clearScrollTarget();
       const selected = track.querySelector('input:checked')?.closest('label');
       const end = track.scrollLeft + track.clientWidth;
-      if (selected && (selected.offsetLeft < track.scrollLeft || selected.offsetLeft + selected.offsetWidth > end)) {
-        track.scrollTo({ left: selected.offsetLeft, behavior: 'instant' });
+      if (
+        scrollTarget.current === null &&
+        !drag.current?.moved &&
+        selected &&
+        (selected.offsetLeft < track.scrollLeft || selected.offsetLeft + selected.offsetWidth > end)
+      ) {
+        const first = track.children[0] as HTMLElement;
+        track.scrollTo({ left: selected.offsetLeft - first.offsetLeft, behavior: 'instant' });
       }
       updateArrows();
     };
@@ -135,6 +150,12 @@ function SlotPicker({
     };
   }, [slot]);
 
+  function scrollTrack(track: HTMLDivElement, offset: number) {
+    const left = Math.min(track.scrollWidth - track.clientWidth, Math.max(0, offset));
+    scrollTarget.current = Math.abs(left - track.scrollLeft) > 1 ? left : null;
+    track.scrollTo({ left });
+  }
+
   function scrollSlots(direction: -1 | 1) {
     const track = trackRef.current;
     if (!track) return;
@@ -142,10 +163,61 @@ function SlotPicker({
     const step = second.offsetLeft - first.offsetLeft;
     const position = scrollTarget.current ?? track.scrollLeft;
     const current = direction > 0 ? Math.floor((position + 1) / step) : Math.ceil((position - 1) / step);
-    const limit = track.scrollWidth - track.clientWidth;
-    const left = Math.min(limit, Math.max(0, (current + direction) * step));
-    scrollTarget.current = Math.abs(left - track.scrollLeft) > 1 ? left : null;
-    track.scrollTo({ left });
+    scrollTrack(track, (current + direction) * step);
+  }
+
+  function startDrag(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.button !== 0) return;
+    suppressClick.current = false;
+    if (event.pointerType !== 'mouse') return;
+
+    // Capture on the pressed card so a simple click still activates its radio input.
+    (event.target as Element).setPointerCapture(event.pointerId);
+    drag.current = { pointerId: event.pointerId, x: event.clientX, moved: false };
+  }
+
+  function moveDrag(event: PointerEvent<HTMLDivElement>) {
+    const gesture = drag.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    const delta = event.clientX - gesture.x;
+    if (!gesture.moved && Math.abs(delta) < 5) return;
+
+    const track = event.currentTarget;
+    if (!gesture.moved) {
+      gesture.moved = true;
+      track.setAttribute('data-dragging', '');
+    }
+    track.scrollTo({ left: track.scrollLeft - delta, behavior: 'instant' });
+    gesture.x = event.clientX;
+  }
+
+  function finishDrag(event: PointerEvent<HTMLDivElement>) {
+    const gesture = drag.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    suppressClick.current = gesture.moved;
+    drag.current = null;
+    event.currentTarget.removeAttribute('data-dragging');
+  }
+
+  function handleTrackClick(event: MouseEvent<HTMLDivElement>) {
+    if (event.detail === 0) return;
+    if (suppressClick.current) {
+      suppressClick.current = false;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
+    const target = event.target as Element;
+    const label = target.closest('label');
+    if (!label || target instanceof HTMLInputElement) return;
+    const track = event.currentTarget;
+    // Let the label activate and focus its radio before starting the scroll.
+    requestAnimationFrame(() => {
+      if (!track.isConnected || drag.current || !label.querySelector('input:checked')) return;
+      const first = track.children[0] as HTMLElement;
+      scrollTrack(track, label.offsetLeft - first.offsetLeft);
+    });
   }
 
   return (
@@ -168,9 +240,19 @@ function SlotPicker({
             aria-disabled={!canScrollBack}
             onClick={() => canScrollBack && scrollSlots(-1)}
           >
-            <ChevronLeft size={18} aria-hidden="true" />
+            <ChevronLeft size={17} strokeWidth={2.5} aria-hidden="true" />
           </button>
-          <div id={id} ref={trackRef} className="shop-ration-slot-list">
+          <div
+            id={id}
+            ref={trackRef}
+            className="shop-ration-slot-list"
+            onPointerDown={startDrag}
+            onPointerMove={moveDrag}
+            onPointerUp={finishDrag}
+            onPointerCancel={finishDrag}
+            onLostPointerCapture={finishDrag}
+            onClickCapture={handleTrackClick}
+          >
             {deliverySlots.map((option, optionIndex) => (
               <label key={option}>
                 <input
@@ -194,7 +276,7 @@ function SlotPicker({
             aria-disabled={!canScrollForward}
             onClick={() => canScrollForward && scrollSlots(1)}
           >
-            <ChevronRight size={18} aria-hidden="true" />
+            <ChevronRight size={17} strokeWidth={2.5} aria-hidden="true" />
           </button>
         </div>
       </fieldset>
