@@ -1,6 +1,6 @@
 # Рацион на неделю · Ozon Fresh
 
-Работающий учебный MVP: готовая еда на пять будних дней, три приёма пищи в день, общая корзина и две доставки на каждый рацион. React + TypeScript + Vite, Node.js + Express. Настоящий подбор через Polza AI (`deepseek/deepseek-v4.1-flash-1017`, `particle-ai/us/flex`, reasoning `low`).
+Работающий учебный MVP: готовая еда на пять будних дней, три приёма пищи в день, общая корзина и две доставки на каждый рацион. React + TypeScript + Vite, Node.js + Express. Полноценный подбор через Polza AI использует `deepseek/deepseek-v4.1-flash-1017`. Предпочтительный провайдер — `particle-ai/us/flex`. При его недоступности Polza может выбрать другого провайдера той же модели.
 
 **[Открыть HTTPS-демонстрацию](https://capriciously-sturdy-borer.cloudpub.ru)** — доступна, пока ноутбук владельца включён и `start-demo.cmd` запущен. Исходники: [Ivanaki/Ozon_fresh](https://github.com/Ivanaki/Ozon_fresh).
 

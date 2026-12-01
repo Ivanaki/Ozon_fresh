@@ -49,9 +49,9 @@ for (const { name, ...settings } of profiles) {
   if (
     plan.source?.kind !== 'polza' ||
     plan.source.model !== 'deepseek/deepseek-v4.1-flash-1017' ||
-    plan.source.provider !== 'particle-ai/us/flex'
+    plan.source.provider !== 'auto'
   )
-    throw new Error(`${name}: unexpected model or provider`);
+    throw new Error(`${name}: unexpected model or provider routing`);
   if (plan.days.length !== 5) throw new Error('Not 5 days');
   const used = new Set();
   const prices = plan.days.map((day, i) => {
@@ -95,7 +95,7 @@ for (const { name, ...settings } of profiles) {
     throw new Error('Porridge/salads wish missed');
   if (name === 'beef-no-poultry') {
     for (const day of plan.days) {
-      if (!day.lunch.some((id) => byId[id].ingredients.some((x) => x.includes('говядина'))))
+      if (!day.lunch.some((id) => byId[id].ingredients.some((x) => /говядин/iu.test(x))))
         throw new Error('Beef wish missed');
       for (const meal of ['breakfast', 'lunch', 'dinner'])
         if (

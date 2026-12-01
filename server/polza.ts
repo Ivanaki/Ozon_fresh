@@ -10,10 +10,10 @@ export const callPolza: ModelCall = async ({ schema, system, user, signal, reaso
     );
   const base = process.env.POLZA_BASE_URL || 'https://polza.ai/api/v1';
   const model = process.env.POLZA_MODEL || mealModel.id;
-  const provider = process.env.POLZA_PROVIDER || mealModel.provider;
-  if (model !== mealModel.id || provider !== mealModel.provider)
+  const preferredProvider = process.env.POLZA_PROVIDER || mealModel.preferredProvider;
+  if (model !== mealModel.id)
     throw new PlanningError(
-      `Проверьте настройки Polza. Для подбора нужны ${mealModel.name} и ${mealModel.provider}.`,
+      `Проверьте настройки Polza. Для подбора нужна модель ${mealModel.name}.`,
       503,
       'MODEL_CONFIG'
     );
@@ -32,7 +32,7 @@ export const callPolza: ModelCall = async ({ schema, system, user, signal, reaso
         stream: false,
         max_tokens: 4500,
         reasoning: { effort: reasoningEffort },
-        provider: { only: [provider], allow_fallbacks: false, require_parameters: true },
+        provider: { order: [preferredProvider], allow_fallbacks: true, require_parameters: true },
         response_format: {
           type: 'json_schema',
           json_schema: { name: 'weekly_meal_plan', strict: true, schema },
@@ -41,6 +41,7 @@ export const callPolza: ModelCall = async ({ schema, system, user, signal, reaso
     });
     if (!response.ok) {
       // Provider bodies may contain request details. Never forward or log them.
+      console.warn(JSON.stringify({ event: 'polza_rejected', status: response.status }));
       await response.body?.cancel();
       const message =
         response.status === 402
