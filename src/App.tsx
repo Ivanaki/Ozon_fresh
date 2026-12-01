@@ -935,12 +935,12 @@ export default function App({
               )}
               <span data-testid="week-variety">
                 <Utensils size={16} aria-hidden="true" />
-                Разные блюда за неделю: {prices.distinctDishes} из {prices.count}
+                Различные блюда: {prices.distinctDishes} из {prices.count}
               </span>
               {newDishCount !== null && newDishCount < prices.count && (
                 <span>
                   <Utensils size={16} aria-hidden="true" />
-                  Новых блюд: {newDishCount} из {prices.count}
+                  Новых блюд с прошлой недели: {newDishCount} из {prices.count}
                 </span>
               )}
             </div>

@@ -45,7 +45,7 @@ with sync_playwright() as playwright:
     assert len(first) == len(second) == 20 and first.isdisjoint(second), f'{len(first & second)} repeats'
     assert set(request['previousWeekDishIds']) == first
     assert saved(page)['shop']['orders'][0] == paid
-    expect(page.get_by_text('Новых блюд:', exact=False)).to_have_count(0)
+    expect(page.get_by_text('Новых блюд с прошлой недели:', exact=False)).to_have_count(0)
     second_heading = page.get_by_role('heading', name=re.compile('^Меню на ')).inner_text()
     page.get_by_role('button', name='Рацион на неделю', exact=True).click()
     page.get_by_role('button', name='Выбрать другую неделю').click()
@@ -66,10 +66,10 @@ with sync_playwright() as playwright:
     page.get_by_role('button', name='Выбрать другую неделю').click()
     page.locator('.week-options').get_by_role('button').nth(1).click()
     assert set(generate(page)['previousWeekDishIds']) == first
-    expect(page.get_by_text('Новых блюд: 11 из 20', exact=True)).to_be_visible()
-    expect(page.get_by_test_id('week-variety')).to_contain_text('20 из 20')
+    expect(page.get_by_text('Новых блюд с прошлой недели: 11 из 20', exact=True)).to_be_visible()
+    expect(page.get_by_test_id('week-variety')).to_have_text('Различные блюда: 20 из 20')
     page.reload()
-    expect(page.get_by_text('Новых блюд: 11 из 20', exact=True)).to_be_visible()
+    expect(page.get_by_text('Новых блюд с прошлой недели: 11 из 20', exact=True)).to_be_visible()
     output = Path(__file__).resolve().parent.parent / 'test-results'
     output.mkdir(exist_ok=True)
     page.screenshot(path=output / 'week-diversity-shortage.png')
