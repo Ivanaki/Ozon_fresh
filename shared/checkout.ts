@@ -193,6 +193,7 @@ const planSchema = z
       )
       .length(5),
     comment: z.string(),
+    budgetNote: z.string().optional(),
     settings: settingsSchema,
     createdAt: z.string(),
     changes: z.number(),

@@ -564,7 +564,7 @@ export default function App({
                 Бюджет на всю неделю
               </label>
               <p className="field-help">
-                Максимальная стоимость рациона на 5 дней.
+                Подберём рацион на 5 дней близко к этой сумме и в её пределах.
               </p>
               <div className="budget-input">
                 <input
@@ -845,6 +845,9 @@ export default function App({
                 onSlot={(index, slot) => setSlot(week, index, slot)}
               />
             </section>
+            {plan.changes === 0 && plan.budgetNote && (
+              <p className="menu-budget-note">{plan.budgetNote}</p>
+            )}
             <div className="menu-total-bar">
               <div>
                 <span>{prices.count} готовых блюд на 5 дней</span>

@@ -66,6 +66,7 @@ export interface Plan {
   id: string;
   days: PlanDay[];
   comment: string;
+  budgetNote?: string;
   settings: Settings;
   createdAt: string;
   source: { kind: 'polza'; model: string; provider: string; seconds: number; attempts: number };

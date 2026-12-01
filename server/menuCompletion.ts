@@ -1,5 +1,6 @@
 import { totals } from '../shared/plan';
 import { meals, type Dish, type Meal, type Plan, type PlanDay } from '../shared/types';
+import { budgetDistance } from './budgetTarget';
 
 export const automaticKcalGuide = 1000;
 export type MealCounts = Record<Meal, number>;
@@ -68,13 +69,13 @@ export function chooseModelReplacements(
     const sizeErrors = wrongMealSizes(candidate.days, counts).length;
     const overBudget = Math.max(0, week - candidate.settings.budget);
     const repeats = requireDistinct ? count - distinctDishes : 0;
-    const deviation = nutrition.reduce((sum, { kcal }) => {
-      const gap = target === null ? Math.max(0, automaticKcalGuide - kcal) : target - kcal;
-      return sum + gap ** 2;
-    }, 0);
+    const gaps = nutrition.map(({ kcal }) => target === null ? Math.max(0, automaticKcalGuide - kcal) : Math.abs(target - kcal));
+    const outsideKcal = gaps.reduce((sum, gap) => sum + Math.max(0, gap - (target === null ? 0 : 50)) ** 2, 0);
+    const deviation = gaps.reduce((sum, gap) => sum + gap ** 2, 0);
     return [
-      sizeErrors + Number(overBudget > 0) + Number(repeats > 0), sizeErrors, overBudget, repeats, deviation,
-      ...(preferSavings ? [week, -distinctDishes] : [-distinctDishes, -week]),
+      sizeErrors + Number(overBudget > 0) + Number(repeats > 0), sizeErrors, overBudget, repeats, outsideKcal,
+      preferSavings ? week : budgetDistance(week, candidate.settings.budget),
+      deviation, -distinctDishes,
     ];
   }
   let best = plan;

@@ -1378,6 +1378,12 @@ textarea::placeholder {
   font-size: 0.875rem;
   margin-bottom: 2px;
 }
+.menu-budget-note {
+  margin: 0 0 12px;
+  color: #526c76;
+  font-size: 0.875rem;
+  text-wrap: pretty;
+}
 .menu-total-bar {
   position: sticky;
   z-index: 6;
