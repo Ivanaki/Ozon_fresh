@@ -69,7 +69,9 @@ export function WeekMenu({
     return (
       <p className="day-nutrition">
         {complete ? '' : 'Известные КБЖУ: '}
-        {dailyKcal == null ? formatNumber(roundedKcal) : `${roundedKcal}/${dailyKcal}`} ккал
+        <span className="day-nutrition-energy">
+          {dailyKcal == null ? formatNumber(roundedKcal) : `${roundedKcal}/${dailyKcal}`} ккал
+        </span>
         {complete && dailyKcal != null && (
           <span>{outsideRange
             ? `${remaining > 0 ? 'До цели ' : 'Выше цели на '}${formatNumber(Math.abs(remaining))} ккал`

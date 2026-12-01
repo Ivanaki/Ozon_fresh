@@ -1180,15 +1180,13 @@ textarea::placeholder {
   margin: 0 0 12px;
 }
 .week-menu-nutrition h2 {
-  margin: 0 0 10px;
-  font-size: 1rem;
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
 }
 .week-menu-nutrition h3 {
-  font-size: 0.875rem;
+  margin-bottom: 0.25rem;
+  font-size: 1rem;
   overflow-wrap: anywhere;
-}
-.week-menu-nutrition .day-nutrition {
-  padding: 2px 0 0;
 }
 .day-column {
   min-width: 0;
@@ -3662,8 +3660,22 @@ textarea::placeholder {
 .add-dish:hover { background: #cdf3ef; }
 .remove-dish { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; min-height: 32px; margin-top: 5px; background: transparent; color: #735264; font-size: 0.875rem; }
 .remove-dish:hover { background: #fff0f3; border-radius: 8px; }
-.day-nutrition { font-size: 0.8125rem; line-height: 1.6; color: #63758a; padding: 10px 3px; }
-.day-nutrition span { display: block; }
+.day-nutrition {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: #526579;
+  overflow-wrap: anywhere;
+}
+.day-nutrition span {
+  display: block;
+}
+.day-nutrition-energy {
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-bottom: 0.25rem;
+}
 .week-menu-desktop .day-heading {
   flex-wrap: wrap;
   align-items: baseline;
@@ -3747,4 +3759,15 @@ textarea::placeholder {
 @media (max-width: 700px) {
   .meal-group-title { font-size: 1rem; }
   .remove-dish { min-height: 44px; }
+  .day-nutrition {
+    margin-top: 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid #dee6ef;
+    border-radius: 16px;
+    background: #f8fafc;
+    font-size: 1.0625rem;
+  }
+  .day-nutrition-energy {
+    font-size: 1.5rem;
+  }
 }
