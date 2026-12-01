@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { prepareWeekChoices } from '../server/dayChoices';
 import { isMain, isSoup } from '../server/lunch';
 import { calorieReference } from '../server/menuCompletion';
 import { createInteractivePlan, createPlan, planningContext, PlanningError, type ModelRequest } from '../server/planner';
+import { caloriesOutsideRange } from '../shared/calorieRange';
 import { byId } from '../shared/catalog';
 import { totals } from '../shared/plan';
 import { defaultSettings, meals, money, type Dish, type Meal, type PlanDay, type Settings } from '../shared/types';
@@ -41,6 +43,56 @@ function changedMeals(before: PlanDay[], after: PlanDay[]) {
     meals.filter((meal) => day[meal].join() !== after[i][meal].join())
   );
 }
+
+test('both endpoints compete on price and a pricier dish outside the range cannot win', () => {
+  assert.deepEqual([1749.99, 1750, 1800, 1850, 1850.01].map(kcal => caloriesOutsideRange(kcal, 1800) === 0),
+    [false, true, true, true, false]);
+
+  const dish = (id: string, meal: Meal, kcal: number, price: number): Dish => ({
+    ...byId.B08, id, meal, price, nutrition: { ...byId.B08.nutrition!, kcal },
+  });
+  const groups = {
+    breakfast: [550, 650, 650, 650, 650, 600, 600, 600, 600, 600, 651].map((kcal, i) =>
+      dish(`B-${i}`, 'breakfast', kcal, kcal === 651 ? 130 : kcal === 600 ? 100 : 120)),
+    lunch: Array.from({ length: 5 }, (_, i) => dish(`L-${i}`, 'lunch', 600, 100)),
+    dinner: Array.from({ length: 5 }, (_, i) => dish(`D-${i}`, 'dinner', 600, 100)),
+  };
+  const choices = prepareWeekChoices(groups, {
+    ...defaultSettings, budget: 1700, dailyKcal: 1800, wishes: 'По одному блюду на каждый приём.',
+  });
+  assert(choices?.request);
+  assert.deepEqual(choices.request.user.daily_kcal_range, { min: 1750, max: 1850 });
+  for (const week of choices.request.user.weeks) {
+    assert.deepEqual(week.days.map(day => day.kcal).sort((a, b) => a - b), [1750, 1850, 1850, 1850, 1850]);
+    assert.equal(week.price, 1600);
+  }
+  assert.equal(calorieReference(groups, 1, 1700, 1800)?.price, 320);
+});
+
+test('a model replacement can spend more inside the range but cannot buy an out-of-range day', async () => {
+  const menu = preciseWeek();
+  const result = await run({ budget: 5000, dailyKcal: 2125 }, {
+    ...menu, replacements: [edit(2, 'dinner', 'D27'), edit(3, 'dinner', 'D07')],
+  }).plan;
+  assert.deepEqual(changedMeals(menu.days, result.days), ['dinner']);
+  assert.deepEqual(result.days[1].dinner, ['D27']);
+  assert.deepEqual(totals(result).nutrition.map(({ kcal }) => kcal), [2125, 2116, 2125, 2125, 2125]);
+  assert.equal(result.source.attempts, 1);
+});
+
+test('a tight budget can still fit all five calorie days and all twenty dishes', async () => {
+  const settings = { ...defaultSettings, budget: 5000, dailyKcal: 2488 };
+  const plan = await createInteractivePlan(settings, async ({ user }) => {
+    const { weeks } = user as { weeks: { days: { kcal: number }[] }[] };
+    assert(weeks.every(week => week.days.every(day => caloriesOutsideRange(day.kcal, settings.dailyKcal) === 0)));
+    return { selected_week: 1, comment: 'Рацион.' };
+  });
+  const summary = totals(plan);
+  assert.equal(summary.count, 20);
+  assert.equal(summary.distinctDishes, 20);
+  assert(summary.week <= settings.budget);
+  assert(summary.nutrition.every(day => caloriesOutsideRange(day.kcal, settings.dailyKcal) === 0));
+});
 
 test('interactive selection offers affordable weeks with the extra breakfast on Wednesday only', async () => {
   const settings = { ...defaultSettings, budget: 6500, dailyKcal: 1600, wishes: 'По два блюда на завтрак в среду.' };
@@ -228,7 +280,8 @@ test('02 sends a numeric calorie reference without assigning dishes to days', as
   const user = requests[0].user as Record<string, unknown>;
   const reference = user.day_reference as { kcal: number };
   assert.equal(typeof reference.kcal, 'number');
-  assert(Math.abs(reference.kcal - 2488) <= 32);
+  assert.deepEqual(user.daily_kcal_range, { min: 2438, max: 2538 });
+  assert.equal(caloriesOutsideRange(reference.kcal, 2488), 0);
   assert.equal(user.average_day_budget, 1000);
   assert.deepEqual(user.default_portions, { breakfast: 1, lunch: 2, dinner: 1 });
   assert.equal(requests[0].reasoningEffort, 'none');
@@ -371,13 +424,13 @@ test('14 applies a compatible replacement that closes a large calorie gap', asyn
   assert.equal(result.source.attempts, 1);
 });
 
-test('15 makes the correction specific to the days with a substantial calorie gap', async () => {
+test('15 corrects a single day just outside the range even when the weekly average is close', async () => {
   const menu = preciseWeek();
-  menu.days[3].lunch = ['L08', 'L26'];
+  menu.days[3].dinner = ['D07'];
   const { plan, requests } = run({ budget: 5000, dailyKcal: 2125 }, menu, preciseWeek());
   assert.equal((await plan).source.attempts, 2);
   assert.deepEqual(requests.map(({ reasoningEffort }) => reasoningEffort), ['none', 'low']);
-  correction(requests[1], /Цель 2125 ккал.*Четверг: 1342 ккал/);
+  correction(requests[1], /Цель 2125 ккал.*За пределами: Четверг: 2066 ккал\./);
 });
 
 test('16 retains the better valid response if the calorie correction makes it worse', async () => {
@@ -424,11 +477,12 @@ test('20 corrects an incomplete model response with at most one new request', as
   correction(requests[1], /неполный ответ/);
 });
 
-test('21 accepts an achievable result for an unusually high calorie goal', async () => {
+test('21 keeps the closest valid result after an unsuccessful correction for a high goal', async () => {
   const menu = week(['B20'], ['L24', 'L31'], ['D28']);
-  const { plan, requests } = run({ budget: 10000, dailyKcal: 2700 }, menu);
+  const { plan, requests } = run({ budget: 10000, dailyKcal: 2700 }, menu, week());
   assert(totals(await plan).nutrition.every(({ kcal }) => kcal === 2521));
-  assert.equal(requests.length, 1);
+  assert.equal(requests.length, 2);
+  correction(requests[1], /2650–2750 ккал.*Понедельник: 2521 ккал.*Пятница: 2521 ккал/);
 });
 
 test('22 repairs only two meals even if four options could improve the price', async () => {

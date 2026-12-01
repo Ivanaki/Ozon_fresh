@@ -5,6 +5,7 @@ import { isMealComplement } from '../server/dayChoices';
 import { isMain, isSoup } from '../server/lunch';
 import { chooseModelReplacements, type MealCounts } from '../server/menuCompletion';
 import { createInteractivePlan } from '../server/planner';
+import { caloriesOutsideRange } from '../shared/calorieRange';
 import { byId } from '../shared/catalog';
 import { totals } from '../shared/plan';
 import { defaultSettings, meals, type Plan, type PlanDay } from '../shared/types';
@@ -19,7 +20,7 @@ test('budget targeting includes the exact boundaries with an allowance of 4% or 
   }
 });
 
-test('a meal closer to its calorie target can beat exact budget spend', () => {
+test('a more varied meal can beat exact budget spend when both are in range', () => {
   const day = { day: 1, breakfast: ['B04'], lunch: ['L01'], dinner: ['D08'] };
   const preferred = byId.B02;
   const budget = 5 * (byId.B04.price + byId.L01.price + byId.D08.price);
@@ -34,9 +35,23 @@ test('a meal closer to its calorie target can beat exact budget spend', () => {
   const counts: MealCounts[] = plan.days.map(() => ({ breakfast: 1, lunch: 1, dinner: 1 }));
   const result = chooseModelReplacements(plan, counts, [{ day: 1, meal: 'breakfast', dishes: [preferred.id] }], false);
   assert.equal(totals(plan).week, plan.settings.budget);
+  assert(totals(plan).nutrition.every(({ kcal }) => caloriesOutsideRange(kcal, target) === 0));
+  assert(totals(result).nutrition.every(({ kcal }) => caloriesOutsideRange(kcal, target) === 0));
   assert.equal(budgetDistance(totals(result).week, plan.settings.budget), 0);
   assert(totals(result).week < totals(plan).week);
   assert.deepEqual(result.days[0].breakfast, [preferred.id]);
+});
+
+test('an automatic addition cannot take a day outside its calorie range to increase spending', async () => {
+  const settings = { ...defaultSettings, budget: 10000, dailyKcal: 1600, wishes: 'Хочу сезонную еду.' };
+  const plan = await createInteractivePlan(settings, async ({ user }) => {
+    const request = user as { default_week: PlanDay[] };
+    const days = request.default_week.map(day => day.day === 1 ? { ...day, lunch: [...day.lunch, 'L37'] } : day);
+    return { days, automatic_additions: [{ day: 1, meal: 'lunch' }], comment: '' };
+  });
+  assert.deepEqual(plan.days.map(day => day.lunch.length), [2, 2, 2, 2, 2]);
+  assert(totals(plan).nutrition.every(({ kcal }) => caloriesOutsideRange(kcal, settings.dailyKcal) === 0));
+  assert.equal(plan.source.attempts, 1);
 });
 
 test('a high budget gives distinct, complementary extra dishes and respects a compatible calorie goal', async () => {

@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { dailyCalorieRange } from '../shared/calorieRange';
 import { dayNames, meals, money, type Dish, type Meal, type PlanDay, type Settings } from '../shared/types';
 import { budgetDistance, budgetInstructions, budgetNote, budgetTarget } from './budgetTarget';
 import { isHeartyDinner, isLightDinner } from './dinner';
 import { isMain, isSoup, type LunchStyle } from './lunch';
-import { automaticKcalGuide, type MealCounts } from './menuCompletion';
+import { automaticKcalGuide, caloriePenalty, type MealCounts } from './menuCompletion';
 
 const mealByName = { завтрак: 'breakfast', обед: 'lunch', ужин: 'dinner' } as const;
 const dayInSentence = ['понедельник', 'вторник', 'среду', 'четверг', 'пятницу'];
@@ -189,9 +190,16 @@ export function minimumDistinctWeek(groups: Record<Meal, Dish[]>, portions: Meal
 }
 
 type Score = { gap: number; outsideKcal: number; price: number; lunchKcal: number; heartyDinners: number; mainCourses: number };
+type Change = { index: number; dish: Dish };
+type Swap = { first: Change; second: Change; delta: number };
+
+function compareCalories(a: Score, b: Score) {
+  const difference = a.outsideKcal - b.outsideKcal;
+  return Math.abs(difference) > 1e-7 ? difference : 0;
+}
 
 function compare(a: Score, b: Score, search: Search, settings: Settings) {
-  return (Math.abs(a.outsideKcal - b.outsideKcal) > 1e-7 ? a.outsideKcal - b.outsideKcal : 0) ||
+  return compareCalories(a, b) ||
     (search.savings ? a.price - b.price : budgetDistance(a.price, settings.budget) - budgetDistance(b.price, settings.budget)) ||
     a.gap - b.gap ||
     (search.heartyLunch ? b.lunchKcal - a.lunchKcal : 0) ||
@@ -207,14 +215,34 @@ function weekDays(slots: Slot[], dishes: Dish[]) {
   return days;
 }
 
+function calorieSeed(slots: Slot[], budget: number, direction: number) {
+  // Increase the calorie weight while the distinct assignment still fits the budget.
+  let low = 0;
+  let high = 8;
+  let best: Dish[] | undefined;
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const weight = (low + high) / 2;
+    const ranked = slots.map(slot => ({
+      ...slot,
+      options: [...slot.options].sort((a, b) => a.price - b.price - weight * direction * (calories(a) - calories(b))),
+    }));
+    const seed = cheapestAssignment(ranked);
+    if (seed && seed.reduce((sum, dish) => sum + dish.price, 0) <= budget) {
+      best = seed;
+      low = weight;
+    } else {
+      high = weight;
+    }
+  }
+  return best;
+}
+
 function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: Search) {
   const byDay = dayNames.map(() => 0);
   for (const [i, slot] of slots.entries()) byDay[slot.day] += calories(chosen[i]);
   const target = settings.dailyKcal;
-  const penalty = (kcal: number) => (target === null ? kcal - automaticKcalGuide * 1.5 : target - kcal) ** 2;
-  const outsideKcal = (kcal: number) => (target === null
-    ? Math.max(0, automaticKcalGuide - kcal)
-    : Math.max(0, Math.abs(target - kcal) - 50)) ** 2;
+  const penalty = (kcal: number) => target === null ? (kcal - automaticKcalGuide * 1.5) ** 2 : 0;
+  const outsideKcal = (kcal: number) => caloriePenalty(kcal, target);
   const mainCourse = (dish: Dish) => Number(!isMealComplement(dish));
   const mainCourses = new Map(slots.flatMap(slot => slot.options.map(dish => [dish.id, mainCourse(dish)])));
   const used = new Set(chosen.map(dish => dish.id));
@@ -226,10 +254,9 @@ function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: 
     heartyDinners: chosen.filter(isHeartyDinner).length,
     mainCourses: chosen.reduce((sum, dish) => sum + mainCourse(dish), 0),
   };
-  type Move = { score: Score; index: number; dish: Dish; second?: { index: number; dish: Dish } };
-  const daySlots = byDay.map((_, day) => slots.flatMap((slot, index) => slot.day === day ? [index] : []));
   for (let iteration = 0; iteration < 24; iteration++) {
-    let best: Move | undefined;
+    let best: { score: Score; changes: Change[] } | undefined;
+    const swaps: Swap[] = [];
     for (const [i, slot] of slots.entries()) {
       const current = chosen[i];
       const kcal = byDay[slot.day];
@@ -246,7 +273,7 @@ function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: 
           heartyDinners: score.heartyDinners + Number(isHeartyDinner(dish)) - Number(isHeartyDinner(current)),
           mainCourses: score.mainCourses + mainCourses.get(dish.id)! - mainCourses.get(current.id)!,
         };
-        if (compare(next, best?.score ?? score, search, settings) < 0) best = { score: next, index: i, dish };
+        if (compare(next, best?.score ?? score, search, settings) < 0) best = { score: next, changes: [{ index: i, dish }] };
       }
       for (let j = i + 1; j < slots.length; j++) {
         const other = slots[j];
@@ -260,59 +287,83 @@ function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: 
           gap: score.gap - penalty(kcal) - penalty(otherKcal) + penalty(kcal + delta) + penalty(otherKcal - delta),
           outsideKcal: score.outsideKcal - outsideKcal(kcal) - outsideKcal(otherKcal) + outsideKcal(kcal + delta) + outsideKcal(otherKcal - delta),
         };
-        if (compare(next, best?.score ?? score, search, settings) < 0) {
-          best = { score: next, index: i, dish, second: { index: j, dish: current } };
-        }
+        const first = { index: i, dish };
+        const second = { index: j, dish: current };
+        if (target !== null) swaps.push({ first, second, delta });
+        if (compare(next, best?.score ?? score, search, settings) < 0) best = { score: next, changes: [first, second] };
       }
     }
-    // Two changes in the same day let the price move while keeping the day's
-    // calories in range, even when either change by itself would miss the goal.
-    if (!best && target !== null && !search.savings && budgetDistance(score.price, settings.budget) > 0) {
-      for (const [day, indices] of daySlots.entries()) {
-        const kcal = byDay[day];
-        for (const [first, i] of indices.entries()) {
-          for (const j of indices.slice(first + 1)) {
-            const current = chosen[i], other = chosen[j];
-            const remainingPrice = score.price - current.price - other.price;
-            const remainingKcal = kcal - calories(current) - calories(other);
-            for (const dish of slots[i].options) {
-              if (used.has(dish.id)) continue;
-              for (const second of slots[j].options) {
-                if (used.has(second.id) || second.id === dish.id) continue;
-                const price = remainingPrice + dish.price + second.price;
-                if (price > settings.budget) continue;
-                const nextKcal = remainingKcal + calories(dish) + calories(second);
-                const next = {
-                  price,
-                  gap: score.gap - penalty(kcal) + penalty(nextKcal),
-                  outsideKcal: score.outsideKcal - outsideKcal(kcal) + outsideKcal(nextKcal),
-                  lunchKcal: score.lunchKcal +
-                    (slots[i].meal === 'lunch' ? calories(dish) - calories(current) : 0) +
-                    (slots[j].meal === 'lunch' ? calories(second) - calories(other) : 0),
-                  heartyDinners: score.heartyDinners + Number(isHeartyDinner(dish)) + Number(isHeartyDinner(second)) -
-                    Number(isHeartyDinner(current)) - Number(isHeartyDinner(other)),
-                  mainCourses: score.mainCourses + mainCourses.get(dish.id)! + mainCourses.get(second.id)! -
-                    mainCourses.get(current.id)! - mainCourses.get(other.id)!,
-                };
-                if (compare(next, best?.score ?? score, search, settings) < 0) {
-                  best = { score: next, index: i, dish, second: { index: j, dish: second } };
-                }
-              }
+    const improveCalories = score.outsideKcal > 1e-7 && compareCalories(best?.score ?? score, score) === 0;
+    const improvePrice = !best && !search.savings && budgetDistance(score.price, settings.budget) > 0;
+    if (target !== null && (improveCalories || improvePrice)) {
+      // Paired changes can preserve both the budget and the daily range when single changes stall.
+      const penalties = byDay.map(outsideKcal);
+      const replacements = slots.map((slot, index) => slot.options.filter(dish => !used.has(dish.id)).map(dish => {
+        const current = chosen[index];
+        const kcal = calories(dish) - calories(current);
+        return { index, dish, kcal, price: dish.price - current.price,
+          gap: outsideKcal(byDay[slot.day] + kcal) - penalties[slot.day],
+          heartyDinners: Number(isHeartyDinner(dish)) - Number(isHeartyDinner(current)),
+          mainCourses: mainCourses.get(dish.id)! - mainCourses.get(current.id)!,
+        };
+      }));
+      for (const [i, firstSlot] of slots.entries()) {
+        const day = firstSlot.day;
+        for (let j = i + 1; j < slots.length; j++) {
+          const secondSlot = slots[j];
+          const sameDay = day === secondSlot.day;
+          const improveHere = improveCalories && (penalties[day] > 0 || penalties[secondSlot.day] > 0);
+          if (!improveHere && !(sameDay && improvePrice)) continue;
+          for (const first of replacements[i]) {
+            for (const second of replacements[j]) {
+              const price = score.price + first.price + second.price;
+              if (price > settings.budget || first.dish.id === second.dish.id) continue;
+              const delta = sameDay
+                ? outsideKcal(byDay[day] + first.kcal + second.kcal) - penalties[day]
+                : first.gap + second.gap;
+              if (delta >= -1e-7 && !(sameDay && improvePrice)) continue;
+              const next = { ...score, price, outsideKcal: score.outsideKcal + delta,
+                lunchKcal: score.lunchKcal + (firstSlot.meal === 'lunch' ? first.kcal : 0) +
+                  (secondSlot.meal === 'lunch' ? second.kcal : 0),
+                heartyDinners: score.heartyDinners + first.heartyDinners + second.heartyDinners,
+                mainCourses: score.mainCourses + first.mainCourses + second.mainCourses,
+              };
+              if (compare(next, best?.score ?? score, search, settings) < 0) best = { score: next, changes: [first, second] };
+            }
+          }
+        }
+      }
+      if (improveCalories) {
+        for (const [i, a] of swaps.entries()) {
+          const day = slots[a.first.index].day;
+          const otherDay = slots[a.second.index].day;
+          for (let j = i + 1; j < swaps.length; j++) {
+            const b = swaps[j];
+            if (a.first.index === b.first.index || a.second.index === b.second.index ||
+                slots[b.first.index].day !== day || slots[b.second.index].day !== otherDay) continue;
+            const kcal = a.delta + b.delta;
+            const delta = outsideKcal(byDay[day] + kcal) + outsideKcal(byDay[otherDay] - kcal) - penalties[day] - penalties[otherDay];
+            if (delta >= -1e-7) continue;
+            const next = { ...score, outsideKcal: score.outsideKcal + delta };
+            if (compare(next, best?.score ?? score, search, settings) < 0) {
+              best = { score: next, changes: [a.first, a.second, b.first, b.second] };
             }
           }
         }
       }
     }
     if (!best) break;
-    const changes = best.second ? [best, best.second] : [best];
-    for (const { index } of changes) used.delete(chosen[index].id);
-    for (const { index, dish } of changes) {
+    for (const { index } of best.changes) used.delete(chosen[index].id);
+    for (const { index, dish } of best.changes) {
       byDay[slots[index].day] += calories(dish) - calories(chosen[index]);
       chosen[index] = dish;
       used.add(dish.id);
     }
     score = best.score;
   }
+  byDay.fill(0);
+  for (const [i, slot] of slots.entries()) byDay[slot.day] += calories(chosen[i]);
+  score.outsideKcal = byDay.reduce((sum, kcal) => sum + outsideKcal(kcal), 0);
   const names = dayNames.map((): Record<Meal, string[]> => ({ breakfast: [], lunch: [], dinner: [] }));
   for (const [i, slot] of slots.entries()) names[slot.day][slot.meal].push(chosen[i].name);
   return { days: weekDays(slots, chosen), names, calories: byDay, score, count: chosen.length };
@@ -358,7 +409,17 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
       .filter((variant): variant is Dish[] => variant !== undefined && cost(variant) <= settings.budget)
       .map(variant => improveWeek(choiceSlots, [...variant], settings, schedule.regular))
       .sort((a, b) => compare(a.score, b.score, schedule.regular, settings));
-    return { options, baseline: weekDays(slots, seed) };
+    const target = settings.dailyKcal;
+    if (target !== null && options[0].score.outsideKcal > 0) {
+      const total = options[0].calories.reduce((sum, kcal) => sum + kcal, 0);
+      const direction = Math.sign(target * dayNames.length - total);
+      const guided = direction && calorieSeed(slots, settings.budget, direction);
+      if (guided && direction * (guided.reduce((sum, dish) => sum + calories(dish), 0) - total) > 0) {
+        options.push(improveWeek(slots, guided, settings, schedule.regular));
+        options.sort((a, b) => compare(a.score, b.score, schedule.regular, settings));
+      }
+    }
+    return { options, baseline: target === null ? weekDays(slots, seed) : options[0].days };
   }
 
   function keepBest(options: ReturnType<typeof improveWeek>[]) {
@@ -366,7 +427,7 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
   }
 
   function inRange(week: ReturnType<typeof improveWeek>) {
-    return week.score.outsideKcal <= 1e-7 && budgetDistance(week.score.price, settings.budget) === 0;
+    return week.score.outsideKcal === 0 && budgetDistance(week.score.price, settings.budget) === 0;
   }
 
   for (const day of [...optional, -1]) {
@@ -379,7 +440,7 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
         baseline = candidate.baseline;
         bestSearches = [...searches];
       }
-      if (target === null || options.some(option => option.calories.every(kcal => Math.abs(kcal - target) <= 50))) break;
+      if (target === null || options[0].score.outsideKcal === 0) break;
     }
     // Explicit portions are never removed. Try fewer optional second lunches
     // when the full schedule costs too much or misses an explicit calorie goal.
@@ -428,15 +489,17 @@ export function prepareWeekChoices(groups: Record<Meal, Dish[]>, settings: Setti
   }
   const [best] = variants;
   const acceptable = variants.filter(week =>
-    (best.score.outsideKcal > 1e-7 ? week.score.outsideKcal === best.score.outsideKcal : week.score.outsideKcal <= 1e-7) &&
+    compareCalories(week.score, best.score) === 0 &&
     (savings ? week.score.price === best.score.price :
       budgetDistance(week.score.price, settings.budget) === budgetDistance(best.score.price, settings.budget))
   );
   const weeks = [...new Map(acceptable.map(week => [JSON.stringify(week.days), week])).values()];
+  const target = settings.dailyKcal;
   const request = {
     system: 'Выбери один готовый рацион на пять дней. В каждом варианте все блюда за неделю разные. ' +
       'Верни числовой ID из weeks в поле selected_week и короткий comment по-русски. ' +
-      'Учитывай пожелания и близость каждого дня к цели по калориям. В сопоставимых вариантах предпочитай больше полноценных ужинов. ' + budgetInstructions,
+      (target === null ? '' : 'Обе границы daily_kcal_range включены. Варианты уже отобраны по выходу за границы каждого дня. Все суммы в диапазоне равноценны по калориям. ') +
+      'Учитывай пожелания. В сопоставимых вариантах предпочитай больше полноценных ужинов. ' + budgetInstructions,
     schema: {
       type: 'object',
       properties: {
@@ -449,7 +512,8 @@ export function prepareWeekChoices(groups: Record<Meal, Dish[]>, settings: Setti
     user: {
       requested_budget: settings.budget,
       budget_target: budgetTarget(settings.budget),
-      daily_kcal_target: settings.dailyKcal,
+      daily_kcal_target: target,
+      ...(target !== null && { daily_kcal_range: dailyCalorieRange(target) }),
       wishes: settings.wishes,
       weeks: weeks.map((week, i) => ({
         id: i + 1, price: week.score.price, distinct_dishes: week.count, hearty_dinners: week.score.heartyDinners,

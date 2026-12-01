@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { caloriesOutsideRange, dailyCalorieRange } from '../shared/calorieRange';
 import { byId, catalog } from '../shared/catalog';
 import { dietSettingsSchema } from '../shared/dietSettings';
 import { mealModel, planWaitLimitMs } from '../shared/mealModel';
@@ -7,7 +8,7 @@ import { budgetDistance, budgetInstructions, budgetNote, budgetTarget } from './
 import { defaultWeek, isMealComplement, minimumDistinctWeek, prepareWeekChoices } from './dayChoices';
 import { isHeartyDinner, isLightDinner } from './dinner';
 import { isMain, isSoup, lunchStyles, matchesLunchStyle, type LunchStyle } from './lunch';
-import { automaticKcalGuide, calorieReference, chooseModelReplacements, wrongMealSizes, type MealCounts } from './menuCompletion';
+import { automaticKcalGuide, caloriePenalty, calorieReference, chooseModelReplacements, wrongMealSizes, type MealCounts } from './menuCompletion';
 import {
   exclusions,
   meals,
@@ -265,8 +266,8 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
     : undefined;
   // Without free-text wishes, the reference gives the model a feasible starting point.
   const reference = readWishes ? undefined : defaultReference;
-  const tolerance = target === null ? 0 : requireDistinct ? 50 : Math.max(100, target * (reference ? 0.1 : 0.15));
   const allowAdditions = requireDistinct && readWishes;
+  const calorieRange = target === null ? undefined : dailyCalorieRange(target);
   const properties = Object.fromEntries(
     meals.map((m) => [
       m,
@@ -385,7 +386,7 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
   };
   const portions =
     target !== null
-      ? 'Приближай каждый день к daily_kcal_target. Соблюдай daily_kcal_range, если это достижимо. '
+      ? 'Сложи kcal для каждого из пяти дней отдельно. Обе границы daily_kcal_range включены, все суммы внутри диапазона равноценны по калориям. Если попасть в диапазон невозможно, уменьши выход за ближайшую границу по каждому дню. Если калории равноценны, учитывай пожелания, сытность, разнообразие и стоимость. '
       : canCompleteMenu
         ? `Старайся собрать около ${automaticKcalGuide} ккал или больше в каждый день. Пожелания о составе, количестве блюд и экономии важнее этих ориентиров. `
         : '';
@@ -406,16 +407,16 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
     'Внутри приёма все ID разные. average_day_budget — ориентир. Прежде чем вернуть меню, сложи каталожные цены всех выбранных блюд и проверь недельный потолок planning_budget. Для отсутствующих приёмов используй ["__missing__"]. Если пожелание недоступно, кратко объясни это в comment. Комментарий на русском, максимум два предложения, без цен, калорий и количества блюд. ' +
     (affordable ? budgetInstructions : '') +
     (reference
-      ? ' day_reference — доступная разбивка цены и калорий на приёмы пищи. Сначала подбери под неё reserve_day из его ограниченных списков. На обед сложи цену и калории двух разных блюд. Используй этот день как основу для всех пяти дней. Меняй блюда для разнообразия лишь если каждый изменённый день по-прежнему укладывается в среднюю цену дня и близок к калорийной цели. Повторять удачный день можно.'
+      ? ' day_reference — доступная разбивка цены и калорий на приёмы пищи. Сначала подбери под неё reserve_day из его ограниченных списков. На обед сложи цену и калории двух разных блюд. Используй этот день как основу для всех пяти дней. При замене блюд для разнообразия соблюдай правила для цены и калорий каждого дня. Повторять удачный день можно.'
       : '') +
     (readWishes && defaultReference
-      ? ' default_day_reference показывает цену и калории реально доступных приёмов при default_portions. Если пожелания допускают такой расклад, используй цифры как ориентир для выбора блюд, особенно для reserve_day. При изменении числа блюд ориентируйся на daily_kcal_target и average_day_budget.'
+      ? ' default_day_reference показывает цену и калории реально доступных приёмов при default_portions. Если пожелания допускают такой расклад, используй цифры как ориентир для выбора блюд, особенно для reserve_day.'
       : '') +
     (readWishes
       ? ' Сначала заполни portion_overrides для всех явных порций в wishes, даже если они совпадают с default_portions. Day=0 применяется ко всей неделе, номер 1–5 — к конкретному дню и имеет приоритет. Просьба о втором завтраке в среду меняет только завтрак среды. «Суп и второе» означает два блюда. Если условия недостижимы, поясни в comment. В prefer_savings укажи true, только если пользователь просил экономить.'
       : '') +
     (allowAdditions
-      ? ' Начни со стандартного числа блюд. Если при нём цена ниже budget_target, можно дополнить свободный приём одним блюдом с can_complement=true, указанным последним в этом приёме. Для завтрака и ужина сначала выбери основное блюдо, для обеда — суп и второе. Укажи такой приём и день в automatic_additions. Дополнения допустимы только без prefer_savings и без явных пожеланий о числе или составе блюд для этого приёма. Проверь число блюд и сумму калорий после каждого дополнения.'
+      ? ' Начни со стандартного числа блюд. Если при нём цена ниже budget_target, можно дополнить свободный приём одним блюдом с can_complement=true, указанным последним в этом приёме. Для завтрака и ужина сначала выбери основное блюдо, для обеда — суп и второе. Укажи такой приём и день в automatic_additions. Дополнения допустимы только без prefer_savings и без явных пожеланий о числе или составе блюд для этого приёма. Проверь число блюд после каждого дополнения. Если задана цель, дополнение ради цены не должно увеличивать выход за границы daily_kcal_range.'
       : '') +
     (lunchRules
       ? ' Для обедов без явных пожеланий о составе или числе блюд соблюдай default_lunch_styles каждого дня, даже если в wishes есть просьбы про завтрак или ужин. Меняй конкретный день только если пожелание к нему относится. В portion_overrides укажи lunch_style: default сохраняет стандарт для указанного числа блюд (при двух — суп и второе), soup — один суп, no-soup — блюда без супа, any — другой явно запрошенный состав, например суп и салат. Для завтрака и ужина используй default. В каталоге lunch_course различает soup, main и side.'
@@ -427,7 +428,7 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
       ? ' default_week — доступный в бюджете набор разных блюд с базовым составом обедов. Начни с него, затем замени блюда для выполнения wishes, проверяя разницу в цене. После замен ни одно блюдо не должно повторяться за неделю.'
       : '') +
     (allowReserve
-      ? ' До заполнения days собери reserve_day — один день, который соблюдает пожелания, близок к цели по калориям и укладывается в average_day_budget. Используй этот день как основу. Если в другом дне пробная замена сильно уводит калории от цели или делает день дороже, оставь проверенный вариант. Если пожелания требуют разного состава по дням и повторение их нарушает, верни пустой reserve_day.'
+      ? ' До заполнения days собери reserve_day — один день, который соблюдает пожелания, правила для калорий и укладывается в average_day_budget. Используй этот день как основу. Если пробная замена ухудшает попадание в диапазон калорий или превышает бюджет, оставь проверенный вариант. Если пожелания требуют разного состава по дням и повторение их нарушает, верни пустой reserve_day.'
       : '') +
     (canCompleteMenu
       ? ' В replacements предложи до четырёх проверенных запасных изменений. В каждом укажи номер дня, приём пищи и полный список ID.'
@@ -439,7 +440,7 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
       (lunchSize === 2 ? 'На обед по возможности сочетай суп и горячее. ' : '') +
       (target === null
         ? `Старайся набрать от ${automaticKcalGuide} ккал в день и приблизить цену к planning_budget. `
-        : 'Сначала приблизь каждый день к daily_kcal_target, затем общую цену к planning_budget. ') +
+        : portions) +
       'Из вариантов схемы собери reserve_day по ценам и калориям приёмов в day_reference. ' +
       'Повтори reserve_day в days для всех пяти дней. Меняй блюда для разнообразия, только если проверил цену и калории нового дня. ' +
       'В replacements укажи до четырёх проверенных альтернатив для отдельных приёмов или верни пустой список. ' +
@@ -455,15 +456,14 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
     ...(baseline && { default_week: baseline }),
     mode: affordable ? 'varied_menu' : 'cheapest_possible',
     excluded: settings.exclusions,
-    ...(settings.dailyKcal !== null && { daily_kcal_target: settings.dailyKcal }),
-    ...(readWishes && target !== null && {
-      daily_kcal_range: { min: Math.max(0, Math.ceil(target - tolerance)), max: Math.floor(target + tolerance) },
-    }),
+    ...(calorieRange && { daily_kcal_target: target, daily_kcal_range: calorieRange }),
     ...(reference && { day_reference: reference }),
     ...(readWishes && defaultReference && { default_day_reference: defaultReference }),
     wishes: settings.wishes,
   };
-  let firstValid: { plan: Plan; outside: number; deviation: number; distance: number } | undefined;
+  let firstValid: { plan: Plan; deviation: number; distance: number } | undefined;
+  const calorieScore = ({ nutrition }: ReturnType<typeof totals>) =>
+    nutrition.reduce((sum, { kcal }) => sum + caloriePenalty(kcal, target), 0);
   function finish(plan: Plan, attempts: number) {
     if (settings.scenario === 'incomplete') {
       plan.days[0].dinner[0] = 'X01';
@@ -630,17 +630,9 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
         });
         plan = chooseModelReplacements(plan, counts, replacements, savings, requireDistinct);
       }
-      const referenceGap = target === null ? 0 : Math.abs(target - (reference?.kcal ?? target));
-      function calorieGaps(prices: ReturnType<typeof totals>) {
-        if (target === null) return [];
-        return prices.nutrition.flatMap(({ kcal }, day) =>
-          Math.abs(target - kcal) > referenceGap + tolerance ? [`${dayNames[day]}: ${kcal} ккал`] : []
-        );
-      }
       let prices = totals(plan);
-      if (canCompleteMenu && reserve && reserveDays && (
-        prices.week > settings.budget || wrongMealSizes(plan.days, counts).length || calorieGaps(prices).length
-      )) {
+      const needsReserve = prices.week > settings.budget || wrongMealSizes(plan.days, counts).length > 0;
+      if (canCompleteMenu && reserve && reserveDays && (needsReserve || (target !== null && calorieScore(prices) > 0))) {
         const allowedReserve = meals.every((meal) =>
           reserve[meal].every((id) => context.groups[meal].some((dish) => dish.id === id))
         );
@@ -651,7 +643,8 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
           };
           const reservePrices = totals(reservePlan);
           if (reservePrices.week <= settings.budget &&
-              !wrongMealSizes(reservePlan.days, counts).length && !calorieGaps(reservePrices).length) {
+              !wrongMealSizes(reservePlan.days, counts).length &&
+              (needsReserve || calorieScore(reservePrices) < calorieScore(prices))) {
             plan = reservePlan;
             if (!readWishes) plan.comment = 'Использован запасной вариант рациона, предложенный моделью.';
             prices = reservePrices;
@@ -688,20 +681,31 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
           throw new Error(`${dayNames[wrongLunch]}, обед: подбери ${expected}`);
         }
       }
+      if (target !== null && additions.size) {
+        for (const [index, day] of plan.days.entries()) {
+          const extraMeals = meals.filter(meal => additions.has(`${day.day}:${meal}`));
+          const extraKcal = extraMeals.reduce((sum, meal) => sum + (byId[day[meal].at(-1)!].nutrition?.kcal ?? 0), 0);
+          const { kcal } = prices.nutrition[index];
+          if (caloriesOutsideRange(kcal, target) > caloriesOutsideRange(kcal - extraKcal, target)) {
+            for (const meal of extraMeals) day[meal] = day[meal].slice(0, -1);
+          }
+        }
+        prices = totals(plan);
+      }
       if (requireDistinct) plan.budgetNote = budgetNote(settings, prices.week, savings);
-      if (canCompleteMenu && target !== null) {
-        const largeDeviations = calorieGaps(prices);
-        const deviation = prices.nutrition.reduce((sum, { kcal }) => sum + (target - kcal) ** 2, 0);
-        const outside = prices.nutrition.reduce((sum, { kcal }) => sum + Math.max(0, Math.abs(target - kcal) - tolerance) ** 2, 0);
+      if (canCompleteMenu && target !== null && calorieRange) {
+        const deviation = calorieScore(prices);
         const distance = savings ? prices.week : budgetDistance(prices.week, settings.budget);
-        if (attempt === 1 && largeDeviations.length) {
-          firstValid = { plan, outside, deviation, distance };
-          lastError = `Цель ${target} ккал, существенное отклонение по дням: ${largeDeviations.join(', ')}`;
+        if (attempt === 1 && deviation > 0) {
+          const outside = prices.nutrition.flatMap(({ kcal }, day) => caloriesOutsideRange(kcal, target) > 0
+            ? [`${dayNames[day]}: ${kcal} ккал`]
+            : []);
+          firstValid = { plan, deviation, distance };
+          lastError = `Цель ${target} ккал, диапазон ${calorieRange.min}–${calorieRange.max} ккал. За пределами: ${outside.join(', ')}. Уменьши выход за границы по этим дням`;
           continue;
         }
-        if (firstValid && (requireDistinct
-          ? (firstValid.outside - outside || firstValid.distance - distance || firstValid.deviation - deviation) < 0
-          : firstValid.deviation < deviation)) return finish(firstValid.plan, attempt);
+        if (firstValid && (firstValid.deviation - deviation || firstValid.distance - distance) < 0)
+          return finish(firstValid.plan, attempt);
       }
       return finish(plan, attempt);
     } catch (error) {

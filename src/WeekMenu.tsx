@@ -1,5 +1,6 @@
 import { useSyncExternalStore, type CSSProperties } from 'react';
 import { CircleAlert, Moon, Plus, RefreshCw, Sun, Sunrise, Trash2 } from 'lucide-react';
+import { caloriesOutsideRange, dailyKcalTolerance } from '../shared/calorieRange';
 import { byId } from '../shared/catalog';
 import { dishNotices, type totals } from '../shared/plan';
 import { dayNames, formatNumber, mealNames, meals, money, shortDays, type Meal, type Plan } from '../shared/types';
@@ -62,16 +63,16 @@ export function WeekMenu({
     const { complete, kcal, protein, fat, carbs } = prices.nutrition[dayIndex];
     const { dailyKcal } = plan.settings;
     const roundedKcal = Math.round(kcal);
-    const remaining = dailyKcal == null ? 0 : dailyKcal - roundedKcal;
+    const remaining = dailyKcal == null ? 0 : dailyKcal - kcal;
+    const outsideRange = dailyKcal != null && caloriesOutsideRange(kcal, dailyKcal) > 0;
     return (
       <p className="day-nutrition">
         {complete ? '' : 'Известные КБЖУ: '}
         {dailyKcal == null ? formatNumber(roundedKcal) : `${roundedKcal}/${dailyKcal}`} ккал
-        {complete && remaining !== 0 && (
-          <span>
-            {remaining > 0 ? 'До цели ' : 'Выше цели на '}
-            {formatNumber(Math.abs(remaining))} ккал
-          </span>
+        {complete && dailyKcal != null && (
+          <span>{outsideRange
+            ? `${remaining > 0 ? 'До цели ' : 'Выше цели на '}${formatNumber(Math.abs(remaining))} ккал`
+            : `В пределах ±${dailyKcalTolerance} ккал от цели`}</span>
         )}
         <span>Б {Math.round(protein)} · Ж {Math.round(fat)} · У {Math.round(carbs)} г</span>
         {!complete && <span>Часть данных отсутствует</span>}

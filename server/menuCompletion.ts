@@ -1,9 +1,15 @@
+import { caloriesOutsideRange } from '../shared/calorieRange';
 import { totals } from '../shared/plan';
 import { meals, type Dish, type Meal, type Plan, type PlanDay } from '../shared/types';
 import { budgetDistance } from './budgetTarget';
 
 export const automaticKcalGuide = 1000;
 export type MealCounts = Record<Meal, number>;
+
+export function caloriePenalty(kcal: number, target: number | null) {
+  const gap = target === null ? Math.max(0, automaticKcalGuide - kcal) : caloriesOutsideRange(kcal, target);
+  return gap ** 2;
+}
 
 export interface MealReplacement {
   day: number;
@@ -33,7 +39,7 @@ export function calorieReference(
         const price = breakfast.price + lunch.price + dinner.price;
         if (price > dayBudget) continue;
         const kcal = (breakfast.nutrition?.kcal ?? 0) + lunch.kcal + (dinner.nutrition?.kcal ?? 0);
-        const gap = target === null ? Math.max(0, automaticKcalGuide - kcal) : Math.abs(target - kcal);
+        const gap = caloriePenalty(kcal, target);
         if (gap > bestGap || (gap === bestGap && best && price <= best.price)) continue;
         bestGap = gap;
         best = {
@@ -69,13 +75,11 @@ export function chooseModelReplacements(
     const sizeErrors = wrongMealSizes(candidate.days, counts).length;
     const overBudget = Math.max(0, week - candidate.settings.budget);
     const repeats = requireDistinct ? count - distinctDishes : 0;
-    const gaps = nutrition.map(({ kcal }) => target === null ? Math.max(0, automaticKcalGuide - kcal) : Math.abs(target - kcal));
-    const outsideKcal = gaps.reduce((sum, gap) => sum + Math.max(0, gap - (target === null ? 0 : 50)) ** 2, 0);
-    const deviation = gaps.reduce((sum, gap) => sum + gap ** 2, 0);
+    const outsideKcal = nutrition.reduce((sum, { kcal }) => sum + caloriePenalty(kcal, target), 0);
     return [
       sizeErrors + Number(overBudget > 0) + Number(repeats > 0), sizeErrors, overBudget, repeats, outsideKcal,
       preferSavings ? week : budgetDistance(week, candidate.settings.budget),
-      deviation, -distinctDishes,
+      -distinctDishes,
     ];
   }
   let best = plan;
