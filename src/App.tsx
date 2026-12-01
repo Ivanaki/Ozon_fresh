@@ -594,11 +594,8 @@ export default function App({
               </div>
               <div className="calorie-field">
                 <label className="field-label" htmlFor="daily-kcal">
-                  Сколько калорий в день вы хотите получать от рациона? <span>Необязательно</span>
+                  Сколько калорий в день вы хотите получать от рациона? <span>(необязательно)</span>
                 </label>
-                <p id="daily-kcal-help" className="field-help">
-                  Еду и напитки вне рациона можно не учитывать.
-                </p>
                 <div className="budget-input calorie-input">
                   <input
                     id="daily-kcal"
@@ -607,7 +604,6 @@ export default function App({
                     min={1}
                     max={maxDailyKcal}
                     step={1}
-                    aria-describedby="daily-kcal-help"
                     value={settings.dailyKcal ?? ''}
                     onChange={(e) => setSettings({
                       ...settings,
@@ -675,7 +671,9 @@ export default function App({
                 )}
               </div>
               <fieldset className="exclusion-fieldset">
-                <legend>Что исключить?</legend>
+                <legend className="field-label">
+                  Что исключить? <span>(необязательно)</span>
+                </legend>
                 <div className="exclusion-chips">
                   {exclusions.map((x) => (
                     <label key={x} className={settings.exclusions.includes(x) ? 'checked' : ''}>
@@ -705,7 +703,7 @@ export default function App({
                 </div>
               </fieldset>
               <label className="field-label" htmlFor="wishes">
-                Какие блюда вам нравятся? <span>Необязательно</span>
+                Какие блюда вам нравятся? <span>(необязательно)</span>
               </label>
               <textarea
                 id="wishes"
