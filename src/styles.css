@@ -842,15 +842,24 @@ legend {
   margin: 0;
   border: 0;
 }
+.meal-fieldset {
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0 0 1.75rem;
+  border: 0;
+}
+.meal-options,
 .allergy-answers,
 .allergen-list {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+.meal-options,
 .allergy-answers {
   margin-top: 0.75rem;
 }
+.meal-options label,
 .allergy-fields label {
   display: inline-flex;
   align-items: center;
@@ -862,10 +871,15 @@ legend {
   border-radius: 9px;
   cursor: pointer;
 }
+.meal-options label {
+  min-block-size: 3rem;
+}
+.meal-options label:has(input:checked),
 .allergy-fields label:has(input:checked) {
   border-color: var(--teal-dark);
   background: #e0f7f2;
 }
+.meal-options input,
 .allergy-fields input {
   width: 1.125rem;
   height: 1.125rem;

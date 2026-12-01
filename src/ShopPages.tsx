@@ -23,7 +23,7 @@ import {
 } from '../shared/checkout';
 import { byId } from '../shared/catalog';
 import { planNotices, totals } from '../shared/plan';
-import { dayNames, meals, money, type Plan } from '../shared/types';
+import { dayNames, getIncludedMeals, money, type Plan } from '../shared/types';
 import {
   bookableWeeks,
   freshDeliveryDate,
@@ -67,9 +67,10 @@ function dishCount(count: number) {
 }
 
 function deliveryContents(plan: Plan, index: 0 | 1) {
+  const included = getIncludedMeals(plan.settings);
   const count = plan.days
     .slice(index ? 3 : 0, index ? 5 : 3)
-    .reduce((sum, day) => sum + meals.reduce((total, meal) => total + day[meal].length, 0), 0);
+    .reduce((sum, day) => sum + included.reduce((total, meal) => total + day[meal].length, 0), 0);
   return `${index ? 'Еда на четверг и пятницу' : 'Еда на понедельник–среду'} · ${dishCount(count)}`;
 }
 
@@ -506,6 +507,9 @@ export function CartPage({
             {weeks.map((week) => {
               const ration = shop.drafts[week];
               const price = totals(ration.plan);
+              const [firstDay] = ration.plan.days;
+              const [firstMeal] = getIncludedMeals(ration.plan.settings);
+              const cover = firstDay.lunch[0] ?? firstDay[firstMeal][0];
               return (
                 <article className="shop-panel cart-ration" key={week}>
                   <header>
@@ -515,7 +519,7 @@ export function CartPage({
                       aria-label={`Выбрать рацион на ${weekLabel(week)}`}
                       onChange={(event) => onSelect(week, event.target.checked)}
                     />
-                    <img src={byId[ration.plan.days[0].lunch[0]].image} alt="" />
+                    <img src={byId[cover].image} alt="" />
                     <div>
                       <h2>Рацион на неделю</h2>
                       <p>
@@ -687,6 +691,7 @@ export function ShopCheckout({
 }
 
 function DishesForDelivery({ plan, index }: { plan: Plan; index: number }) {
+  const included = getIncludedMeals(plan.settings);
   return (
     <details className="shop-order-menu">
       <summary>
@@ -696,7 +701,7 @@ function DishesForDelivery({ plan, index }: { plan: Plan; index: number }) {
         {plan.days.slice(index ? 3 : 0, index ? 5 : 3).map((day) => (
           <li key={day.day}>
             <strong>{dayNames[day.day - 1]}</strong>
-            <span>{meals.flatMap((meal) => day[meal].map((id) => byId[id].name)).join(', ')}</span>
+            <span>{included.flatMap((meal) => day[meal].map((id) => byId[id].name)).join(', ')}</span>
           </li>
         ))}
       </ul>

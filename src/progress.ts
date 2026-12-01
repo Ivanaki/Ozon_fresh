@@ -59,11 +59,12 @@ export function loadProgress(): Saved {
     )
       return empty;
 
-    const { allergens, dailyKcal } = dietSettingsSchema.shape;
+    const { allergens, dailyKcal, includedMeals } = dietSettingsSchema.shape;
     const settings = {
       ...savedSettings,
       allergens: allergens.catch(null).parse(savedSettings.allergens),
       dailyKcal: dailyKcal.catch(null).parse(savedSettings.dailyKcal),
+      includedMeals: includedMeals.catch([...meals]).parse(savedSettings.includedMeals),
     };
 
     const storeTab =

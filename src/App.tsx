@@ -25,6 +25,7 @@ import {
   dishNotices,
   noticeLabel,
   planNotices,
+  rationMinimumIssue,
   replaceDish,
   removeDish,
   totals,
@@ -36,8 +37,13 @@ import {
   defaultSettings,
   exclusions,
   formatNumber,
+  getIncludedMeals,
   maxDailyKcal,
   mealNames,
+  meals,
+  mealSelectionRequired,
+  minimumMeals,
+  minimumRationPrice,
   money,
   shortDays,
   type Meal,
@@ -120,6 +126,8 @@ export default function App({
   const [stage, setStage] = useState<Stage>(initial.stage);
   const [storeTab, setStoreTab] = useState<StoreTab>(initial.storeTab);
   const [settings, setSettings] = useState(initial.settings);
+  const [mealError, setMealError] = useState(false);
+  const included = getIncludedMeals(settings);
   const [allergenError, setAllergenError] = useState(false);
   const [shop, setShop] = useState(initial.shop);
   const [week, setWeek] = useState(initial.week);
@@ -177,6 +185,9 @@ export default function App({
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [stage, storeTab]);
   useEffect(() => () => requestRef.current?.abort(), []);
+  useEffect(() => {
+    if (error && !loading && stage === 'form') document.getElementById('plan-error')?.focus();
+  }, [error, loading, stage]);
 
   function cancelGeneration() {
     requestRef.current?.abort();
@@ -226,6 +237,7 @@ export default function App({
     const draft = shop.drafts[next];
     setWeek(next);
     setActiveDay(0);
+    setMealError(false);
     setSettings({ ...(draft?.plan.settings ?? settings), scenario: 'normal' });
     go(draft ? 'menu' : 'form');
   }
@@ -291,6 +303,11 @@ export default function App({
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    if (included.length < minimumMeals) {
+      setMealError(true);
+      document.getElementById('included-meal-breakfast')?.focus();
+      return;
+    }
     if (settings.allergens?.length === 0) {
       setAllergenError(true);
       document.getElementById('allergen-0')?.focus();
@@ -340,6 +357,7 @@ export default function App({
     };
     const target = bookableWeeks(shop).includes(week) ? week : bookableWeeks(shop)[0];
     setWeek(target);
+    setMealError(false);
     setSettings(next);
     void generate(next, target);
   }
@@ -349,6 +367,7 @@ export default function App({
     setStoreTab('products');
     setWeek(nextDeliveryDates()[0]);
     setActiveDay(0);
+    setMealError(false);
     setSettings({ ...defaultSettings });
     setShop(emptyShop);
     setOrderId(null);
@@ -362,6 +381,13 @@ export default function App({
       go('weekly');
       setToast('Выберите доступную неделю для нового заказа.');
       return;
+    }
+    if ('week' in item && shop.drafts[item.week]) {
+      const issue = rationMinimumIssue(shop.drafts[item.week].plan);
+      if (issue) {
+        setToast(issue);
+        return;
+      }
     }
     if (!address) {
       setDialog({ type: 'address', add: item });
@@ -430,6 +456,13 @@ export default function App({
     ) {
       setCheckoutIssue('Неделя больше недоступна для заказа. Выберите другую неделю.');
       return false;
+    }
+    for (const { plan } of rations) {
+      const issue = rationMinimumIssue(plan);
+      if (issue) {
+        setCheckoutIssue(issue);
+        return false;
+      }
     }
     const unplanned = rations.find((item) => item.slots.some((slot) => !slot));
     if (unplanned) {
@@ -563,16 +596,17 @@ export default function App({
               <label className="field-label" htmlFor="budget">
                 Бюджет на всю неделю
               </label>
-              <p className="field-help">
-                Подберём рацион на 5 дней близко к этой сумме и в её пределах.
+              <p id="budget-help" className="field-help">
+                Подберём рацион на 5 дней близко к этой сумме и в её пределах. Минимум {money(minimumRationPrice)}.
               </p>
               <div className="budget-input">
                 <input
                   id="budget"
                   type="number"
                   inputMode="numeric"
-                  min="300"
+                  min={minimumRationPrice}
                   max="15000"
+                  aria-describedby="budget-help"
                   step="1"
                   required
                   value={settings.budget || ''}
@@ -592,10 +626,46 @@ export default function App({
                   </button>
                 ))}
               </div>
+              <fieldset className="meal-fieldset">
+                <legend>Какие приёмы пищи включить?</legend>
+                <p id="included-meals-help" className="field-help">Выберите минимум два приёма на каждый день.</p>
+                <div className="meal-options">
+                  {meals.map((meal) => (
+                    <label key={meal}>
+                      <input
+                        id={`included-meal-${meal}`}
+                        name="includedMeals"
+                        value={meal}
+                        type="checkbox"
+                        checked={included.includes(meal)}
+                        aria-invalid={mealError || undefined}
+                        aria-describedby={mealError ? 'included-meals-error' : 'included-meals-help'}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setMealError(false);
+                          setSettings({
+                            ...settings,
+                            includedMeals: meals.filter((option) => option === meal ? checked : included.includes(option)),
+                          });
+                        }}
+                      />
+                      {mealNames[meal]}
+                    </label>
+                  ))}
+                </div>
+                {mealError && (
+                  <p id="included-meals-error" className="field-help red-text" role="alert">
+                    {mealSelectionRequired}
+                  </p>
+                )}
+              </fieldset>
               <div className="calorie-field">
                 <label className="field-label" htmlFor="daily-kcal">
                   Сколько калорий в день вы хотите получать от рациона? <span>(необязательно)</span>
                 </label>
+                {included.length < meals.length && (
+                  <p id="daily-kcal-help" className="field-help">Укажите сумму калорий за выбранные приёмы пищи.</p>
+                )}
                 <div className="budget-input calorie-input">
                   <input
                     id="daily-kcal"
@@ -604,6 +674,7 @@ export default function App({
                     min={1}
                     max={maxDailyKcal}
                     step={1}
+                    aria-describedby={included.length < meals.length ? 'daily-kcal-help' : undefined}
                     value={settings.dailyKcal ?? ''}
                     onChange={(e) => setSettings({
                       ...settings,
@@ -728,7 +799,7 @@ export default function App({
                 </div>
               )}
               {error && (
-                <div className="error-box" role="alert">
+                <div id="plan-error" className="error-box" role="alert" tabIndex={-1}>
                   <CircleAlert size={22} />
                   <div>
                     <b>Не удалось собрать рацион</b>
@@ -803,6 +874,7 @@ export default function App({
                 <span>
                   <Utensils size={16} />
                   Цель {formatNumber(plan.settings.dailyKcal)} ккал в день
+                  {getIncludedMeals(plan.settings).length < meals.length && ' за выбранные приёмы'}
                 </span>
               )}
               <span data-testid="week-variety">

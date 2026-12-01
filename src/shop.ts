@@ -11,7 +11,7 @@ import {
   savedDeliverySlotsSchema,
   type DeliveryAddress,
 } from '../shared/checkout';
-import { totals } from '../shared/plan';
+import { rationMinimumIssue, totals } from '../shared/plan';
 import type { Plan } from '../shared/types';
 
 export type Slots = [string, string];
@@ -95,8 +95,9 @@ export function completePayment(shop: Shop, now = new Date()) {
     !address ||
     (!products.length && !rations.length) ||
     rations.some(
-      ({ week, slots }) =>
+      ({ week, slots, plan }) =>
         week < earliestWeek ||
+        rationMinimumIssue(plan) ||
         orderForWeek(shop, week) ||
         slots.some((slot) => !deliverySlots.includes(slot))
     )

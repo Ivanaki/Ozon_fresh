@@ -3,7 +3,7 @@ import { CircleAlert, Moon, Plus, RefreshCw, Sun, Sunrise, Trash2 } from 'lucide
 import { caloriesOutsideRange, dailyKcalTolerance } from '../shared/calorieRange';
 import { byId } from '../shared/catalog';
 import { dishNotices, type totals } from '../shared/plan';
-import { dayNames, formatNumber, mealNames, meals, money, shortDays, type Meal, type Plan } from '../shared/types';
+import { dayNames, formatNumber, getIncludedMeals, mealNames, money, shortDays, type Meal, type Plan } from '../shared/types';
 
 export type MealDialog = {
   type: 'dish' | 'replace' | 'add';
@@ -46,6 +46,7 @@ export function WeekMenu({
   onRemoveDish: (day: number, meal: Meal, dishIndex: number) => void;
 }) {
   const isPhone = useSyncExternalStore(subscribeToViewport, isPhoneViewport);
+  const included = getIncludedMeals(plan.settings);
 
   function dayHeading(dayIndex: number) {
     return (
@@ -212,7 +213,7 @@ export function WeekMenu({
               className={`day-column ${activeDay === dayIndex ? 'day-active' : ''}`}
             >
               {dayHeading(dayIndex)}
-              <div className="day-meals">{meals.map((meal) => mealGroup(dayIndex, meal))}</div>
+              <div className="day-meals">{included.map((meal) => mealGroup(dayIndex, meal))}</div>
               {dayNutrition(dayIndex)}
             </section>
           ))}
@@ -226,7 +227,7 @@ export function WeekMenu({
       <div className="week-menu-row week-menu-days">
         {plan.days.map((_, dayIndex) => dayHeading(dayIndex))}
       </div>
-      {meals.map((meal) => {
+      {included.map((meal) => {
         const { title, Icon } = mealBands[meal];
         const dishRowCount = Math.max(...plan.days.map((day) => day[meal].length));
         return (

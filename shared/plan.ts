@@ -2,8 +2,11 @@ import { byId, catalog } from './catalog';
 import {
   allergenLabels,
   dayNames,
-  meals,
+  getIncludedMeals,
   mealNames,
+  minimumMeals,
+  minimumRationPrice,
+  money,
   type Allergen,
   type Dish,
   type Exclusion,
@@ -73,7 +76,8 @@ export function allowedDish(dish: Dish, settings: Settings) {
   );
 }
 export function totals(plan: Plan) {
-  const dishes = plan.days.map((day) => meals.flatMap((m) => day[m]).map((id) => byId[id]));
+  const included = getIncludedMeals(plan.settings);
+  const dishes = plan.days.map((day) => included.flatMap((meal) => day[meal]).map((id) => byId[id]));
   const days = dishes.map((items) => items.reduce((sum, dish) => sum + dish.price, 0));
   const nutrition = dishes.map((items) => ({
     complete: items.every((dish) => dish.nutrition !== null),
@@ -95,15 +99,25 @@ export function totals(plan: Plan) {
     nutrition,
   };
 }
+export function rationMinimumIssue(plan: Plan, price = totals(plan).week) {
+  if (plan.settings.scenario !== 'normal') return undefined;
+  const included = getIncludedMeals(plan.settings);
+  if (plan.days.some(day => included.filter(meal => day[meal].length > 0).length < minimumMeals))
+    return 'В рационе должно быть хотя бы два приёма пищи в день. Измените настройки и подберите рацион заново.';
+  if (price < minimumRationPrice)
+    return `Минимальная стоимость рациона — ${money(minimumRationPrice)}. Добавьте или замените блюда.`;
+}
 export function planNotices(plan: Plan): Notice[] {
   const all: Notice[] = plan.days.flatMap((day, i) =>
-    meals.flatMap((meal) =>
+    getIncludedMeals(plan.settings).flatMap((meal) =>
       day[meal].flatMap((id, dishIndex) =>
         dishNotices(byId[id], plan.settings).map((n) => ({ ...n, day: i, meal, dishIndex }))
       )
     )
   );
   const prices = totals(plan);
+  const minimumIssue = rationMinimumIssue(plan, prices.week);
+  if (minimumIssue) all.push({ code: 'minimum-ration', message: minimumIssue });
   if (prices.week > plan.settings.budget)
     all.push({
       code: 'budget',
@@ -112,6 +126,7 @@ export function planNotices(plan: Plan): Notice[] {
   return all;
 }
 export function alternatives(plan: Plan, day: number, meal: Meal, dishIndex: number | null = 0) {
+  if (!getIncludedMeals(plan.settings).includes(meal)) return [];
   const prices = totals(plan);
   const selected = plan.days[day][meal];
   const currentPrice = dishIndex === null ? 0 : byId[selected[dishIndex]].price;
@@ -133,6 +148,7 @@ function validateCandidate(plan: Plan, day: number, meal: Meal, id: string) {
     !Object.hasOwn(byId, id) ||
     !candidate ||
     !plan.days[day] ||
+    !getIncludedMeals(plan.settings).includes(meal) ||
     plan.days[day][meal].includes(id) ||
     candidate.demoOnly ||
     candidate.meal !== meal ||
@@ -157,7 +173,8 @@ export function addDish(plan: Plan, day: number, meal: Meal, id: string): Plan {
 }
 export function removeDish(plan: Plan, day: number, meal: Meal, dishIndex: number): Plan {
   const selected = plan.days[day]?.[meal];
-  if (!selected || selected.length <= 1 || !Number.isInteger(dishIndex) || !selected[dishIndex])
+  if (!getIncludedMeals(plan.settings).includes(meal) || !selected || selected.length <= 1 ||
+      !Number.isInteger(dishIndex) || !selected[dishIndex])
     throw new Error('В каждом приёме пищи должно остаться хотя бы одно блюдо.');
   return updateMeal(
     plan,
@@ -175,5 +192,5 @@ function updateMeal(plan: Plan, day: number, meal: Meal, selected: string[]): Pl
 }
 export const noticeLabel = (n: Notice) =>
   n.day === undefined
-    ? 'Бюджет недели'
+    ? n.code === 'minimum-ration' ? 'Рацион на неделю' : 'Бюджет недели'
     : `${dayNames[n.day]}${n.meal ? ` · ${mealNames[n.meal].toLowerCase()}` : ''}`;
