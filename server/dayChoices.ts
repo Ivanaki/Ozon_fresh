@@ -495,6 +495,7 @@ export function prepareWeekChoices(groups: Record<Meal, Dish[]>, settings: Setti
   );
   const weeks = [...new Map(acceptable.map(week => [JSON.stringify(week.days), week])).values()];
   const target = settings.dailyKcal;
+  const averageKcal = best.calories.reduce((sum, kcal) => sum + kcal, 0) / best.calories.length;
   const request = {
     system: 'Выбери один готовый рацион на пять дней. В каждом варианте все блюда за неделю разные. ' +
       'Верни числовой ID из weeks в поле selected_week и короткий comment по-русски. ' +
@@ -532,5 +533,5 @@ export function prepareWeekChoices(groups: Record<Meal, Dish[]>, settings: Setti
       budgetNote: budgetNote(settings, week.score.price, savings),
     };
   }
-  return { request, read };
+  return { request, read, averageKcal };
 }

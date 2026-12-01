@@ -5,7 +5,7 @@ import { rateLimit } from 'express-rate-limit';
 import path from 'node:path';
 import demoPorts from '../shared/demo-ports.json';
 import { mealModel } from '../shared/mealModel';
-import { createInteractivePlan, PlanningError } from './planner';
+import { CalorieBudgetWarning, createInteractivePlan, PlanningError } from './planner';
 import { callPolza } from './polza';
 dotenv.config({ path: '.env.local', quiet: true });
 const app = express();
@@ -58,7 +58,8 @@ app.post('/api/plan', limiter, async (req, res, next) => {
   active++;
   res.set('Cache-Control', 'no-store');
   try {
-    res.json(await createInteractivePlan(req.body, callPolza));
+    const checkCalorieBudget = req.get('X-Check-Calorie-Budget') === '1';
+    res.json(await createInteractivePlan(req.body, callPolza, undefined, checkCalorieBudget));
   } catch (error) {
     next(error);
   } finally {
@@ -82,6 +83,14 @@ app.get('/{*splat}', (_req, res) =>
 );
 app.use(
   (error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    if (error instanceof CalorieBudgetWarning) {
+      res.status(error.status).json({
+        error: error.message,
+        code: error.code,
+        estimatedDailyKcal: error.estimatedDailyKcal,
+      });
+      return;
+    }
     if (error instanceof PlanningError) {
       res.status(error.status).json({ error: error.message, code: error.code });
       return;

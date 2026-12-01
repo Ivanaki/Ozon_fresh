@@ -129,12 +129,18 @@ export default function App({
   const [missingSlots, setMissingSlots] = useState(false);
   const [dialog, setDialog] = useState<DialogState>(null);
   const [loading, setLoading] = useState(false);
+  const [calorieBudget, setCalorieBudget] = useState<{
+    message: string;
+    settings: Settings;
+    week: string;
+  } | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState('');
   const [storageError, setStorageError] = useState(false);
   const [toast, setToast] = useState('');
   const [demoScenario, setDemoScenario] = useState<Scenario>('normal');
   const requestRef = useRef<AbortController | null>(null);
+  const planningHeading = useRef<HTMLHeadingElement>(null);
   const paymentLock = useRef(false);
   const ration = shop.drafts[week];
   const plan = ration?.plan;
@@ -169,6 +175,9 @@ export default function App({
     return () => clearInterval(timer);
   }, [loading]);
   useEffect(() => {
+    if (loading || calorieBudget) planningHeading.current?.focus();
+  }, [loading, calorieBudget]);
+  useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(''), 4000);
     return () => clearTimeout(timer);
@@ -186,6 +195,7 @@ export default function App({
 
   function go(next: Stage) {
     if (next !== 'form' && requestRef.current) cancelGeneration();
+    setCalorieBudget(null);
     setError('');
     setCheckoutIssue('');
     setMissingSlots(false);
@@ -241,13 +251,15 @@ export default function App({
     });
   }
 
-  async function generate(next = settings, target = week) {
+  async function generate(next = settings, target = week, acceptedCalorieBudget = false) {
     if (requestRef.current) return;
     setLoading(true);
+    setCalorieBudget(null);
     setElapsed(0);
     setError('');
     setDialog(null);
     setStage('form');
+    window.scrollTo({ top: 0, behavior: 'instant' });
     const controller = new AbortController();
     requestRef.current = controller;
     const deadline = AbortSignal.timeout(planWaitLimitMs);
@@ -255,12 +267,19 @@ export default function App({
     try {
       const response = await fetch('/api/plan', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(!acceptedCalorieBudget && next.dailyKcal !== null && { 'X-Check-Calorie-Budget': '1' }),
+        },
         body: JSON.stringify(demo ? next : { ...next, scenario: 'normal' }),
         signal,
       });
       const body = await response.json();
       if (requestRef.current !== controller) return;
+      if (response.status === 409 && body.code === 'CALORIE_BUDGET_WARNING' && typeof body.error === 'string') {
+        setCalorieBudget({ message: body.error, settings: next, week: target });
+        return;
+      }
       if (!response.ok) {
         const message =
           demo || ['INVALID_SETTINGS', 'NO_COMPATIBLE_DISHES', 'RATE_LIMIT', 'PLAN_TIMEOUT'].includes(body.code)
@@ -526,7 +545,7 @@ export default function App({
           </>
         )}
 
-        {stage === 'form' && !loading && (
+        {stage === 'form' && !loading && !calorieBudget && (
           <div className="settings-layout">
             <section className="settings-story panel">
               <span className="hero-label">
@@ -755,20 +774,51 @@ export default function App({
           </div>
         )}
 
-        {loading && (
-          <section className="loading-panel panel" aria-live="polite" aria-busy="true">
+        {(loading || calorieBudget) && (
+          <section className="loading-panel panel" aria-busy={loading || undefined}>
             <img className="loading-mascot" src="/images/ration-robot.webp" width={400} height={488} alt="" />
-            <h1>Подбираем блюда на неделю</h1>
-            <div className="loading-days">
-              {shortDays.map((d, i) => (
-                <span key={d} className={`loading-day delay-${i}`}>
-                  {d}
-                  <Utensils size={18} />
-                </span>
-              ))}
-            </div>
-            {elapsed >= 20 && (
-              <p className="loading-note">Подбор занимает чуть больше времени. Оставьте страницу открытой.</p>
+            <h1 key={calorieBudget ? 'warning' : 'loading'} ref={planningHeading} tabIndex={-1}>
+              {calorieBudget ? calorieBudget.message : 'Подбираем блюда на неделю'}
+            </h1>
+            {calorieBudget ? (
+              <>
+                {calorieBudget.settings.dailyKcal !== null && (
+                  <p>Ваша цель — {formatNumber(calorieBudget.settings.dailyKcal)} ккал в день.</p>
+                )}
+                <div className="calorie-budget-actions">
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => {
+                      setCalorieBudget(null);
+                      requestAnimationFrame(() => document.getElementById('budget')?.focus());
+                    }}
+                  >
+                    Изменить настройки
+                  </button>
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={() => void generate(calorieBudget.settings, calorieBudget.week, true)}
+                  >
+                    Продолжить так
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="loading-days" aria-hidden="true">
+                  {shortDays.map((d, i) => (
+                    <span key={d} className={`loading-day delay-${i}`}>
+                      {d}
+                      <Utensils size={18} />
+                    </span>
+                  ))}
+                </div>
+                {elapsed >= 20 && (
+                  <p className="loading-note">Подбор занимает чуть больше времени. Оставьте страницу открытой.</p>
+                )}
+              </>
             )}
           </section>
         )}

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { caloriesOutsideRange, dailyCalorieRange } from '../shared/calorieRange';
+import { caloriesOutsideRange, dailyCalorieRange, dailyKcalTolerance } from '../shared/calorieRange';
 import { byId, catalog } from '../shared/catalog';
 import { dietSettingsSchema } from '../shared/dietSettings';
 import { mealModel, planWaitLimitMs } from '../shared/mealModel';
@@ -13,6 +13,7 @@ import {
   exclusions,
   meals,
   dayNames,
+  formatNumber,
   mealNames,
   maxDailyKcal,
   money,
@@ -96,6 +97,11 @@ export class PlanningError extends Error {
     super(message);
   }
 }
+export class CalorieBudgetWarning extends PlanningError {
+  constructor(public estimatedDailyKcal: number) {
+    super(`На этот бюджет получится около ${formatNumber(estimatedDailyKcal)} ккал в день`, 409, 'CALORIE_BUDGET_WARNING');
+  }
+}
 export interface ModelRequest {
   schema: object;
   system: string;
@@ -109,7 +115,12 @@ function planTimeout() {
   return new PlanningError('Подбор занял слишком много времени. Попробуйте ещё раз.', 504, 'PLAN_TIMEOUT');
 }
 
-export async function createInteractivePlan(raw: unknown, call: ModelCall, waitMs = planWaitLimitMs - 500) {
+export async function createInteractivePlan(
+  raw: unknown,
+  call: ModelCall,
+  waitMs = planWaitLimitMs - 500,
+  checkCalorieBudget = false
+) {
   const deadline = performance.now() + waitMs;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(planTimeout()), waitMs);
@@ -128,7 +139,7 @@ export async function createInteractivePlan(raw: unknown, call: ModelCall, waitM
     }
   };
   try {
-    return await createPlan(raw, timedCall, timeLeft);
+    return await createPlan(raw, timedCall, timeLeft, checkCalorieBudget);
   } finally {
     clearTimeout(timer);
   }
@@ -158,7 +169,12 @@ export function planningContext(settings: Settings) {
   };
 }
 
-export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () => number): Promise<Plan> {
+export async function createPlan(
+  raw: unknown,
+  call: ModelCall,
+  timeLeft?: () => number,
+  checkCalorieBudget = false
+): Promise<Plan> {
   const parsed = settingsSchema.safeParse(raw);
   if (!parsed.success) {
     const field = parsed.error.issues[0].path[0];
@@ -236,6 +252,10 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
   const prepared = requireDistinct ? prepareWeekChoices(context.groups, settings) : undefined;
   if (prepared) {
     if (!prepared.request) throw new PlanningError(prepared.error, 422, 'NO_COMPATIBLE_DISHES');
+    if (checkCalorieBudget && target !== null &&
+        target - prepared.averageKcal > Math.max(dailyKcalTolerance, target * 0.05)) {
+      throw new CalorieBudgetWarning(Math.round(prepared.averageKcal / 50) * 50);
+    }
     const { request, read } = prepared;
     while (attempts < 2) {
       try {

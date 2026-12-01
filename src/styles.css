@@ -1029,6 +1029,13 @@ textarea::placeholder {
   font-size: 0.9375rem;
   margin-top: 13px;
 }
+.calorie-budget-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 26px;
+}
 .loading-days {
   display: flex;
   justify-content: center;
@@ -2960,6 +2967,11 @@ textarea::placeholder {
   }
   .loading-mascot {
     width: 144px;
+  }
+  .calorie-budget-actions {
+    display: grid;
+    max-width: 320px;
+    margin-inline: auto;
   }
   .loading-days {
     gap: 8px;

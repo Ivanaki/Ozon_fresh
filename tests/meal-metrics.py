@@ -51,6 +51,8 @@ WATCH = '''() => {
         image.complete && image.naturalWidth > 0 && visible(image)))) result.photo ??= now;
       const error = document.querySelector('.settings-form .error-box');
       if (error && visible(error)) result.error ??= now;
+      const warning = document.querySelector('.calorie-budget-actions');
+      if (warning && visible(warning)) result.warning ??= now;
       if (now < 20000 && result.photo == null && result.error == null) requestAnimationFrame(sample);
     }
     requestAnimationFrame(sample);
@@ -147,12 +149,21 @@ def measure(browser, scenario, case, starts):
         now = time.monotonic()
         while starts and now - starts[0] >= 60.5:
             starts.popleft()
-        if len(starts) >= 8:
-            time.sleep(max(0, 60.5 - (now - starts.popleft())))
+        # A calorie warning can require a second POST in the same journey.
+        while len(starts) >= 7:
+            time.sleep(max(0, 60.5 - (time.monotonic() - starts.popleft())))
         with page.expect_response(lambda r: r.url == BASE + '/api/plan' and r.request.method == 'POST', timeout=17500) as pending:
             starts.append(time.monotonic())
             page.get_by_role('button', name='Подобрать мой рацион', exact=True).click()
         response = pending.value
+        if response.status == 409 and response.json().get('code') == 'CALORIE_BUDGET_WARNING':
+            estimate = response.json()['estimatedDailyKcal']
+            assert goal is not None and 0 < estimate < goal and estimate % 50 == 0
+            row['estimated_daily_kcal'] = estimate
+            with page.expect_response(lambda r: r.url == BASE + '/api/plan' and r.request.method == 'POST', timeout=17500) as pending:
+                starts.append(time.monotonic())
+                page.get_by_role('button', name='Продолжить так', exact=True).click()
+            response = pending.value
         row['http'] = response.status
         plan = response.json()
         if not response.ok:
