@@ -162,18 +162,21 @@ test('a tight budget keeps affordable soup and main pairs and reduces the remain
 });
 
 test('a substantial calorie shortfall warns before the model and can be accepted with the same settings', async () => {
-  const settings = { ...defaultSettings, budget: 3150, dailyKcal: 3500, exclusions: ['рыба' as const] };
   const select = async () => ({ selected_week: 1, comment: 'Рацион.' });
-  const plan = await createInteractivePlan(settings, select);
-  const summary = totals(plan);
-  const averageKcal = summary.nutrition.reduce((sum, day) => sum + day.kcal, 0) / plan.days.length;
-  assert.deepEqual(plan.settings, settings);
-  assert(summary.week <= settings.budget);
-  assert.equal(summary.distinctDishes, summary.count);
-  await assert.rejects(
-    createInteractivePlan(settings, async () => assert.fail('Unexpected model call'), undefined, true),
-    { status: 409, code: 'CALORIE_BUDGET_WARNING', estimatedDailyKcal: Math.round(averageKcal / 50) * 50 }
-  );
+  const selections: Meal[][] = [[...meals], ['breakfast', 'dinner']];
+  for (const includedMeals of selections) {
+    const settings = { ...defaultSettings, includedMeals, budget: 3150, dailyKcal: 3500, exclusions: ['рыба' as const] };
+    const plan = await createInteractivePlan(settings, select);
+    const summary = totals(plan);
+    const averageKcal = summary.nutrition.reduce((sum, day) => sum + day.kcal, 0) / plan.days.length;
+    assert.deepEqual(plan.settings, settings);
+    assert(summary.week <= settings.budget);
+    assert.equal(summary.distinctDishes, summary.count);
+    await assert.rejects(
+      createInteractivePlan(settings, async () => assert.fail('Unexpected model call'), undefined, true),
+      { status: 409, code: 'CALORIE_BUDGET_WARNING', estimatedDailyKcal: Math.round(averageKcal / 50) * 50 }
+    );
+  }
 });
 
 test('the calorie check allows close or exceeded goals and keeps impossible menus as errors', async () => {
@@ -183,7 +186,7 @@ test('the calorie check allows close or exceeded goals and keeps impossible menu
     assert.equal(plan.settings.dailyKcal, goal);
   }
   await assert.rejects(
-    createInteractivePlan({ ...defaultSettings, budget: 300, dailyKcal: 3500 },
+    createInteractivePlan({ ...defaultSettings, budget: minimumRationPrice, dailyKcal: 3500, wishes: 'На обед суп и второе каждый день.' },
       async () => assert.fail('Unexpected model call'), undefined, true),
     { status: 422, code: 'NO_COMPATIBLE_DISHES' }
   );
