@@ -1266,6 +1266,41 @@
     "region": "Москва"
   },
   {
+    "file": "/images/dishes/d66.webp",
+    "source": "https://www.ozon.ru/product/grechka-po-kupecheski-200-g-cook-chart-1653567311/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-z/wc1000/7436915351.jpg",
+    "checked_at": "2026-12-01",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d67.webp",
+    "source": "https://www.ozon.ru/product/kotlety-rybnye-domashnie-s-pyure-creative-kitchen-230-g-997357402/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-j/wc1000/8343963955.jpg",
+    "checked_at": "2026-12-01",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d68.webp",
+    "source": "https://www.ozon.ru/product/kurinaya-grudka-gril-s-kartofelem-i-sousom-220-g-cook-chart-1695639018/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-i/wc1000/7436967282.jpg",
+    "checked_at": "2026-12-01",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d69.webp",
+    "source": "https://www.ozon.ru/product/fasol-pechenaya-s-gribami-i-ovoshchami-480-g-ozon-fresh-3539519464/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-l/wc1000/12141299793.jpg",
+    "checked_at": "2026-12-01",
+    "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/d70.webp",
+    "source": "https://www.ozon.ru/product/fasol-belaya-bondyuel-v-souse-so-sladkim-pertsem-paprikash-360-g-1869568607/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-n/wc1000/8602776635.jpg",
+    "checked_at": "2026-12-01",
+    "region": "Москва"
+  },
+  {
     "file": "/images/dishes/l84.webp",
     "source": "https://www.ozon.ru/product/naggetsy-kurinye-11-sht-250-g-hot-fresh-2517467756/",
     "image_url": "https://ir.ozone.ru/s3/multimedia-1-e/wc1000/14288382122.jpg",

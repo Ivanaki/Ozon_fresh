@@ -4,6 +4,7 @@ import { dietSettingsSchema } from '../shared/dietSettings';
 import { mealModel, planWaitLimitMs } from '../shared/mealModel';
 import { allowedDish, matchingAllergens, totals } from '../shared/plan';
 import { defaultWeek, minimumDistinctWeek, prepareWeekChoices } from './dayChoices';
+import { isHeartyDinner, isLightDinner } from './dinner';
 import { isMain, isSoup, lunchStyles, matchesLunchStyle, type LunchStyle } from './lunch';
 import { automaticKcalGuide, calorieReference, chooseModelReplacements, wrongMealSizes, type MealCounts } from './menuCompletion';
 import {
@@ -399,6 +400,9 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
     (lunchRules
       ? ' Для обедов без явных пожеланий о составе или числе блюд соблюдай default_lunch_styles каждого дня, даже если в wishes есть просьбы про завтрак или ужин. Меняй конкретный день только если пожелание к нему относится. В portion_overrides укажи lunch_style: default сохраняет стандарт для указанного числа блюд (при двух — суп и второе), soup — один суп, no-soup — блюда без супа, any — другой явно запрошенный состав, например суп и салат. Для завтрака и ужина используй default. В каталоге lunch_course различает soup, main и side.'
       : '') +
+    (requireDistinct
+      ? ' Для ужина учитывай dinner_style: main — полноценное блюдо, light — лёгкое блюдо. По умолчанию предпочитай main, если позволяют бюджет и цель по калориям. Если пользователь просит лёгкий ужин, выбирай light в указанные дни.'
+      : '') +
     (baseline
       ? ' default_week — доступный в бюджете набор разных блюд с базовым составом обедов. Начни с него, затем замени блюда для выполнения wishes, проверяя разницу в цене. После замен ни одно блюдо не должно повторяться за неделю.'
       : '') +
@@ -507,6 +511,10 @@ export async function createPlan(raw: unknown, call: ModelCall, timeLeft?: () =>
             name: dish.name,
             meal: dish.meal,
             ...(lunchRules && dish.meal === 'lunch' && { lunch_course: isSoup(dish) ? 'soup' : isMain(dish) ? 'main' : 'side' }),
+            ...(requireDistinct && dish.meal === 'dinner' && {
+              weight: dish.weight,
+              dinner_style: isHeartyDinner(dish) ? 'main' : isLightDinner(dish) ? 'light' : 'other',
+            }),
             price: dish.price,
             ...(!fastRequest && { ingredients: dish.ingredients }),
             kcal: dish.nutrition?.kcal ?? null,

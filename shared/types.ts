@@ -51,6 +51,7 @@ export interface Dish {
   image: string;
   storage: string;
   available: boolean;
+  heartyDinner?: true;
   demoOnly?: boolean;
 }
 export interface PlanDay {

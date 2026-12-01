@@ -6,9 +6,9 @@ import { planningContext } from '../server/planner';
 import { catalog } from '../shared/catalog';
 import { defaultSettings, type Settings } from '../shared/types';
 
-test('205 distinct dishes are available for normal weekly planning', () => {
+test('210 distinct dishes are available for normal weekly planning', () => {
   const { allowed } = planningContext(defaultSettings);
-  assert.equal(allowed.length, 205);
+  assert.equal(allowed.length, 210);
   assert.equal(new Set(catalog.map(dish => dish.id)).size, catalog.length);
   assert.deepEqual(catalog.filter(dish => dish.demoOnly).map(dish => dish.id), ['X01', 'X02', 'X03']);
   assert.equal(new Set(allowed.map(dish => dish.id)).size, allowed.length);
