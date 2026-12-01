@@ -4,6 +4,7 @@ import {
   cardErrors,
   checkoutErrors,
   createDemoOrder,
+  deliverySlots,
   demoAddress,
   freshCheckout,
   nextDeliveryDates,
@@ -20,7 +21,7 @@ function complete(): Checkout {
     ...freshCheckout(now),
     address: { ...demoAddress },
     card: { kind: 'demo', last4: '4242' },
-    slots: ['07:00–07:30', '18:00–18:30'],
+    slots: ['08:00–08:30', '18:00–18:30'],
   };
 }
 function plan(): Plan {
@@ -67,6 +68,18 @@ test('address, test card and each independent delivery slot are required', () =>
   invalid.slots = ['07:00–09:00', '18:00–20:00'];
   assert.deepEqual(Object.keys(checkoutErrors(invalid, now)), ['address', 'slot0', 'slot1']);
   assert.throws(() => createDemoOrder(plan(), invalid, now));
+});
+test('delivery slots start every half hour from 08:00 and end at 23:59', () => {
+  const minutes = (time: string) => {
+    const [hour, minute] = time.split(':').map(Number);
+    return hour * 60 + minute;
+  };
+  assert.equal(deliverySlots.length, 32);
+  deliverySlots.forEach((slot, index) => {
+    const [start, end] = slot.split('–').map(minutes);
+    assert.equal(start, 8 * 60 + index * 30);
+    assert.equal(end, Math.min(start + 30, 23 * 60 + 59));
+  });
 });
 test('card form accepts only test numbers, non-expired months and test CVC', () => {
   assert.deepEqual(cardErrors('4242 4242 4242 4242', '11/26', '123', now), {});
@@ -128,7 +141,7 @@ test('shared checkout pays selected weeks and products together and leaves unche
     products: [selected, unchecked],
     cart: { [first]: true, [second]: true, [third]: false },
     drafts: {
-      [first]: { week: first, plan: plan(), slots: ['07:00–07:30', '18:00–18:30'] },
+      [first]: { week: first, plan: plan(), slots: ['08:00–08:30', '18:00–18:30'] },
       [second]: { week: second, plan: plan(), slots: ['09:00–09:30', ''] },
       [third]: { week: third, plan: plan(), slots: ['', ''] },
     },
@@ -161,9 +174,46 @@ test('older drafts stay readable and cannot be paid below the new ration minimum
       ...emptyShop,
       address: { ...demoAddress },
       cart: { [week]: true },
-      drafts: { [week]: { week, plan: draft, slots: ['07:00–07:30', '18:00–18:30'] } },
+      drafts: { [week]: { week, plan: draft, slots: ['08:00–08:30', '18:00–18:30'] } },
     };
     assert.deepEqual(restoreShop(JSON.parse(JSON.stringify(shop)))?.drafts[week].plan, draft);
     assert.equal(completePayment(shop, now), null);
   }
+});
+
+test('saved orders keep previous delivery slots and drafts clear only unavailable choices', () => {
+  const checkout = complete();
+  const [bookedWeek] = checkout.dates;
+  const draftWeek = '2026-11-23';
+  const historicalSlots: Checkout['slots'] = ['07:00–07:30', '23:20–23:50'];
+  const draft = { week: draftWeek, plan: plan(), slots: ['08:00–08:30', '18:20–18:50'] };
+  const order = createDemoOrder(plan(), checkout, now);
+  order.checkout.slots = historicalSlots;
+  assert.deepEqual(restoreOrder(order), order);
+  assert.deepEqual(restoreCheckout({ ...checkout, slots: draft.slots }, now), {
+    ...checkout,
+    slots: ['08:00–08:30', ''],
+  });
+
+  const saved = {
+    ...emptyShop,
+    address: demoAddress,
+    drafts: { [draftWeek]: draft },
+    cart: { [draftWeek]: true },
+    orders: [
+      {
+        id: order.id,
+        paidAt: order.confirmedAt,
+        address: demoAddress,
+        rations: [{ week: bookedWeek, plan: order.plan, slots: historicalSlots }],
+        products: [],
+        freshSlot: emptyShop.freshSlot,
+        amount: 1,
+      },
+    ],
+  };
+  assert.deepEqual(restoreShop(saved), {
+    ...saved,
+    drafts: { [draftWeek]: { ...draft, slots: ['08:00–08:30', ''] } },
+  });
 });

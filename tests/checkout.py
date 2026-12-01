@@ -89,6 +89,11 @@ with sync_playwright() as pw:
     first_week = saved(page)['week']
     deliveries = page.locator('.menu-delivery-picker .shop-delivery-row')
     first_delivery, second_delivery = deliveries.all()
+    for delivery in (first_delivery, second_delivery):
+        slots = delivery.get_by_role('radio')
+        expect(slots).to_have_count(32)
+        expect(slots.nth(0)).to_have_accessible_name('08:00–08:30')
+        expect(slots.nth(1)).to_have_accessible_name('08:30–09:00')
     later = first_delivery.locator('.shop-slot-arrow').last
     earlier = first_delivery.locator('.shop-slot-arrow').first
     first_track = first_delivery.locator('.shop-ration-slot-list')
@@ -152,7 +157,7 @@ with sync_playwright() as pw:
     second_last_slot = cart_rows.nth(1).get_by_role('radio', name='23:30–23:59')
     expect(second_last_slot).to_be_checked()
     second_last_slot.press('ArrowLeft')
-    expect(cart_rows.nth(1).get_by_role('radio', name='23:20–23:50')).to_be_checked()
+    expect(cart_rows.nth(1).get_by_role('radio', name='23:00–23:30')).to_be_checked()
     page.set_viewport_size({'width': 1440, 'height': 1000})
 
     page.get_by_role('button', name='Добавить рацион на другую неделю').click()
@@ -194,7 +199,7 @@ with sync_playwright() as pw:
     shop = saved(page)['shop']
     assert not shop['cart'] and not shop['products']
     assert len(shop['orders']) == 1 and len(shop['orders'][0]['rations']) == 2
-    assert shop['orders'][0]['rations'][0]['slots'] == ['23:30–23:59', '23:20–23:50']
+    assert shop['orders'][0]['rations'][0]['slots'] == ['23:30–23:59', '23:00–23:30']
     order_id = shop['orders'][0]['id']
     page.reload(wait_until='networkidle')
     expect(page.get_by_role('heading', name=f'Заказ № {order_id}')).to_be_visible()

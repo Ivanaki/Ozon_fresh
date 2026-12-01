@@ -9,18 +9,20 @@ function formatTime(minutes: number) {
   return `${hours}:${remainder}`;
 }
 
-const firstSlotStart = 7 * 60;
-const lastRegularSlotStart = 23 * 60 + 20;
-const slotStep = 20;
+const lastSlotEnd = 23 * 60 + 59;
 const slotDuration = 30;
-export const deliverySlots: readonly string[] = [
-  ...Array.from({ length: (lastRegularSlotStart - firstSlotStart) / slotStep + 1 }, (_, index) => {
-    const start = firstSlotStart + index * slotStep;
-    return `${formatTime(start)}–${formatTime(start + slotDuration)}`;
-  }),
-  '23:30–23:59',
-];
 
+function buildDeliverySlots(firstStart: number, lastStart: number, step: number) {
+  return Array.from({ length: (lastStart - firstStart) / step + 1 }, (_, index) => {
+    const start = firstStart + index * step;
+    return `${formatTime(start)}–${formatTime(Math.min(start + slotDuration, lastSlotEnd))}`;
+  });
+}
+
+export const deliverySlots: readonly string[] = buildDeliverySlots(8 * 60, 23 * 60 + 30, slotDuration);
+
+// Previously selected slots must still load from drafts and order history.
+const previousDeliverySlots = buildDeliverySlots(7 * 60, 23 * 60 + 20, 20);
 const legacyDeliverySlots = [
   ['07:00–09:00', '09:00–11:00', '11:00–13:00'],
   ['16:00–18:00', '18:00–20:00', '20:00–22:00'],
@@ -40,8 +42,8 @@ const addressSchema = z.object({
 const cardSchema = z.object({ kind: z.literal('demo'), last4: z.enum(['4242', '4444']) });
 const datesSchema = z.tuple([z.iso.date(), z.iso.date()]);
 export const savedDeliverySlotsSchema = z.tuple([
-  z.enum(['', ...deliverySlots, ...legacyDeliverySlots[0]]),
-  z.enum(['', ...deliverySlots, ...legacyDeliverySlots[1]]),
+  z.enum(['', ...deliverySlots, ...previousDeliverySlots, ...legacyDeliverySlots[0]]),
+  z.enum(['', ...deliverySlots, ...previousDeliverySlots, ...legacyDeliverySlots[1]]),
 ]);
 const checkoutSchema = z.object({
   address: addressSchema.nullable(),
