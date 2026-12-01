@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { byId } from './catalog';
 import { dietSettingsSchema } from './dietSettings';
-import { exclusions, meals, type Plan } from './types';
+import { exclusions, getIncludedMeals, meals, type Plan } from './types';
 
 function formatTime(minutes: number) {
   const hours = Math.floor(minutes / 60).toString().padStart(2, '0');
@@ -186,9 +186,9 @@ const planSchema = z
       .array(
         z.object({
           day: z.number().int(),
-          breakfast: z.array(z.string()).min(1),
-          lunch: z.array(z.string()).min(1),
-          dinner: z.array(z.string()).min(1),
+          breakfast: z.array(z.string()),
+          lunch: z.array(z.string()),
+          dinner: z.array(z.string()),
         })
       )
       .length(5),
@@ -205,17 +205,19 @@ const planSchema = z
       attempts: z.number(),
     }),
   })
-  .refine((plan) =>
-    plan.days.every(
+  .refine((plan) => {
+    const included = getIncludedMeals(plan.settings);
+    return included.length > 0 && plan.days.every(
       (day, i) =>
         day.day === i + 1 &&
         meals.every(
           (meal) =>
+            (day[meal].length > 0) === included.includes(meal) &&
             new Set(day[meal]).size === day[meal].length &&
             day[meal].every((id) => byId[id]?.meal === meal)
         )
-    )
-  );
+    );
+  });
 export function restorePlan(value: unknown): Plan | null {
   const result = planSchema.safeParse(value);
   return result.success ? result.data : null;

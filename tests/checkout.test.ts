@@ -146,3 +146,24 @@ test('shared checkout pays selected weeks and products together and leaves unche
   shop.drafts[first].plan.days[0].lunch.push('L01');
   assert.deepEqual(result.order.rations[0].plan.days[0].lunch, ['L08']);
 });
+
+test('older drafts stay readable and cannot be paid below the new ration minimum', () => {
+  const week = '2026-11-16';
+  const singleMeal = plan();
+  singleMeal.settings.includedMeals = ['dinner'];
+  singleMeal.days = singleMeal.days.map(day => ({ ...day, breakfast: [], lunch: [] }));
+  const lowPrice = plan();
+  lowPrice.settings.includedMeals = ['breakfast', 'lunch'];
+  lowPrice.days = lowPrice.days.map(day => ({ ...day, breakfast: ['B06'], lunch: ['L39'], dinner: [] }));
+
+  for (const draft of [singleMeal, lowPrice]) {
+    const shop: Shop = {
+      ...emptyShop,
+      address: { ...demoAddress },
+      cart: { [week]: true },
+      drafts: { [week]: { week, plan: draft, slots: ['07:00–07:30', '18:00–18:30'] } },
+    };
+    assert.deepEqual(restoreShop(JSON.parse(JSON.stringify(shop)))?.drafts[week].plan, draft);
+    assert.equal(completePayment(shop, now), null);
+  }
+});

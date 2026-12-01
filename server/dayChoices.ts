@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { dailyCalorieRange } from '../shared/calorieRange';
-import { dayNames, meals, money, type Dish, type Meal, type PlanDay, type Settings } from '../shared/types';
+import { dayNames, getIncludedMeals, meals, minimumRationPrice, money, type Dish, type Meal, type PlanDay, type Settings } from '../shared/types';
 import { budgetDistance, budgetInstructions, budgetNote, budgetTarget } from './budgetTarget';
 import { isHeartyDinner, isLightDinner } from './dinner';
 import { isMain, isSoup, type LunchStyle } from './lunch';
@@ -11,6 +11,7 @@ const dayInSentence = ['понедельник', 'вторник', 'среду',
 const singlePortions: MealCounts = { breakfast: 1, lunch: 1, dinner: 1 };
 type Search = {
   portions: MealCounts;
+  fixedPortions?: readonly Meal[];
   optionalSecondLunch?: boolean;
   lunchStyle?: LunchStyle;
   savings?: boolean;
@@ -34,11 +35,17 @@ function scheduleFor(settings: Settings): Schedule | undefined {
   if (!wishes) return { regular: standard };
   if (/^(?:(?:хочу|хочется) )?сэкономить$/u.test(wishes)) return { regular: { ...standard, savings: true } };
   if (/^(?:каждый день )?(?:на обед (?:каждый день )?суп и (?:второе|горячее)|суп и (?:второе|горячее) на обед)(?: каждый день)?$/u.test(wishes))
-    return { regular: { ...standard, optionalSecondLunch: false } };
+    return { regular: { ...standard, optionalSecondLunch: false, fixedPortions: ['lunch'] } };
   const single = wishes.match(/^(?:хочу )?по одному блюду (?:на каждый|за) прием(?: пищи)?(,? (?:(?:хочу|хочется) )?сэкономить)?$/u);
-  if (single) return { regular: { portions: singlePortions, savings: Boolean(single[1]) } };
-  if (/^(?:хочу )?по одному блюду на обед(?: каждый день)?$/u.test(wishes))
-    return { regular: { portions: singlePortions } };
+  if (single) return { regular: { portions: singlePortions, fixedPortions: meals, savings: Boolean(single[1]) } };
+  const oneMeal = wishes.match(/^(?:хочу )?(?:(?:ровно|только) )?(?:по одному блюду|одно блюдо) на (завтрак|обед|ужин)(?: каждый день)?$/u);
+  if (oneMeal) {
+    const meal = mealByName[oneMeal[1] as keyof typeof mealByName];
+    return { regular: {
+      ...(meal === 'lunch' ? { portions: singlePortions } : standard),
+      fixedPortions: [meal],
+    } };
+  }
 
   const lightDinner = wishes.match(/^(?:хочу )?(?:каждый день )?(?:легкий ужин|легкие ужины|на ужин (?:что-нибудь |что-то )?легкое)(?: (?:каждый день|на каждый день|в (понедельник|вторник|среду|четверг|пятницу)))?$/u);
   if (lightDinner) {
@@ -50,7 +57,7 @@ function scheduleFor(settings: Settings): Schedule | undefined {
 
   const noSoup = wishes.match(/^(?:на обед )?без супа(?: (?:в (понедельник|вторник|среду|четверг|пятницу)|каждый день))?$/u);
   if (noSoup) {
-    const search: Search = { portions: singlePortions, lunchStyle: 'no-soup' };
+    const search: Search = { portions: singlePortions, fixedPortions: ['lunch'], lunchStyle: 'no-soup' };
     return noSoup[1]
       ? { regular: standard, exception: { index: dayInSentence.indexOf(noSoup[1]), search } }
       : { regular: search };
@@ -60,18 +67,18 @@ function scheduleFor(settings: Settings): Schedule | undefined {
   if (double && new Set(double.slice(1)).size === meals.length) {
     const meal = mealByName[double[3] as keyof typeof mealByName];
     return { regular: meal === 'lunch'
-      ? { ...standard, optionalSecondLunch: false }
-      : { portions: { ...singlePortions, [meal]: 2 } } };
+      ? { ...standard, optionalSecondLunch: false, fixedPortions: meals }
+      : { portions: { ...singlePortions, [meal]: 2 }, fixedPortions: meals } };
   }
 
   const dayPortion = wishes.match(/^(?:хочу )?(?:по )?два блюда на (завтрак|обед|ужин) в (понедельник|вторник|среду|четверг|пятницу)$/u);
   if (dayPortion) {
     const meal = mealByName[dayPortion[1] as keyof typeof mealByName];
     return {
-      regular: standard,
+      regular: { ...standard, fixedPortions: [meal] },
       exception: {
         index: dayInSentence.indexOf(dayPortion[2]),
-        search: { ...standard, portions: { ...standard.portions, [meal]: 2 }, optionalSecondLunch: meal !== 'lunch' },
+        search: { ...standard, portions: { ...standard.portions, [meal]: 2 }, optionalSecondLunch: meal !== 'lunch', fixedPortions: [meal] },
       },
     };
   }
@@ -125,8 +132,8 @@ const complements: Record<Meal, RegExp> = {
 };
 export const isMealComplement = (dish: Dish) => !isHeartyDinner(dish) && complements[dish.meal].test(dish.name);
 
-function slotsFor(groups: Record<Meal, Dish[]>, searches: Search[], extras: Meal[][]): Slot[] {
-  const slots: Slot[] = searches.flatMap((search, day) => meals.flatMap(meal => {
+function slotsFor(groups: Record<Meal, Dish[]>, searches: Search[], extras: Meal[][], included: readonly Meal[]): Slot[] {
+  const slots: Slot[] = searches.flatMap((search, day) => included.flatMap(meal => {
     const category = search.categories?.[meal];
     const forbidden = search.forbidden;
     const required = search.requires?.[meal];
@@ -199,7 +206,8 @@ function compareCalories(a: Score, b: Score) {
 }
 
 function compare(a: Score, b: Score, search: Search, settings: Settings) {
-  return compareCalories(a, b) ||
+  return Math.max(0, minimumRationPrice - a.price) - Math.max(0, minimumRationPrice - b.price) ||
+    compareCalories(a, b) ||
     (search.savings ? a.price - b.price : budgetDistance(a.price, settings.budget) - budgetDistance(b.price, settings.budget)) ||
     a.gap - b.gap ||
     (search.heartyLunch ? b.lunchKcal - a.lunchKcal : 0) ||
@@ -295,7 +303,8 @@ function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: 
     }
     const improveCalories = score.outsideKcal > 1e-7 && compareCalories(best?.score ?? score, score) === 0;
     const improvePrice = !best && !search.savings && budgetDistance(score.price, settings.budget) > 0;
-    if (target !== null && (improveCalories || improvePrice)) {
+    const meetMinimum = !best && score.price < minimumRationPrice;
+    if (meetMinimum || (target !== null && (improveCalories || improvePrice))) {
       // Paired changes can preserve both the budget and the daily range when single changes stall.
       const penalties = byDay.map(outsideKcal);
       const replacements = slots.map((slot, index) => slot.options.filter(dish => !used.has(dish.id)).map(dish => {
@@ -313,16 +322,21 @@ function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: 
           const secondSlot = slots[j];
           const sameDay = day === secondSlot.day;
           const improveHere = improveCalories && (penalties[day] > 0 || penalties[secondSlot.day] > 0);
-          if (!improveHere && !(sameDay && improvePrice)) continue;
+          if (!meetMinimum && !improveHere && !(sameDay && improvePrice)) continue;
           for (const first of replacements[i]) {
             for (const second of replacements[j]) {
               const price = score.price + first.price + second.price;
-              if (price > settings.budget || first.dish.id === second.dish.id) continue;
+              if (price > settings.budget || first.dish.id === second.dish.id || (meetMinimum && price <= score.price)) continue;
               const delta = sameDay
                 ? outsideKcal(byDay[day] + first.kcal + second.kcal) - penalties[day]
                 : first.gap + second.gap;
-              if (delta >= -1e-7 && !(sameDay && improvePrice)) continue;
-              const next = { ...score, price, outsideKcal: score.outsideKcal + delta,
+              if (delta >= -1e-7 && !meetMinimum && !(sameDay && improvePrice)) continue;
+              const otherDay = secondSlot.day;
+              const gap = sameDay
+                ? penalty(byDay[day] + first.kcal + second.kcal) - penalty(byDay[day])
+                : penalty(byDay[day] + first.kcal) - penalty(byDay[day]) +
+                  penalty(byDay[otherDay] + second.kcal) - penalty(byDay[otherDay]);
+              const next = { ...score, price, gap: score.gap + gap, outsideKcal: score.outsideKcal + delta,
                 lunchKcal: score.lunchKcal + (firstSlot.meal === 'lunch' ? first.kcal : 0) +
                   (secondSlot.meal === 'lunch' ? second.kcal : 0),
                 heartyDinners: score.heartyDinners + first.heartyDinners + second.heartyDinners,
@@ -375,9 +389,11 @@ const selection = z.object({
 }).strict();
 
 function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule: Schedule, allowExtras = false) {
+  const included = getIncludedMeals(settings);
+  const hasLunch = included.includes('lunch');
   let searches = dayNames.map((_, i) => i === schedule.exception?.index ? schedule.exception.search : schedule.regular);
   const cost = (dishes: Dish[] | undefined) => dishes?.reduce((sum, dish) => sum + dish.price, 0) ?? Infinity;
-  const optional = searches.map((search, i) => search.optionalSecondLunch && search.portions.lunch === 2 ? i : -1)
+  const optional = searches.map((search, i) => hasLunch && search.optionalSecondLunch && search.portions.lunch === 2 ? i : -1)
     .filter(i => i >= 0).reverse();
   let variants: ReturnType<typeof improveWeek>[] = [];
   let baseline: PlanDay[] | undefined;
@@ -385,7 +401,7 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
   let bestSearches = searches;
   const extras: Meal[][] = dayNames.map(() => []);
   function trySchedule(extraMeals: Meal[][], shifts: number[]) {
-    const slots = slotsFor(groups, searches, extraMeals);
+    const slots = slotsFor(groups, searches, extraMeals, included);
     const seed = cheapestAssignment(slots);
     minimum = Math.min(minimum, cost(seed));
     if (!seed || cost(seed) > settings.budget) return;
@@ -419,7 +435,12 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
         options.sort((a, b) => compare(a.score, b.score, schedule.regular, settings));
       }
     }
-    return { options, baseline: target === null ? weekDays(slots, seed) : options[0].days };
+    if (choiceSlots !== slots && options[0].score.price < minimumRationPrice) {
+      options.push(improveWeek(slots, [...seed], settings, schedule.regular));
+    }
+    const valid = options.filter(week => week.score.price >= minimumRationPrice);
+    if (!valid.length) return;
+    return { options: valid, baseline: target === null && cost(seed) >= minimumRationPrice ? weekDays(slots, seed) : valid[0].days };
   }
 
   function keepBest(options: ReturnType<typeof improveWeek>[]) {
@@ -449,14 +470,15 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
     searches[day] = { ...search, portions: { ...search.portions, lunch: 1 }, lunchStyle: 'any' };
   }
   if (allowExtras && variants.length && !variants.some(inRange) &&
-      (settings.dailyKcal !== null || bestSearches.every(search => search.portions.lunch === 2))) {
+      (!hasLunch || settings.dailyKcal !== null || bestSearches.every(search => search.portions.lunch === 2))) {
     searches = bestSearches;
-    const order: Meal[] = ['dinner', 'breakfast', 'lunch'];
+    const order = (['dinner', 'breakfast', 'lunch'] as const).filter(meal => included.includes(meal));
     const capacity = Object.fromEntries(order.map(meal => [meal, groups[meal].filter(dish => dish.nutrition && isMealComplement(dish)).length]));
     const additions = order.map((_, shift) => order.flatMap((_, index) => {
       const meal = order[(index + shift) % order.length];
       return dayNames.map((_, day) => ({ day, meal })).filter(({ day }) =>
-        meal !== 'lunch' || searches[day].portions.lunch === 2
+        !searches[day].fixedPortions?.includes(meal) &&
+        (meal !== 'lunch' || searches[day].portions.lunch === 2)
       ).slice(0, capacity[meal]);
     }));
     for (let count = 1; count <= additions[0].length; count++) {
@@ -480,11 +502,16 @@ export function prepareWeekChoices(groups: Record<Meal, Dish[]>, settings: Setti
   const schedule = scheduleFor(settings);
   if (!schedule) return;
   const savings = schedule.regular.savings === true;
-  const { variants, minimum } = weekVariants(groups, settings, schedule, !settings.wishes);
+  const included = getIncludedMeals(settings);
+  const allowExtras = !settings.wishes || (included.length < meals.length &&
+    schedule.regular.fixedPortions?.every(meal => !included.includes(meal)));
+  const { variants, minimum } = weekVariants(groups, settings, schedule, allowExtras);
   if (!variants.length) {
-    const error = Number.isFinite(minimum)
-      ? `Меню без повторов с этими условиями стоит от ${money(minimum)}. Увеличьте бюджет или измените пожелания.`
-      : 'В каталоге недостаточно разных блюд на пять дней с этими условиями. Измените пожелания или исключения.';
+    const error = !Number.isFinite(minimum)
+      ? 'В каталоге недостаточно разных блюд на пять дней с этими условиями. Измените пожелания или исключения.'
+      : minimum > settings.budget
+        ? `Меню без повторов с этими условиями стоит от ${money(minimum)}. Увеличьте бюджет или измените пожелания.`
+        : `Не удалось собрать рацион стоимостью от ${money(minimumRationPrice)} в пределах бюджета. Увеличьте бюджет или измените условия.`;
     return { error };
   }
   const [best] = variants;
@@ -500,6 +527,7 @@ export function prepareWeekChoices(groups: Record<Meal, Dish[]>, settings: Setti
     system: 'Выбери один готовый рацион на пять дней. В каждом варианте все блюда за неделю разные. ' +
       'Верни числовой ID из weeks в поле selected_week и короткий comment по-русски. ' +
       (target === null ? '' : 'Обе границы daily_kcal_range включены. Варианты уже отобраны по выходу за границы каждого дня. Все суммы в диапазоне равноценны по калориям. ') +
+      (included.length < meals.length ? 'Пожелания и цель по калориям относятся только к included_meals. ' : '') +
       'Учитывай пожелания. В сопоставимых вариантах предпочитай больше полноценных ужинов. ' + budgetInstructions,
     schema: {
       type: 'object',
@@ -512,6 +540,7 @@ export function prepareWeekChoices(groups: Record<Meal, Dish[]>, settings: Setti
     },
     user: {
       requested_budget: settings.budget,
+      ...(included.length < meals.length && { included_meals: included }),
       budget_target: budgetTarget(settings.budget),
       daily_kcal_target: target,
       ...(target !== null && { daily_kcal_range: dailyCalorieRange(target) }),

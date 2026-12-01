@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { allergens, maxDailyKcal } from './types';
+import { allergens, maxDailyKcal, meals } from './types';
 
 export const dietSettingsSchema = z.object({
   allergens: z
@@ -9,4 +9,8 @@ export const dietSettingsSchema = z.object({
     .nullable()
     .default(null),
   dailyKcal: z.number().int().min(1).max(maxDailyKcal).nullable().default(null),
+  includedMeals: z.array(z.enum(meals))
+    .max(meals.length)
+    .transform((selected) => meals.filter((meal) => selected.includes(meal)))
+    .default(() => [...meals]),
 });

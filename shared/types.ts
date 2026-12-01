@@ -37,9 +37,18 @@ export interface Settings {
   exclusions: Exclusion[];
   allergens: Allergen[] | null;
   dailyKcal: number | null;
+  includedMeals?: Meal[];
   wishes: string;
   scenario: Scenario;
 }
+export function getIncludedMeals(settings: Settings): readonly Meal[] {
+  return settings.includedMeals ?? meals;
+}
+
+export const minimumMeals = 2;
+export const minimumRationPrice = 2105;
+export const mealSelectionRequired = 'Выберите хотя бы два приёма пищи.';
+
 export interface Dish {
   id: string;
   name: string;
@@ -84,9 +93,11 @@ export const defaultSettings: Settings = {
   exclusions: [],
   allergens: null,
   dailyKcal: null,
+  includedMeals: [...meals],
   wishes: '',
   scenario: 'normal',
 };
 export const formatNumber = new Intl.NumberFormat('ru-RU').format;
 export const money = (amount: number) => `${formatNumber(amount)} ₽`;
+export const minimumBudgetMessage = `Бюджет на неделю должен быть не меньше ${money(minimumRationPrice)}.`;
 export const address = 'Москва, Тверская улица, 12, стр. 2';

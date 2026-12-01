@@ -7,7 +7,7 @@ import { createInteractivePlan, createPlan, planningContext, PlanningError, type
 import { caloriesOutsideRange } from '../shared/calorieRange';
 import { byId } from '../shared/catalog';
 import { totals } from '../shared/plan';
-import { defaultSettings, meals, money, type Dish, type Meal, type PlanDay, type Settings } from '../shared/types';
+import { defaultSettings, meals, minimumRationPrice, money, type Dish, type Meal, type PlanDay, type Settings } from '../shared/types';
 
 function week(breakfast = ['B08'], lunch = ['L08', 'L26'], dinner = ['D06']) {
   return {
@@ -49,7 +49,7 @@ test('both endpoints compete on price and a pricier dish outside the range canno
     [false, true, true, true, false]);
 
   const dish = (id: string, meal: Meal, kcal: number, price: number): Dish => ({
-    ...byId.B08, id, meal, price, nutrition: { ...byId.B08.nutrition!, kcal },
+    ...byId.B08, id, meal, price: price * 2, nutrition: { ...byId.B08.nutrition!, kcal },
   });
   const groups = {
     breakfast: [550, 650, 650, 650, 650, 600, 600, 600, 600, 600, 651].map((kcal, i) =>
@@ -58,15 +58,15 @@ test('both endpoints compete on price and a pricier dish outside the range canno
     dinner: Array.from({ length: 5 }, (_, i) => dish(`D-${i}`, 'dinner', 600, 100)),
   };
   const choices = prepareWeekChoices(groups, {
-    ...defaultSettings, budget: 1700, dailyKcal: 1800, wishes: 'По одному блюду на каждый приём.',
+    ...defaultSettings, budget: 3400, dailyKcal: 1800, wishes: 'По одному блюду на каждый приём.',
   });
   assert(choices?.request);
   assert.deepEqual(choices.request.user.daily_kcal_range, { min: 1750, max: 1850 });
   for (const week of choices.request.user.weeks) {
     assert.deepEqual(week.days.map(day => day.kcal).sort((a, b) => a - b), [1750, 1850, 1850, 1850, 1850]);
-    assert.equal(week.price, 1600);
+    assert.equal(week.price, 3200);
   }
-  assert.equal(calorieReference(groups, 1, 1700, 1800)?.price, 320);
+  assert.equal(calorieReference(groups, 1, 3400, 1800)?.price, 640);
 });
 
 test('a model replacement can spend more inside the range but cannot buy an out-of-range day', async () => {
@@ -418,7 +418,11 @@ const [, secondLunch] = [...groups.lunch].sort((a, b) => a.price - b.price);
 const doubleLunchBudget = 5 * (fallback.breakfast.price + fallback.lunch.price + secondLunch.price + fallback.dinner.price);
 
 test('11 requests one dish per meal just below the second-lunch budget', async () => {
-  const menu = week([fallback.breakfast.id], [fallback.lunch.id], [fallback.dinner.id]);
+  const breakfast = groups.breakfast.find(({ price }) => {
+    const total = 5 * (price + fallback.lunch.price + fallback.dinner.price);
+    return total >= minimumRationPrice && total < doubleLunchBudget;
+  })!;
+  const menu = week([breakfast.id], [fallback.lunch.id], [fallback.dinner.id]);
   const { plan, requests } = run({ budget: doubleLunchBudget - 1 }, menu);
   assert.equal(totals(await plan).count, 15);
   assert.deepEqual((requests[0].user as { default_portions: object }).default_portions,
