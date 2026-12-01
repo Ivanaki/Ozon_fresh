@@ -3,7 +3,7 @@ import { caloriesOutsideRange, dailyCalorieRange, dailyKcalTolerance } from '../
 import { byId, catalog } from '../shared/catalog';
 import { dietSettingsSchema } from '../shared/dietSettings';
 import { mealModel, planWaitLimitMs } from '../shared/mealModel';
-import { allowedDish, matchingAllergens, totals } from '../shared/plan';
+import { allowedDish, matchingAllergens, planDishIds, totals } from '../shared/plan';
 import { budgetDistance, budgetInstructions, budgetNote, budgetTarget } from './budgetTarget';
 import { defaultWeek, isMealComplement, minimumDistinctWeek, prepareWeekChoices } from './dayChoices';
 import { isHeartyDinner, isLightDinner } from './dinner';
@@ -47,6 +47,9 @@ export const settingsSchema = z
     budget >= minimumRationPrice || (scenario === 'budget' && allergens === null),
     { path: ['budget'], message: minimumBudgetMessage }
   );
+const planRequestSchema = settingsSchema.safeExtend({
+  previousWeekDishIds: z.array(z.string().max(20)).max(catalog.length).optional(),
+});
 // Accept old single-ID replies, but keep all plans in the same multi-dish format.
 const mealSchema = z
   .union([z.string(), z.array(z.string()).max(catalog.length)])
@@ -186,7 +189,7 @@ export async function createPlan(
   timeLeft?: () => number,
   checkCalorieBudget = false
 ): Promise<Plan> {
-  const parsed = settingsSchema.safeParse(raw);
+  const parsed = planRequestSchema.safeParse(raw);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const field = issue.path[0];
@@ -203,7 +206,7 @@ export async function createPlan(
       'Настройки подбора переданы в неверном формате. Обновите страницу и повторите.';
     throw new PlanningError(reason, 400, 'INVALID_SETTINGS');
   }
-  const settings: Settings = parsed.data;
+  const { previousWeekDishIds, ...settings } = parsed.data;
   const included = getIncludedMeals(settings);
   const partialWeek = included.length < meals.length;
   const hasLunch = included.includes('lunch');
@@ -221,6 +224,7 @@ export async function createPlan(
   }
   const affordable = context.minimum <= settings.budget;
   const requireDistinct = (timeLeft !== undefined || partialWeek) && settings.scenario === 'normal';
+  const previous = new Set(requireDistinct ? previousWeekDishIds?.filter(id => Object.hasOwn(byId, id)) : []);
   const defaultCounts: MealCounts = {
     breakfast: Number(included.includes('breakfast')),
     lunch: Number(hasLunch),
@@ -273,7 +277,7 @@ export async function createPlan(
       changes: 0,
     };
   }
-  const prepared = requireDistinct ? prepareWeekChoices(context.groups, settings) : undefined;
+  const prepared = requireDistinct ? prepareWeekChoices(context.groups, settings, previous) : undefined;
   if (prepared) {
     if (!prepared.request) throw new PlanningError(prepared.error, 422, 'NO_COMPATIBLE_DISHES');
     if (checkCalorieBudget && target !== null &&
@@ -300,7 +304,7 @@ export async function createPlan(
     }
     throw new PlanningError('Не удалось получить подходящий вариант. Попробуйте ещё раз.', 502, 'INVALID_MODEL_RESULT');
   }
-  const baseline = requireDistinct ? defaultWeek(context.groups, settings) : undefined;
+  const baseline = requireDistinct ? defaultWeek(context.groups, settings, previous) : undefined;
   const baselineCounts = partialWeek && baseline?.map(day => ({
     breakfast: day.breakfast.length,
     lunch: day.lunch.length,
@@ -483,6 +487,9 @@ export async function createPlan(
     (baseline
       ? ' default_week — доступный в бюджете набор разных блюд с базовым составом обедов. Начни с него, затем замени блюда для выполнения wishes, проверяя разницу в цене. После замен ни одно блюдо не должно повторяться за неделю.'
       : '') +
+    (previous.size
+      ? ' previous_week_dish_ids — блюда прошлой недели. Сохрани бюджет, пожелания и порции, используй как можно больше других блюд. Возвращай блюдо прошлой недели, только если подходящих новых блюд не хватает.'
+      : '') +
     (allowReserve
       ? ' До заполнения days собери reserve_day — один день, который соблюдает пожелания, правила для калорий и укладывается в average_day_budget. Используй этот день как основу. Если пробная замена ухудшает попадание в диапазон калорий или превышает бюджет, оставь проверенный вариант. Если пожелания требуют разного состава по дням и повторение их нарушает, верни пустой reserve_day.'
       : '') +
@@ -512,6 +519,7 @@ export async function createPlan(
     ...(baselineCounts && { default_portions_by_day: baselineCounts }),
     ...(lunchRules && { default_lunch_styles: lunchRules }),
     ...(baseline && { default_week: baseline }),
+    ...(previous.size > 0 && { previous_week_dish_ids: [...previous] }),
     mode: affordable ? 'varied_menu' : 'cheapest_possible',
     excluded: settings.exclusions,
     ...(calorieRange && { daily_kcal_target: target, daily_kcal_range: calorieRange }),
@@ -519,7 +527,7 @@ export async function createPlan(
     ...(readWishes && defaultReference && { default_day_reference: defaultReference }),
     wishes: settings.wishes,
   };
-  let firstValid: { plan: Plan; deviation: number; distance: number } | undefined;
+  let firstValid: { plan: Plan; deviation: number; distance: number; repeated: number } | undefined;
   const calorieScore = ({ nutrition }: ReturnType<typeof totals>) =>
     nutrition.reduce((sum, { kcal }) => sum + caloriePenalty(kcal, target), 0);
   function finish(plan: Plan, attempts: number) {
@@ -759,20 +767,24 @@ export async function createPlan(
         prices = totals(plan);
       }
       if (requireDistinct) plan.budgetNote = budgetNote(settings, prices.week, savings);
-      if (canCompleteMenu && target !== null && calorieRange) {
-        const deviation = calorieScore(prices);
-        const distance = savings ? prices.week : budgetDistance(prices.week, settings.budget);
-        if (attempt === 1 && deviation > 0) {
-          const outside = prices.nutrition.flatMap(({ kcal }, day) => caloriesOutsideRange(kcal, target) > 0
-            ? [`${dayNames[day]}: ${kcal} ккал`]
-            : []);
-          firstValid = { plan, deviation, distance };
-          lastError = `Цель ${target} ккал, диапазон ${calorieRange.min}–${calorieRange.max} ккал. За пределами: ${outside.join(', ')}. Уменьши выход за границы по этим дням`;
-          continue;
-        }
-        if (firstValid && (firstValid.deviation - deviation || firstValid.distance - distance) < 0)
-          return finish(firstValid.plan, attempt);
+      const repeated = previous.size ? planDishIds(plan).filter(id => previous.has(id)).length : 0;
+      const deviation = canCompleteMenu && calorieRange ? calorieScore(prices) : 0;
+      const distance = savings ? prices.week : budgetDistance(prices.week, settings.budget);
+      if (attempt === 1 && repeated) {
+        firstValid = { plan, deviation, distance, repeated };
+        lastError = `Повторено блюд прошлой недели: ${repeated}. Замени как можно больше повторов подходящими новыми блюдами`;
+        continue;
       }
+      if (attempt === 1 && deviation > 0 && target !== null && calorieRange) {
+        const outside = prices.nutrition.flatMap(({ kcal }, day) => caloriesOutsideRange(kcal, target) > 0
+          ? [`${dayNames[day]}: ${kcal} ккал`]
+          : []);
+        firstValid = { plan, deviation, distance, repeated };
+        lastError = `Цель ${target} ккал, диапазон ${calorieRange.min}–${calorieRange.max} ккал. За пределами: ${outside.join(', ')}. Уменьши выход за границы по этим дням`;
+        continue;
+      }
+      if (firstValid && (firstValid.repeated - repeated || firstValid.deviation - deviation || firstValid.distance - distance) < 0)
+        return finish(firstValid.plan, attempt);
       return finish(plan, attempt);
     } catch (error) {
       if (error instanceof PlanningError) {

@@ -24,6 +24,7 @@ import {
   addDish,
   dishNotices,
   noticeLabel,
+  planDishIds,
   planNotices,
   rationMinimumIssue,
   replaceDish,
@@ -72,6 +73,7 @@ import {
   completePayment,
   emptyShop,
   orderForWeek,
+  previousWeekDishIds,
   selectedItems,
   weekLabel,
   type FreshSlot,
@@ -154,6 +156,8 @@ export default function App({
   const plan = ration?.plan;
   const prices = plan ? totals(plan) : null;
   const notices = plan ? planNotices(plan) : [];
+  const previousDishes = new Set(plan?.settings.scenario === 'normal' ? previousWeekDishIds(shop, week) : []);
+  const newDishCount = plan && previousDishes.size ? planDishIds(plan).filter(id => !previousDishes.has(id)).length : null;
   const cartCount =
     Object.keys(shop.cart).length + shop.products.reduce((sum, p) => sum + p.quantity, 0);
 
@@ -265,6 +269,8 @@ export default function App({
 
   async function generate(next = settings, target = week, acceptedCalorieBudget = false) {
     if (requestRef.current) return;
+    const requestSettings = demo ? next : { ...next, scenario: 'normal' };
+    const previous = requestSettings.scenario === 'normal' ? previousWeekDishIds(shop, target) : [];
     setLoading(true);
     setCalorieBudget(null);
     setElapsed(0);
@@ -283,7 +289,7 @@ export default function App({
           'Content-Type': 'application/json',
           ...(!acceptedCalorieBudget && next.dailyKcal !== null && { 'X-Check-Calorie-Budget': '1' }),
         },
-        body: JSON.stringify(demo ? next : { ...next, scenario: 'normal' }),
+        body: JSON.stringify({ ...requestSettings, ...(previous.length > 0 && { previousWeekDishIds: previous }) }),
         signal,
       });
       const body = await response.json();
@@ -931,6 +937,12 @@ export default function App({
                 <Utensils size={16} aria-hidden="true" />
                 Разные блюда за неделю: {prices.distinctDishes} из {prices.count}
               </span>
+              {newDishCount !== null && newDishCount < prices.count && (
+                <span>
+                  <Utensils size={16} aria-hidden="true" />
+                  Новых блюд: {newDishCount} из {prices.count}
+                </span>
+              )}
             </div>
             {demo && plan.settings.scenario !== 'normal' && (
               <div className="scenario-tag">

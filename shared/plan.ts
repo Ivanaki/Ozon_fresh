@@ -75,6 +75,10 @@ export function allowedDish(dish: Dish, settings: Settings) {
     !settings.exclusions.some((x) => dish.components.includes(x))
   );
 }
+export function planDishIds(plan: Pick<Plan, 'days'>) {
+  return plan.days.flatMap(day => meals.flatMap(meal => day[meal]));
+}
+
 export function totals(plan: Plan) {
   const included = getIncludedMeals(plan.settings);
   const dishes = plan.days.map((day) => included.flatMap((meal) => day[meal]).map((id) => byId[id]));
