@@ -279,11 +279,12 @@ export default function App({
     try {
       const response = await fetch('/api/plan', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(!acceptedCalorieBudget && next.dailyKcal !== null && { 'X-Check-Calorie-Budget': '1' }),
-        },
-        body: JSON.stringify(demo ? next : { ...next, scenario: 'normal' }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...next,
+          scenario: demo ? next.scenario : 'normal',
+          ...(acceptedCalorieBudget && { acceptCalorieBudget: true }),
+        }),
         signal,
       });
       const body = await response.json();

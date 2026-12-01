@@ -47,6 +47,9 @@ export const settingsSchema = z
     budget >= minimumRationPrice || (scenario === 'budget' && allergens === null),
     { path: ['budget'], message: minimumBudgetMessage }
   );
+const planRequestSchema = settingsSchema.safeExtend({
+  acceptCalorieBudget: z.boolean().optional(),
+});
 // Accept old single-ID replies, but keep all plans in the same multi-dish format.
 const mealSchema = z
   .union([z.string(), z.array(z.string()).max(catalog.length)])
@@ -128,8 +131,7 @@ function planTimeout() {
 export async function createInteractivePlan(
   raw: unknown,
   call: ModelCall,
-  waitMs = planWaitLimitMs - 500,
-  checkCalorieBudget = false
+  waitMs = planWaitLimitMs - 500
 ) {
   const deadline = performance.now() + waitMs;
   const controller = new AbortController();
@@ -149,7 +151,7 @@ export async function createInteractivePlan(
     }
   };
   try {
-    return await createPlan(raw, timedCall, timeLeft, checkCalorieBudget);
+    return await createPlan(raw, timedCall, timeLeft);
   } finally {
     clearTimeout(timer);
   }
@@ -183,10 +185,9 @@ export function planningContext(settings: Settings) {
 export async function createPlan(
   raw: unknown,
   call: ModelCall,
-  timeLeft?: () => number,
-  checkCalorieBudget = false
+  timeLeft?: () => number
 ): Promise<Plan> {
-  const parsed = settingsSchema.safeParse(raw);
+  const parsed = planRequestSchema.safeParse(raw);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const field = issue.path[0];
@@ -203,7 +204,7 @@ export async function createPlan(
       'Настройки подбора переданы в неверном формате. Обновите страницу и повторите.';
     throw new PlanningError(reason, 400, 'INVALID_SETTINGS');
   }
-  const settings: Settings = parsed.data;
+  const { acceptCalorieBudget, ...settings } = parsed.data;
   const included = getIncludedMeals(settings);
   const partialWeek = included.length < meals.length;
   const hasLunch = included.includes('lunch');
@@ -276,7 +277,7 @@ export async function createPlan(
   const prepared = requireDistinct ? prepareWeekChoices(context.groups, settings) : undefined;
   if (prepared) {
     if (!prepared.request) throw new PlanningError(prepared.error, 422, 'NO_COMPATIBLE_DISHES');
-    if (checkCalorieBudget && target !== null &&
+    if (timeLeft !== undefined && !acceptCalorieBudget && target !== null &&
         target - prepared.averageKcal > Math.max(dailyKcalTolerance, target * 0.05)) {
       throw new CalorieBudgetWarning(Math.round(prepared.averageKcal / 50) * 50);
     }

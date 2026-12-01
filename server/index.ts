@@ -58,8 +58,7 @@ app.post('/api/plan', limiter, async (req, res, next) => {
   active++;
   res.set('Cache-Control', 'no-store');
   try {
-    const checkCalorieBudget = req.get('X-Check-Calorie-Budget') === '1';
-    res.json(await createInteractivePlan(req.body, callPolza, undefined, checkCalorieBudget));
+    res.json(await createInteractivePlan(req.body, callPolza));
   } catch (error) {
     next(error);
   } finally {
