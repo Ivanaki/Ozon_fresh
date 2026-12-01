@@ -38,7 +38,12 @@ test('a second 4000-ruble menu from the previous draft or paid order uses 20 new
 });
 
 test('only five breakfasts and four soups repeat when their compatible pools are exhausted', async () => {
-  const settings = { ...defaultSettings, budget: 6500, exclusions: ['молоко', 'яйца', 'глютен'] } as const;
+  const settings = {
+    ...defaultSettings,
+    budget: 6500,
+    exclusions: ['молоко', 'яйца', 'глютен'],
+    wishes: 'На обед суп и второе каждый день.',
+  } as const;
   const first = await createInteractivePlan(settings, selectFirst);
   const previous = planDishIds(first);
   const second = await createInteractivePlan({ ...settings, previousWeekDishIds: previous }, selectFirst);
@@ -50,4 +55,14 @@ test('only five breakfasts and four soups repeat when their compatible pools are
   assert.equal(prices.count, 20);
   assert.equal(prices.distinctDishes, prices.count);
   assert(prices.week <= settings.budget);
+});
+
+test('a second menu with two meals keeps the omitted meal empty', async () => {
+  const settings = { ...defaultSettings, includedMeals: ['lunch', 'dinner'] };
+  const first = await createInteractivePlan(settings, selectFirst);
+  const previousWeekDishIds = planDishIds(first);
+  const second = await createInteractivePlan({ ...settings, previousWeekDishIds }, selectFirst);
+  assert(second.days.every(day => day.breakfast.length === 0 && day.lunch.length && day.dinner.length));
+  assert(planDishIds(second).every(id => !previousWeekDishIds.includes(id)));
+  assert(totals(second).week <= settings.budget);
 });

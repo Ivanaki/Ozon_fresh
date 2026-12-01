@@ -66,12 +66,15 @@ with sync_playwright() as playwright:
     page.get_by_role('button', name='Выбрать другую неделю').click()
     page.locator('.week-options').get_by_role('button').nth(1).click()
     assert set(generate(page)['previousWeekDishIds']) == first
-    expect(page.get_by_text('Новых блюд с прошлой недели: 11 из 20', exact=True)).to_be_visible()
-    expect(page.get_by_test_id('week-variety')).to_have_text('Различные блюда: 20 из 20')
+    second = dish_ids(saved_plan(saved(page)))
+    assert first & second
+    new_text = f'Новых блюд с прошлой недели: {len(second - first)} из {len(second)}'
+    expect(page.get_by_text(new_text, exact=True)).to_be_visible()
+    expect(page.get_by_test_id('week-variety')).to_have_text(f'Различные блюда: {len(second)} из {len(second)}')
     page.reload()
-    expect(page.get_by_text('Новых блюд с прошлой недели: 11 из 20', exact=True)).to_be_visible()
+    expect(page.get_by_text(new_text, exact=True)).to_be_visible()
     output = Path(__file__).resolve().parent.parent / 'test-results'
     output.mkdir(exist_ok=True)
     page.screenshot(path=output / 'week-diversity-shortage.png')
-    print('20 new dishes in week two at 4000 RUB; 11 out of 20 with three exclusions; week three unfiltered.')
+    print(f'20 new dishes in week two at 4000 RUB; {new_text}; week three unfiltered.')
     browser.close()

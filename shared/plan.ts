@@ -4,6 +4,7 @@ import {
   dayNames,
   getIncludedMeals,
   mealNames,
+  meals,
   minimumMeals,
   minimumRationPrice,
   money,
