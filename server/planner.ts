@@ -320,6 +320,14 @@ export async function createPlan(
   const reference = readWishes ? undefined : defaultReference;
   const allowAdditions = requireDistinct && readWishes;
   const calorieRange = target === null ? undefined : dailyCalorieRange(target);
+  // The shortfall demo must show the minimum-price ration and its warning.
+  const modelCatalog = settings.scenario === 'budget' && !affordable
+    ? included.flatMap(meal => {
+      const dishes = context.groups[meal];
+      const minimumPrice = Math.min(...dishes.map(dish => dish.price));
+      return dishes.filter(dish => dish.price === minimumPrice);
+    })
+    : context.allowed;
   const properties = Object.fromEntries(
     meals.map((m) => [
       m,
@@ -329,7 +337,7 @@ export async function createPlan(
         maxItems: readWishes ? context.groups[m].length : defaultCounts[m],
         items: {
           type: 'string',
-          enum: context.groups[m].length ? context.groups[m].map((d) => d.id) : ['__missing__'],
+          enum: context.groups[m].length ? modelCatalog.filter(dish => dish.meal === m).map(dish => dish.id) : ['__missing__'],
         },
       },
     ])
@@ -596,7 +604,7 @@ export async function createPlan(
         reasoningEffort: fastRequest || timeLeft ? 'none' : mealModel.reasoningEffort,
         user: {
           ...user,
-          catalog: context.allowed.map((dish) => ({
+          catalog: modelCatalog.map((dish) => ({
             id: dish.id,
             name: dish.name,
             meal: dish.meal,
