@@ -461,13 +461,123 @@ const selection = z.object({
   comment: z.string().max(500),
 }).strict();
 
+type WeekChoice = ReturnType<typeof improveWeek>;
+type DayAddition = { dishes: Dish[]; price: number; kcal: number; penalty: number };
+
+function dayAdditions(day: PlanDay, kcal: number, dishes: Dish[], target: number, budget: number): DayAddition[] {
+  const { min, max } = dailyCalorieRange(target);
+  const options: DayAddition[] = [];
+  function add(from: number, selected: Dish[], price: number, kcal: number) {
+    options.push({ dishes: selected, price, kcal, penalty: caloriePenalty(kcal, target) });
+    if (selected.length === 3 || kcal >= min) return;
+    for (let i = from; i < dishes.length; i++) {
+      const dish = dishes[i];
+      const nextKcal = kcal + calories(dish);
+      if (nextKcal > max || price + dish.price > budget ||
+          selected.filter(other => other.meal === dish.meal).length >= 2 ||
+          (dish.meal === 'lunch' && day.lunch.length < 2)) continue;
+      add(i + 1, [...selected, dish], price + dish.price, nextKcal);
+    }
+  }
+  add(0, [], 0, kcal);
+  return options.sort((a, b) => a.penalty - b.penalty || a.price - b.price);
+}
+
+function completeCalories(
+  week: WeekChoice,
+  groups: Record<Meal, Dish[]>,
+  settings: Settings,
+  previous: ReadonlySet<string>,
+) {
+  const target = settings.dailyKcal;
+  if (target === null || week.score.outsideKcal === 0) return week;
+  const { min } = dailyCalorieRange(target);
+  if (week.calories.every(kcal => kcal >= min)) return week;
+  const used = new Set(week.days.flatMap(day => meals.flatMap(meal => day[meal])));
+  const remainingBudget = settings.budget - week.score.price;
+  const dishes = getIncludedMeals(settings).flatMap(meal => {
+    const available = groups[meal].filter(dish =>
+      calories(dish) > 0 && dish.price <= remainingBudget && !used.has(dish.id) && !previous.has(dish.id) &&
+      (meal !== 'lunch' || !isSoup(dish))
+    );
+    // Keep filling and economical options when there are many candidates for a meal.
+    const filling = [...available].sort((a, b) => calories(b) - calories(a)).slice(0, 12);
+    const economical = available.sort((a, b) => a.price / calories(a) - b.price / calories(b)).slice(0, 12);
+    return [...new Set([...filling, ...economical])];
+  });
+  if (!dishes.length) return week;
+  const choices = week.days.map((day, index) => ({
+    index, options: dayAdditions(day, week.calories[index], dishes, target, remainingBudget),
+  })).sort((a, b) => a.options.length - b.options.length);
+  const selected: DayAddition[] = [];
+  let best: DayAddition[] | undefined;
+  let bestPenalty = week.score.outsideKcal;
+  let bestPrice = week.score.price;
+
+  // Try to put every day in range before searching for the closest affordable result.
+  function assign(exact: boolean) {
+    const options = choices.map(({ options }) => exact ? options.filter(option => option.penalty === 0) : options);
+    if (options.some(day => !day.length)) return;
+    const costs = [0];
+    const penalties = [0];
+    for (let i = options.length - 1; i >= 0; i--) {
+      costs.unshift(costs[0] + (exact ? options[i][0].price : 0));
+      penalties.unshift(penalties[0] + options[i][0].penalty);
+    }
+    let remainingChecks = 50_000;
+    function visit(index: number, price: number, penalty: number): boolean {
+      if (index === options.length) {
+        const total = week.score.price + price;
+        const delta = penalty - bestPenalty;
+        if (delta < -1e-7 || (Math.abs(delta) <= 1e-7 && compareBudgetPrices(total, bestPrice, settings.budget) < 0)) {
+          best = [...selected];
+          bestPenalty = penalty;
+          bestPrice = total;
+        }
+        return exact && budgetDistance(bestPrice, settings.budget) === 0 && bestPrice < settings.budget;
+      }
+      for (const option of options[index]) {
+        if (--remainingChecks < 0) return true;
+        const nextPenalty = penalty + option.penalty;
+        if (nextPenalty + penalties[index + 1] > bestPenalty + 1e-7) break;
+        if (price + option.price + costs[index + 1] > remainingBudget || option.dishes.some(dish => used.has(dish.id))) continue;
+        selected[choices[index].index] = option;
+        for (const dish of option.dishes) used.add(dish.id);
+        const done = visit(index + 1, price + option.price, nextPenalty);
+        for (const dish of option.dishes) used.delete(dish.id);
+        if (done) return true;
+      }
+      return false;
+    }
+    visit(0, 0, 0);
+  }
+  assign(true);
+  if (bestPenalty > 0) assign(false);
+  if (!best) return week;
+  const days = week.days.map(day => ({ ...day, breakfast: [...day.breakfast], lunch: [...day.lunch], dinner: [...day.dinner] }));
+  const names = week.names.map(day => ({ breakfast: [...day.breakfast], lunch: [...day.lunch], dinner: [...day.dinner] }));
+  const score = { ...week.score, price: bestPrice, outsideKcal: bestPenalty };
+  let count = week.count;
+  for (const [day, { dishes }] of best.entries()) {
+    for (const dish of dishes) {
+      days[day][dish.meal].push(dish.id);
+      names[day][dish.meal].push(dish.name);
+      if (dish.meal === 'lunch') score.lunchKcal += calories(dish);
+      score.heartyDinners += Number(isHeartyDinner(dish));
+      score.mainCourses += Number(!isMealComplement(dish));
+      count++;
+    }
+  }
+  return { days, names, calories: best.map(option => option.kcal), score, count };
+}
+
 function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule: Schedule, previous: ReadonlySet<string>, allowExtras = false) {
   const included = getIncludedMeals(settings);
   const hasLunch = included.includes('lunch');
   let searches = dayNames.map((_, i) => i === schedule.exception?.index ? schedule.exception.search : schedule.regular);
   const optional = searches.map((search, i) => hasLunch && search.optionalSecondLunch && search.portions.lunch === 2 ? i : -1)
     .filter(i => i >= 0).reverse();
-  let variants: ReturnType<typeof improveWeek>[] = [];
+  let variants: WeekChoice[] = [];
   let baseline: PlanDay[] | undefined;
   let minimum = Infinity;
   let bestSearches = searches;
@@ -522,11 +632,11 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
     };
   }
 
-  function keepBest(options: ReturnType<typeof improveWeek>[]) {
+  function keepBest(options: WeekChoice[]) {
     return options.sort((a, b) => compare(a.score, b.score, schedule.regular, settings)).slice(0, 3);
   }
 
-  function inRange(week: ReturnType<typeof improveWeek>) {
+  function inRange(week: WeekChoice) {
     return week.score.outsideKcal === 0 && budgetDistance(week.score.price, settings.budget) === 0;
   }
 
@@ -569,6 +679,11 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
       }
       if (variants.some(inRange)) break;
     }
+  }
+  // Supplement default portions only. Free-text wishes can specify serving sizes or dishes.
+  if (allowExtras && !settings.wishes && variants.length && !variants.some(inRange)) {
+    const completed = completeCalories(variants[0], groups, settings, previous);
+    if (completed !== variants[0]) variants = keepBest([completed, ...variants]);
   }
   return { variants, minimum, baseline };
 }

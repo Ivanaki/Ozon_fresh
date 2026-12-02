@@ -188,16 +188,39 @@ test('a first request warns for a 3000 kcal goal with milk, gluten and eggs excl
     exclusions: ['молоко', 'глютен', 'яйца'],
   };
   const select = async () => ({ selected_week: 1, comment: 'Рацион.' });
-  await assert.rejects(
-    createInteractivePlan(settings, select),
-    { status: 409, code: 'CALORIE_BUDGET_WARNING', estimatedDailyKcal: 1850 },
-  );
   const plan = await createInteractivePlan({ ...settings, acceptCalorieBudget: true }, select);
   assert.deepEqual(plan.settings, settings);
   const { week, count, distinctDishes, nutrition } = totals(plan);
   assert(week <= settings.budget);
   assert.equal(distinctDishes, count);
-  assert.equal(Math.round(nutrition.reduce((sum, day) => sum + day.kcal, 0) / plan.days.length / 50) * 50, 1850);
+  const estimate = Math.round(nutrition.reduce((sum, day) => sum + day.kcal, 0) / plan.days.length / 50) * 50;
+  assert(estimate > 1850 && estimate < 3000);
+  await assert.rejects(
+    createInteractivePlan(settings, async () => assert.fail('Unexpected model call')),
+    { status: 409, code: 'CALORIE_BUDGET_WARNING', estimatedDailyKcal: estimate },
+  );
+});
+
+test('unused compatible dishes fill a calorie shortfall before showing a budget warning', async () => {
+  const target = 2500;
+  const settings: Settings = {
+    ...defaultSettings,
+    budget: 8500,
+    dailyKcal: target,
+    exclusions: ['молоко', 'глютен', 'яйца'],
+  };
+  const plan = await createInteractivePlan(settings, async () => ({ selected_week: 1, comment: 'Рацион.' }));
+  const summary = totals(plan);
+  const { groups } = planningContext(settings);
+  assert(summary.week >= 8160 && summary.week <= settings.budget);
+  assert(summary.count > 25);
+  assert.equal(summary.distinctDishes, summary.count);
+  assert(summary.nutrition.every(day => caloriesOutsideRange(day.kcal, target) === 0));
+  for (const day of plan.days) {
+    assert.equal(day.lunch.filter(id => isSoup(byId[id])).length, 1);
+    for (const meal of meals)
+      assert(day[meal].every(id => groups[meal].some(dish => dish.id === id)));
+  }
 });
 
 test('the calorie check allows close or exceeded goals and keeps impossible menus as errors', async () => {
