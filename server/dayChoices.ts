@@ -93,12 +93,12 @@ function scheduleFor(settings: Settings): Schedule | undefined {
     return { regular: { ...standard, vegetables: 'lunch' } };
 
   // Use precomputed options when every part of the request is understood.
-  const mealRequests = wishes.split(/ и (?=(?:хочу )?(?:кашу|салаты?) на )/u).map(part =>
-    part.match(/^(?:хочу )?(кашу|салаты?) на (завтрак|обед|ужин)(?: каждый день)?$/u)
+  const mealRequests = wishes.split(/ и (?=(?:хочу )?(?:каш[ау]|салаты?) на )/u).map(part =>
+    part.match(/^(?:хочу )?(каш[ау]|салаты?) на (завтрак|обед|ужин)(?: каждый день)?$/u)
   );
   if (mealRequests.every(request => request !== null) && new Set(mealRequests.map(request => request[2])).size === mealRequests.length) {
     const categories = Object.fromEntries(mealRequests.map(request => [
-      mealByName[request[2] as keyof typeof mealByName], request[1] === 'кашу' ? /каша/iu : /салат/iu,
+      mealByName[request[2] as keyof typeof mealByName], request[1].startsWith('каш') ? /каша/iu : /салат/iu,
     ]));
     return { regular: { ...standard, categories } };
   }
@@ -682,8 +682,11 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
   }
   // Supplement default portions only. Free-text wishes can specify serving sizes or dishes.
   if (allowExtras && !settings.wishes && variants.length && !variants.some(inRange)) {
-    const completed = completeCalories(variants[0], groups, settings, previous);
-    if (completed !== variants[0]) variants = keepBest([completed, ...variants]);
+    for (const variant of variants) {
+      const completed = completeCalories(variant, groups, settings, previous);
+      if (completed !== variant) variants = keepBest([completed, ...variants]);
+      if (variants.some(inRange)) break;
+    }
   }
   return { variants, minimum, baseline };
 }

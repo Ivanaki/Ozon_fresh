@@ -1320,5 +1320,37 @@
     "image_url": "https://ir.ozone.ru/s3/multimedia-1-v/wc1000/7937875363.jpg",
     "checked_at": "2026-11-24",
     "region": "Москва"
+  },
+  {
+    "file": "/images/dishes/b55.webp",
+    "source": "https://www.ozon.ru/product/humus-retsept-iz-ierusalima-300-g-sababa-143376556/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-i/wc1000/7557619122.jpg",
+    "checked_at": "2026-12-02",
+    "region": "Москва",
+    "composition_source": "https://kvasprom.ru/catalog-humus-ierusalim/"
+  },
+  {
+    "file": "/images/dishes/b56.webp",
+    "source": "https://www.ozon.ru/product/humus-retsept-iz-nazareta-300-g-sababa-143376557/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-s/wc1000/7557613156.jpg",
+    "checked_at": "2026-12-02",
+    "region": "Москва",
+    "composition_source": "https://kvasprom.ru/catalog-humus-nazaret/"
+  },
+  {
+    "file": "/images/dishes/l88.webp",
+    "source": "https://www.ozon.ru/product/kurinyy-bulon-s-yaytsom-i-lapshoy-bratya-karavaevy-250-g-1416813415/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-r/wc1000/21021285591.jpg",
+    "checked_at": "2026-12-02",
+    "region": "Москва",
+    "composition_source": "https://megamarket.ru/catalog/details/bulon-kulinarnaya-lavka-bratev-karavaevyh-kurinyy-s-yaycom-lapshoy-250-g-100069392909_17707/"
+  },
+  {
+    "file": "/images/dishes/l87.webp",
+    "source": "https://www.ozon.ru/product/rassolnik-s-kuritsey-300-g-ozon-fresh-2679542324/",
+    "image_url": "https://ir.ozone.ru/s3/multimedia-1-9/wc1000/7757023797.jpg",
+    "checked_at": "2026-12-02",
+    "region": "Москва",
+    "composition_source": "https://ir.ozone.ru/s3/multimedia-1-t/wc1000/7773518801.jpg"
   }
 ]

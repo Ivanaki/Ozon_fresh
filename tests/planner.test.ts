@@ -207,7 +207,13 @@ test('rejected model replies explain the exact problem in Russian without raw mo
 test('insufficient budget is explicit, complete and uses the cheapest possible week', async () => {
   const settings = { ...defaultSettings, budget: 1800, scenario: 'budget' as const };
   const { minimum, fallback } = planningContext(settings);
-  const plan = await createPlan(settings, async () => repeat(fallback.breakfast.id, fallback.lunch.id, fallback.dinner.id));
+  const pricesOffered: number[] = [];
+  const plan = await createPlan(settings, async ({ user }) => {
+    const offered = (user as { catalog: { id: string }[] }).catalog;
+    pricesOffered.push(...offered.map(({ id }) => byId[id].price - fallback[byId[id].meal].price));
+    return repeat(fallback.breakfast.id, fallback.lunch.id, fallback.dinner.id);
+  });
+  assert(pricesOffered.length >= meals.length && pricesOffered.every(priceDifference => priceDifference === 0));
   assert.equal(plan.days.length, 5);
   assert.equal(totals(plan).week, minimum);
   assert(minimum > settings.budget);
