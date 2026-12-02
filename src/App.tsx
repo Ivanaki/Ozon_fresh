@@ -966,6 +966,7 @@ export default function App({
               </details>
             )}
             <WeekMenu
+              week={week}
               plan={plan}
               prices={prices}
               activeDay={activeDay}

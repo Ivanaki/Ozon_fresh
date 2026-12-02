@@ -2,6 +2,7 @@ import { useSyncExternalStore, type CSSProperties } from 'react';
 import { CircleAlert, Moon, Plus, RefreshCw, Sun, Sunrise, Trash2 } from 'lucide-react';
 import { caloriesOutsideRange, dailyKcalTolerance } from '../shared/calorieRange';
 import { byId } from '../shared/catalog';
+import { addCalendarDays } from '../shared/checkout';
 import { dishNotices, type totals } from '../shared/plan';
 import { dayNames, formatNumber, getIncludedMeals, mealNames, money, shortDays, type Meal, type Plan } from '../shared/types';
 
@@ -19,6 +20,11 @@ const mealBands = {
 };
 
 const phoneViewport = '(max-width: 700px)';
+const expiryDateLabel = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
 
 function subscribeToViewport(onChange: () => void) {
   const query = window.matchMedia(phoneViewport);
@@ -31,6 +37,7 @@ function isPhoneViewport() {
 }
 
 export function WeekMenu({
+  week,
   plan,
   prices,
   activeDay,
@@ -38,6 +45,7 @@ export function WeekMenu({
   onDishAction,
   onRemoveDish,
 }: {
+  week: string;
   plan: Plan;
   prices: ReturnType<typeof totals>;
   activeDay: number;
@@ -47,6 +55,11 @@ export function WeekMenu({
 }) {
   const isPhone = useSyncExternalStore(subscribeToViewport, isPhoneViewport);
   const included = getIncludedMeals(plan.settings);
+  // Demo shelf life is two days past the planned meal date.
+  const expiryDates = plan.days.map((_, dayIndex) => {
+    const date = addCalendarDays(week, dayIndex + 2);
+    return { date, label: expiryDateLabel.format(new Date(date)) };
+  });
 
   function dayHeading(dayIndex: number) {
     return (
@@ -87,6 +100,7 @@ export function WeekMenu({
     const dishIds = plan.days[dayIndex][meal];
     const dayName = dayNames[dayIndex];
     const mealName = mealNames[meal].toLowerCase();
+    const expiry = expiryDates[dayIndex];
 
     return (
       <div className="meal-group" key={isPhone ? meal : dayIndex} data-meal={meal}>
@@ -98,6 +112,7 @@ export function WeekMenu({
           {dishIds.map((id, dishIndex) => {
             const dish = byId[id];
             const hasWarning = dishNotices(dish, plan.settings).length > 0;
+            const metadataId = `dish-meta-${dayIndex}-${meal}-${id}`;
             return (
               <li key={id}>
                 <article
@@ -110,6 +125,7 @@ export function WeekMenu({
                     className="dish-open"
                     onClick={() => onDishAction({ type: 'dish', day: dayIndex, meal, dishIndex })}
                     aria-label={`Подробнее: ${dish.name}`}
+                    aria-describedby={metadataId}
                   >
                     <div className="dish-image">
                       <img
@@ -127,15 +143,15 @@ export function WeekMenu({
                     <div className="dish-info">
                       <b className="dish-price">{money(dish.price)}</b>
                       <h4>{dish.name}</h4>
-                      <p>
-                        <span className="dish-meta-value">{dish.weight} г</span>{' '}
-                        <span className="dish-meta-separator">·</span>{' '}
-                        {dish.nutrition ? (
-                          <span className="dish-meta-value">{dish.nutrition.kcal} ккал</span>
-                        ) : (
-                          'КБЖУ не указаны'
-                        )}
-                      </p>
+                      <div className="dish-meta" id={metadataId}>
+                        <p className="dish-measurements">
+                          <span>{dish.weight} г</span>
+                          <span>{dish.nutrition ? `${dish.nutrition.kcal} ккал` : 'КБЖУ не указаны'}</span>
+                        </p>
+                        <p className="dish-expiry">
+                          Годен до <time dateTime={expiry.date}>{expiry.label}</time>
+                        </p>
+                      </div>
                     </div>
                   </button>
                   <button
