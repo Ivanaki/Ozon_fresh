@@ -26,6 +26,12 @@ const expiryDateLabel = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'UTC',
 });
 
+function demoExpiryDate(deliveryDate: string, dishId: string) {
+  // Give each dish a stable mock window of two or three calendar days after delivery.
+  const dishSeed = Array.from(dishId).reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  return addCalendarDays(deliveryDate, 2 + dishSeed % 2);
+}
+
 function subscribeToViewport(onChange: () => void) {
   const query = window.matchMedia(phoneViewport);
   query.addEventListener('change', onChange);
@@ -55,11 +61,6 @@ export function WeekMenu({
 }) {
   const isPhone = useSyncExternalStore(subscribeToViewport, isPhoneViewport);
   const included = getIncludedMeals(plan.settings);
-  // Demo shelf life is two days past the planned meal date.
-  const expiryDates = plan.days.map((_, dayIndex) => {
-    const date = addCalendarDays(week, dayIndex + 2);
-    return { date, label: expiryDateLabel.format(new Date(date)) };
-  });
 
   function dayHeading(dayIndex: number) {
     return (
@@ -100,7 +101,8 @@ export function WeekMenu({
     const dishIds = plan.days[dayIndex][meal];
     const dayName = dayNames[dayIndex];
     const mealName = mealNames[meal].toLowerCase();
-    const expiry = expiryDates[dayIndex];
+    // The Wednesday delivery contains Thursday and Friday meals.
+    const deliveryDate = dayIndex < 3 ? week : addCalendarDays(week, 2);
 
     return (
       <div className="meal-group" key={isPhone ? meal : dayIndex} data-meal={meal}>
@@ -113,6 +115,7 @@ export function WeekMenu({
             const dish = byId[id];
             const hasWarning = dishNotices(dish, plan.settings).length > 0;
             const metadataId = `dish-meta-${dayIndex}-${meal}-${id}`;
+            const expiryDate = demoExpiryDate(deliveryDate, id);
             return (
               <li key={id}>
                 <article
@@ -149,7 +152,7 @@ export function WeekMenu({
                           <span>{dish.nutrition ? `${dish.nutrition.kcal} ккал` : 'КБЖУ не указаны'}</span>
                         </p>
                         <p className="dish-expiry">
-                          Годен до <time dateTime={expiry.date}>{expiry.label}</time>
+                          Годен до <time dateTime={expiryDate}>{expiryDateLabel.format(new Date(expiryDate))}</time>
                         </p>
                       </div>
                     </div>
