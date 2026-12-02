@@ -122,8 +122,11 @@ export interface ModelRequest {
   user: object;
   reasoningEffort?: 'none' | typeof mealModel.reasoningEffort;
   signal?: AbortSignal;
+  timeoutMs?: number;
 }
 export type ModelCall = (request: ModelRequest) => Promise<unknown>;
+
+const preparedModelWaitMs = 6_500;
 
 function planTimeout() {
   return new PlanningError('Подбор занял слишком много времени. Попробуйте ещё раз.', 504, 'PLAN_TIMEOUT');
@@ -138,17 +141,21 @@ export async function createInteractivePlan(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(planTimeout()), waitMs);
   const timeLeft = () => deadline - performance.now();
-  const timedCall: ModelCall = async (request) => {
+  const timedCall: ModelCall = async ({ timeoutMs, ...request }) => {
     if (timeLeft() <= 0) throw planTimeout();
+    const attempt = timeoutMs === undefined ? undefined : new AbortController();
+    const attemptTimer = attempt && setTimeout(() => attempt.abort(planTimeout()), timeoutMs);
+    const signal = attempt ? AbortSignal.any([controller.signal, attempt.signal]) : controller.signal;
     let onTimeout: (() => void) | undefined;
     try {
       return await new Promise((resolve, reject) => {
-        onTimeout = () => reject(controller.signal.reason);
-        controller.signal.addEventListener('abort', onTimeout, { once: true });
-        Promise.resolve().then(() => call({ ...request, signal: controller.signal })).then(resolve, reject);
+        onTimeout = () => reject(signal.reason);
+        signal.addEventListener('abort', onTimeout, { once: true });
+        Promise.resolve().then(() => call({ ...request, signal })).then(resolve, reject);
       });
     } finally {
-      if (onTimeout) controller.signal.removeEventListener('abort', onTimeout);
+      clearTimeout(attemptTimer);
+      if (onTimeout) signal.removeEventListener('abort', onTimeout);
     }
   };
   try {
@@ -259,7 +266,7 @@ export async function createPlan(
     attempts++;
     return call(request);
   }
-  function draft(days: PlanDay[], comment: string): Plan {
+  function draft(days: PlanDay[], comment: string, kind: Plan['source']['kind'] = 'polza'): Plan {
     return {
       id: crypto.randomUUID(),
       days,
@@ -267,9 +274,7 @@ export async function createPlan(
       settings,
       createdAt: new Date().toISOString(),
       source: {
-        kind: 'polza',
-        model: mealModel.id,
-        provider: mealModel.provider,
+        ...(kind === 'polza' ? { kind, model: mealModel.id, provider: mealModel.provider } : { kind }),
         seconds: 0,
         attempts,
       },
@@ -284,18 +289,31 @@ export async function createPlan(
       throw new CalorieBudgetWarning(Math.round(prepared.averageKcal / 50) * 50);
     }
     const { request, read } = prepared;
+    const [onlyWeek] = request.user.weeks;
+    const canUseReadyWeek = timeLeft !== undefined && !settings.wishes && target !== null &&
+      request.user.weeks.length === 1 && onlyWeek.days.every(day => caloriesOutsideRange(day.kcal, target) === 0);
+    function finishWeek(result: unknown, kind: Plan['source']['kind'] = 'polza') {
+      const { days, comment, budgetNote } = read(result);
+      const plan = { ...draft(days, comment, kind), budgetNote };
+      plan.source.seconds = Math.round((Date.now() - started) / 100) / 10;
+      return plan;
+    }
     while (attempts < 2) {
       try {
         const result = await ask({
           ...request,
           reasoningEffort: 'none',
+          ...(canUseReadyWeek && { timeoutMs: preparedModelWaitMs }),
           user: lastError ? { ...request.user, correction: lastError } : request.user,
         });
-        const { days, comment, budgetNote } = read(result);
-        const plan = { ...draft(days, comment), budgetNote };
-        plan.source.seconds = Math.round((Date.now() - started) / 100) / 10;
-        return plan;
+        return finishWeek(result);
       } catch (error) {
+        if (canUseReadyWeek && error instanceof PlanningError && error.code === 'PLAN_TIMEOUT') {
+          return finishWeek({
+            selected_week: onlyWeek.id,
+            comment: 'Ответ модели задержался. Рацион собран по каталогу с учётом ваших настроек.',
+          }, 'catalog');
+        }
         if (error instanceof PlanningError && error.code !== 'INCOMPLETE_RESPONSE') throw error;
         lastError = 'Верни один ID готовой недели из weeks в поле selected_week.';
         if (!canRetry()) break;

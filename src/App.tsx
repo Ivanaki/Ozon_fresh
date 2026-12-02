@@ -945,6 +945,9 @@ export default function App({
                 </span>
               )}
             </div>
+            {plan.source.kind === 'catalog' && (
+              <p className="menu-budget-note" data-testid="catalog-plan-note">{plan.comment}</p>
+            )}
             {demo && plan.settings.scenario !== 'normal' && (
               <div className="scenario-tag">
                 <MonitorPlay size={16} />

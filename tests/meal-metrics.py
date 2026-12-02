@@ -63,7 +63,8 @@ WATCH = '''() => {
 def assert_plan(plan, scenario, budget, goal, exclusions, allergens, page, row):
     days = plan['days']
     attempts = plan['source']['attempts']
-    assert len(days) == 5 and plan['source']['kind'] == 'polza' and 1 <= attempts <= 2
+    source = plan['source']['kind']
+    assert len(days) == 5 and source in ('polza', 'catalog') and 1 <= attempts <= 2
     ids = []
     kcal = []
     counts = []
@@ -85,7 +86,7 @@ def assert_plan(plan, scenario, budget, goal, exclusions, allergens, page, row):
         counts.append([len(day[meal]) for meal in MEALS])
         kcal.append(day_kcal)
     total = sum(CATALOG[dish_id]['price'] for dish_id in ids)
-    row.update(calls=attempts, cards=len(ids), distinct=len(set(ids)), total=total,
+    row.update(source=source, calls=attempts, cards=len(ids), distinct=len(set(ids)), total=total,
                kcal=[round(value, 2) for value in kcal], portions=counts)
     assert len(ids) == len(set(ids)) and total <= budget
     assert int(re.sub(r'\D', '', page.get_by_test_id('week-total').inner_text())) == total
@@ -100,6 +101,9 @@ def assert_plan(plan, scenario, budget, goal, exclusions, allergens, page, row):
     ), day_text
     if goal is not None:
         row['calorie_gaps'] = [round(abs(value - goal), 2) for value in kcal]
+    if source == 'catalog':
+        assert not plan['settings']['wishes'] and goal is not None and max(row['calorie_gaps']) <= 50
+        assert page.get_by_test_id('catalog-plan-note').is_visible()
     required_counts = {
         8: [[1, 2, 1]] * 4 + [[1, 1, 1]],
         10: [[1, 2, 1], [1, 2, 1], [1, 1, 1], [1, 2, 1], [1, 2, 1]],

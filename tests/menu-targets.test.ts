@@ -6,6 +6,7 @@ import { calorieReference } from '../server/menuCompletion';
 import { createInteractivePlan, createPlan, planningContext, PlanningError, type ModelRequest } from '../server/planner';
 import { caloriesOutsideRange } from '../shared/calorieRange';
 import { byId } from '../shared/catalog';
+import { restorePlan } from '../shared/checkout';
 import { totals } from '../shared/plan';
 import { defaultSettings, meals, minimumRationPrice, money, type Dish, type Meal, type PlanDay, type Settings } from '../shared/types';
 
@@ -312,6 +313,25 @@ test('an interactive timeout aborts the upstream call and skips a retry', async 
   await assert.rejects(plan, { status: 504, code: 'PLAN_TIMEOUT' });
   assert.equal(calls, 1);
   assert(signal?.aborted);
+});
+
+test('a model timeout delivers the sole compatible week already calculated for the calorie goal', async () => {
+  const settings: Settings = {
+    ...defaultSettings, budget: 8500, dailyKcal: 2500, exclusions: ['молоко', 'глютен', 'яйца'],
+  };
+  let upstreamSignal: AbortSignal | undefined;
+  const plan = await createInteractivePlan(settings, ({ signal }) => {
+    upstreamSignal = signal;
+    return new Promise(() => {});
+  }, 1000);
+  const summary = totals(plan);
+  assert(upstreamSignal?.aborted);
+  assert.equal(plan.source.kind, 'catalog');
+  assert.equal(plan.source.attempts, 1);
+  assert(summary.week <= settings.budget);
+  assert.equal(summary.count, summary.distinctDishes);
+  assert(summary.nutrition.every(day => Math.abs(day.kcal - 2500) <= 50));
+  assert.deepEqual(restorePlan(plan), plan);
 });
 
 test('precomputed options preserve dish categories and exclude poultry mentioned in wishes', async () => {

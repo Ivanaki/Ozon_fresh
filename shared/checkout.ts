@@ -199,13 +199,20 @@ const planSchema = z
     settings: settingsSchema,
     createdAt: z.string(),
     changes: z.number(),
-    source: z.object({
-      kind: z.literal('polza'),
-      model: z.string(),
-      provider: z.string(),
-      seconds: z.number(),
-      attempts: z.number(),
-    }),
+    source: z.discriminatedUnion('kind', [
+      z.object({
+        kind: z.literal('polza'),
+        model: z.string(),
+        provider: z.string(),
+        seconds: z.number(),
+        attempts: z.number(),
+      }),
+      z.object({
+        kind: z.literal('catalog'),
+        seconds: z.number(),
+        attempts: z.number(),
+      }),
+    ]),
   })
   .refine((plan) => {
     const included = getIncludedMeals(plan.settings);

@@ -78,7 +78,8 @@ export interface Plan {
   budgetNote?: string;
   settings: Settings;
   createdAt: string;
-  source: { kind: 'polza'; model: string; provider: string; seconds: number; attempts: number };
+  source: { seconds: number; attempts: number } &
+    ({ kind: 'polza'; model: string; provider: string } | { kind: 'catalog' });
   changes: number;
 }
 export interface Notice {
