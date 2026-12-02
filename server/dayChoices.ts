@@ -522,11 +522,6 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
     };
   }
 
-  function removeOptionalLunch(day: number) {
-    const search = searches[day];
-    searches[day] = { ...search, portions: { ...search.portions, lunch: 1 }, lunchStyle: 'any' };
-  }
-
   function keepBest(options: ReturnType<typeof improveWeek>[]) {
     return options.sort((a, b) => compare(a.score, b.score, schedule.regular, settings)).slice(0, 3);
   }
@@ -550,7 +545,8 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
     // Explicit portions are never removed. Try fewer optional second lunches
     // when the full schedule costs too much or misses an explicit calorie goal.
     if (day === -1) break;
-    removeOptionalLunch(day);
+    const search = searches[day];
+    searches[day] = { ...search, portions: { ...search.portions, lunch: 1 }, lunchStyle: 'any' };
   }
   if (allowExtras && variants.length && !variants.some(inRange) &&
       (!hasLunch || settings.dailyKcal !== null || bestSearches.every(search => search.portions.lunch === 2))) {
@@ -572,21 +568,6 @@ function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule
         if (candidate) variants = keepBest([...variants, ...candidate.options]);
       }
       if (variants.some(inRange)) break;
-    }
-  }
-  // Keep the usual portions if they already meet the repeat limit. Only
-  // shorten optional lunches when doing so can bring the week below it.
-  const withinRepeatLimit = ({ score, count }: ReturnType<typeof improveWeek>) => score.repeated * 10 <= count * 3;
-  if (previous.size && settings.dailyKcal === null && variants.length && !withinRepeatLimit(variants[0])) {
-    searches = [...bestSearches];
-    for (const day of optional.filter(day => searches[day].portions.lunch === 2)) {
-      removeOptionalLunch(day);
-      const candidate = trySchedule(extras, [1, 3]);
-      if (candidate && withinRepeatLimit(candidate.options[0])) {
-        variants = candidate.options;
-        baseline = candidate.baseline;
-        break;
-      }
     }
   }
   return { variants, minimum, baseline };

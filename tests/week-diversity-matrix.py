@@ -133,6 +133,8 @@ def check_plan(page, plan, index, case, sample):
     if goal is not None:
         sample['calorie_gaps'] = [round(kcal - goal, 2) for kcal in totals]
     assert len(set(ids)) == len(ids) and total <= budget
+    if index == 4:
+        assert len(ids) == 19 and sum(len(day['lunch']) == 2 for day in days) == 4
     assert int(re.sub(r'\D', '', page.get_by_test_id('week-total').inner_text())) == total
     expect(page.get_by_test_id('week-variety')).to_have_text(f'Различные блюда: {len(ids)} из {len(ids)}')
     return set(ids)

@@ -67,17 +67,21 @@ test('a second menu with two meals keeps the omitted meal empty', async () => {
   assert(totals(second).week <= settings.budget);
 });
 
-test('the second affordable week can drop an optional lunch course to stay below 30% repeats', async () => {
+test('the expanded catalog keeps four complete lunches in both 3150-ruble weeks', async () => {
   const settings = { ...defaultSettings, budget: 3150 };
   const first = await createInteractivePlan(settings, selectFirst);
   const previousWeekDishIds = planDishIds(first);
   const second = await createInteractivePlan({ ...settings, previousWeekDishIds }, selectFirst);
   const ids = planDishIds(second);
-  assert.equal(previousWeekDishIds.length, 19);
   assert(ids.filter(id => previousWeekDishIds.includes(id)).length * 100 <= ids.length * 30);
-  assert.equal(new Set(ids).size, ids.length);
-  assert(second.days.every(day => day.breakfast.length === 1 && day.lunch.length && day.dinner.length === 1));
-  assert(totals(second).week <= settings.budget);
+  for (const plan of [first, second]) {
+    const ids = planDishIds(plan);
+    assert.equal(ids.length, 19);
+    assert.equal(new Set(ids).size, 19);
+    assert.equal(plan.days.filter(day => day.lunch.length === 2 && day.lunch.some(id => isSoup(byId[id]))).length, 4);
+    assert(plan.days.every(day => day.breakfast.length === 1 && day.lunch.length && day.dinner.length === 1));
+    assert(totals(plan).week <= settings.budget);
+  }
 });
 
 test('both weeks honor porridge and salad requests written without a leading verb', async () => {
