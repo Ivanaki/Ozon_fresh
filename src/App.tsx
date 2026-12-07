@@ -21,6 +21,15 @@ import { byId, catalogVersion } from '../shared/catalog';
 import { rationDayNames } from '../shared/rationDates';
 import { planWaitLimitMs } from '../shared/mealModel';
 import {
+  calculateWellness,
+  closeToWellnessMacros,
+  incompleteWellnessProfile,
+  wellnessDisclaimer,
+  wellnessMealsRequired,
+  wellnessProfileSchema,
+  type WellnessProfile,
+} from '../shared/wellness';
+import {
   alternatives,
   addDish,
   dishNotices,
@@ -57,6 +66,7 @@ import {
 
 import { Modal } from './Modal';
 import { WeekMenu, type MealDialog } from './WeekMenu';
+import { WellnessFields } from './WellnessFields';
 import { AddressDialog } from './Checkout';
 import { addressLabel, nextDeliveryDates, type DeliveryAddress } from '../shared/checkout';
 import { FreshHeader, FreshHome, FreshMobileNavigation, type StoreTab } from './Storefront';
@@ -89,7 +99,8 @@ import {
 type AddItem = { week: string } | { product: Product };
 type DialogState =
   | MealDialog
-  | { type: 'presenter' | 'regenerate' | 'reset' }
+  | { type: 'presenter' | 'reset' }
+  | { type: 'regenerate'; profile: WellnessProfile | null }
   | { type: 'address'; add?: AddItem }
   | { type: 'product'; product: Product }
   | null;
@@ -135,6 +146,11 @@ export default function App({
   const [settings, setSettings] = useState(initial.settings);
   const [mealError, setMealError] = useState(false);
   const included = getIncludedMeals(settings);
+  const [wellnessEnabled, setWellnessEnabled] = useState(
+    Boolean(initial.shop.drafts[initial.week]?.plan.settings.wellnessTargets)
+  );
+  const [wellnessProfile, setWellnessProfile] = useState<Partial<WellnessProfile>>({ goal: 'maintain' });
+  const [wellnessError, setWellnessError] = useState('');
   const [allergenError, setAllergenError] = useState(false);
   const [shop, setShop] = useState(initial.shop);
   const [week, setWeek] = useState(initial.week);
@@ -148,6 +164,8 @@ export default function App({
     message: string;
     settings: Settings;
     week: string;
+    profile: WellnessProfile | null;
+    dailyKcal: number | null;
   } | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState('');
@@ -164,6 +182,11 @@ export default function App({
   const dayCount = rationDays(displayedSettings);
   const duration = short ? short.days + ' дня' : '5 дней';
   const prices = plan ? totals(plan) : null;
+  const wellnessTargets = plan?.settings.wellnessTargets;
+  const wellnessDeviates = wellnessTargets && prices?.nutrition.some(day => day.complete && (
+    Math.abs(day.kcal - wellnessTargets.kcal) > wellnessTargets.kcal * 0.1 ||
+    !closeToWellnessMacros(day, wellnessTargets)
+  ));
   const notices = plan ? planNotices(plan) : [];
   const previousDishes = new Set(plan?.settings.scenario === 'normal' ? previousWeekDishIds(shop, week) : []);
   const newDishCount = plan && previousDishes.size ? planDishIds(plan).filter(id => !previousDishes.has(id)).length : null;
@@ -269,10 +292,18 @@ export default function App({
     const budget = shortOrder
       ? defaultSettings.budget * shortOrder.days / 5
       : settings.shortOrder ? defaultSettings.budget : settings.budget;
-    setSettings({
-      ...(draft?.plan.settings ?? { ...settings, budget, shortOrder }),
-      scenario: 'normal',
-    });
+    if (draft) {
+      const { wellnessTargets, ...saved } = draft.plan.settings;
+      setSettings({
+        ...saved,
+        dailyKcal: wellnessTargets ? settings.dailyKcal : saved.dailyKcal,
+        scenario: 'normal',
+      });
+      setWellnessEnabled(Boolean(wellnessTargets));
+    } else {
+      setSettings({ ...settings, budget, shortOrder, scenario: 'normal' });
+    }
+    setWellnessError('');
     go(draft ? 'menu' : 'form');
   }
 
@@ -287,13 +318,13 @@ export default function App({
     });
   }
 
-  async function generate(next = settings, target = week, acceptedCalorieBudget = false) {
+  async function generate(next = settings, target = week, acceptedCalorieBudget = false, profile: WellnessProfile | null = null) {
     if (requestRef.current) return;
     if (next.shortOrder && next.shortOrder.startDate !== shortOrderStartingTomorrow(next.shortOrder.days).startDate) {
       setError('Даты короткого рациона обновились. Вернитесь к выбору рациона и начните заново.');
       return;
     }
-    const requestSettings = demo ? next : { ...next, scenario: 'normal' };
+    const requestSettings = demo && !profile ? next : { ...next, scenario: 'normal' };
     const previous = requestSettings.scenario === 'normal' ? previousWeekDishIds(shop, target) : [];
     setLoading(true);
     setCalorieBudget(null);
@@ -312,6 +343,10 @@ export default function App({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...requestSettings,
+          ...(profile && {
+            dailyKcal: null,
+            wellnessProfile: profile,
+          }),
           ...(previous.length > 0 && { previousWeekDishIds: previous }),
           ...(acceptedCalorieBudget && { acceptCalorieBudget: true }),
         }),
@@ -320,7 +355,8 @@ export default function App({
       const body = await response.json();
       if (requestRef.current !== controller) return;
       if (response.status === 409 && body.code === 'CALORIE_BUDGET_WARNING' && typeof body.error === 'string') {
-        setCalorieBudget({ message: body.error, settings: next, week: target });
+        const dailyKcal = profile ? calculateWellness(profile).targets?.kcal ?? null : next.dailyKcal;
+        setCalorieBudget({ message: body.error, settings: next, week: target, profile, dailyKcal });
         return;
       }
       if (!response.ok) {
@@ -333,7 +369,11 @@ export default function App({
       }
       const generated = body as Plan;
       savePlan(target, generated);
-      setSettings(generated.settings);
+      const { wellnessTargets, ...generatedSettings } = generated.settings;
+      setSettings({
+        ...generatedSettings,
+        dailyKcal: wellnessTargets ? next.dailyKcal : generatedSettings.dailyKcal,
+      });
       setActiveDay(0);
       setStage('menu');
       requestAnimationFrame(() => document.querySelector<HTMLElement>('.menu-heading h1')?.focus());
@@ -354,9 +394,10 @@ export default function App({
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (included.length < minimumMeals) {
+    if (included.length < (wellnessEnabled ? meals.length : minimumMeals)) {
       setMealError(true);
-      document.getElementById('included-meal-breakfast')?.focus();
+      const missing = meals.find(meal => !included.includes(meal));
+      document.getElementById(`included-meal-${missing}`)?.focus();
       return;
     }
     if (settings.allergens?.length === 0) {
@@ -364,8 +405,22 @@ export default function App({
       document.getElementById('allergen-0')?.focus();
       return;
     }
-    if (plan) setDialog({ type: 'regenerate' });
-    else void generate();
+    let profile: WellnessProfile | null = null;
+    if (wellnessEnabled) {
+      const parsed = wellnessProfileSchema.safeParse({
+        ...wellnessProfile,
+        weightChangeKg: wellnessProfile.goal === 'maintain' ? undefined : wellnessProfile.weightChangeKg,
+      });
+      const result = parsed.success ? calculateWellness(parsed.data) : { error: incompleteWellnessProfile };
+      if (result.error) {
+        setWellnessError(result.error);
+        requestAnimationFrame(() => document.getElementById('wellness-error')?.focus());
+        return;
+      }
+      if (parsed.success) profile = parsed.data;
+    }
+    if (plan) setDialog({ type: 'regenerate', profile });
+    else void generate(settings, week, false, profile);
   }
 
   function applyPick(day: number, meal: Meal, id: string, dishIndex: number, adding: boolean) {
@@ -410,6 +465,8 @@ export default function App({
     setWeek(target);
     setMealError(false);
     setSettings(next);
+    setWellnessEnabled(false);
+    setWellnessError('');
     void generate(next, target);
   }
 
@@ -420,6 +477,9 @@ export default function App({
     setActiveDay(0);
     setMealError(false);
     setSettings({ ...defaultSettings });
+    setWellnessEnabled(false);
+    setWellnessProfile({ goal: 'maintain' });
+    setWellnessError('');
     setShop(emptyShop);
     setOrderId(null);
     go('home');
@@ -646,7 +706,7 @@ export default function App({
                 </span>
               </div>
             </section>
-            <form className="settings-form panel" aria-labelledby="preferences-title" onSubmit={submit}>
+            <form className="settings-form panel" method="post" aria-labelledby="preferences-title" onSubmit={submit}>
               <div className="section-heading">
                 <h2 id="preferences-title">Ваши предпочтения</h2>
                 <span className="subtle">На одного человека</span>
@@ -688,7 +748,9 @@ export default function App({
               </div>
               <fieldset className="meal-fieldset">
                 <legend>Какие приёмы пищи включить?</legend>
-                <p id="included-meals-help" className="field-help">Выберите минимум два приёма на каждый день.</p>
+                <p id="included-meals-help" className="field-help">
+                  {wellnessEnabled ? wellnessMealsRequired : 'Выберите минимум два приёма на каждый день.'}
+                </p>
                 <div className="meal-options">
                   {meals.map((meal) => (
                     <label key={meal}>
@@ -715,35 +777,52 @@ export default function App({
                 </div>
                 {mealError && (
                   <p id="included-meals-error" className="field-help red-text" role="alert">
-                    {mealSelectionRequired}
+                    {wellnessEnabled ? wellnessMealsRequired : mealSelectionRequired}
                   </p>
                 )}
               </fieldset>
-              <div className="calorie-field">
-                <label className="field-label" htmlFor="daily-kcal">
-                  Сколько калорий в день вы хотите получать от рациона? <span>(необязательно)</span>
-                </label>
-                {included.length < meals.length && (
-                  <p id="daily-kcal-help" className="field-help">Укажите сумму калорий за выбранные приёмы пищи.</p>
-                )}
-                <div className="budget-input calorie-input">
-                  <input
-                    id="daily-kcal"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={maxDailyKcal}
-                    step={1}
-                    aria-describedby={included.length < meals.length ? 'daily-kcal-help' : undefined}
-                    value={settings.dailyKcal ?? ''}
-                    onChange={(e) => setSettings({
-                      ...settings,
-                      dailyKcal: e.target.value === '' ? null : e.target.valueAsNumber,
-                    })}
-                  />
-                  <span>ккал / день</span>
+              <WellnessFields
+                enabled={wellnessEnabled}
+                profile={wellnessProfile}
+                error={wellnessError}
+                onToggle={(enabled) => {
+                  setWellnessEnabled(enabled);
+                  setMealError(false);
+                  setWellnessError('');
+                  setError('');
+                }}
+                onChange={(profile) => {
+                  setWellnessProfile(profile);
+                  setWellnessError('');
+                }}
+              />
+              {!wellnessEnabled && (
+                <div className="calorie-field">
+                  <label className="field-label" htmlFor="daily-kcal">
+                    Сколько калорий в день вы хотите получать от рациона? <span>(необязательно)</span>
+                  </label>
+                  {included.length < meals.length && (
+                    <p id="daily-kcal-help" className="field-help">Укажите сумму калорий за выбранные приёмы пищи.</p>
+                  )}
+                  <div className="budget-input calorie-input">
+                    <input
+                      id="daily-kcal"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={maxDailyKcal}
+                      step={1}
+                      aria-describedby={included.length < meals.length ? 'daily-kcal-help' : undefined}
+                      value={settings.dailyKcal ?? ''}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        dailyKcal: e.target.value === '' ? null : e.target.valueAsNumber,
+                      })}
+                    />
+                    <span>ккал / день</span>
+                  </div>
                 </div>
-              </div>
+              )}
               <div className="allergy-fields">
                 <fieldset className="allergy-question">
                   <legend>Есть ли у вас пищевая аллергия?</legend>
@@ -894,8 +973,8 @@ export default function App({
             </h1>
             {calorieBudget ? (
               <>
-                {calorieBudget.settings.dailyKcal !== null && (
-                  <p>Ваша цель — {formatNumber(calorieBudget.settings.dailyKcal)} ккал в день.</p>
+                {calorieBudget.dailyKcal !== null && (
+                  <p>Ваша цель — {formatNumber(calorieBudget.dailyKcal)} ккал в день.</p>
                 )}
                 <div className="calorie-budget-actions">
                   <button
@@ -911,7 +990,7 @@ export default function App({
                   <button
                     type="button"
                     className="primary"
-                    onClick={() => void generate(calorieBudget.settings, calorieBudget.week, true)}
+                    onClick={() => void generate(calorieBudget.settings, calorieBudget.week, true, calorieBudget.profile)}
                   >
                     Продолжить так
                   </button>
@@ -961,7 +1040,12 @@ export default function App({
                   Учтены аллергии: {plan.settings.allergens.map((x) => allergenLabels[x].toLowerCase()).join(', ')}
                 </span>
               )}
-              {plan.settings.dailyKcal != null && (
+              {wellnessTargets ? (
+                <span>
+                  <Utensils size={16} aria-hidden="true" />
+                  {formatNumber(wellnessTargets.kcal)} ккал на весь день
+                </span>
+              ) : plan.settings.dailyKcal != null && (
                 <span>
                   <Utensils size={16} />
                   Цель {formatNumber(plan.settings.dailyKcal)} ккал в день
@@ -981,6 +1065,17 @@ export default function App({
             </div>
             {plan.source.kind === 'catalog' && (
               <p className="menu-budget-note" data-testid="catalog-plan-note">{plan.comment}</p>
+            )}
+            {wellnessTargets && (
+              <>
+                <p className="wellness-menu-note">{wellnessDisclaimer}.</p>
+                {wellnessDeviates && (
+                  <p className="wellness-gap-note">
+                    <CircleAlert size={18} aria-hidden="true" />
+                    В меню есть заметные отклонения от цели. Фактические КБЖУ указаны для каждого дня.
+                  </p>
+                )}
+              </>
             )}
             {demo && plan.settings.scenario !== 'normal' && (
               <div className="scenario-tag">
@@ -1211,7 +1306,7 @@ export default function App({
               <button className="secondary" onClick={() => setDialog(null)}>
                 Оставить меню
               </button>
-              <button className="primary" onClick={() => void generate()}>
+              <button className="primary" onClick={() => void generate(settings, week, false, dialog.profile)}>
                 Подобрать заново
               </button>
             </div>

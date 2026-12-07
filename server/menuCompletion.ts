@@ -2,6 +2,7 @@ import { caloriesOutsideRange } from '../shared/calorieRange';
 import { totals } from '../shared/plan';
 import { meals, rationPriceMinimum, type Dish, type Meal, type Plan, type PlanDay } from '../shared/types';
 import { budgetDistance, budgetPriceRank } from './budgetTarget';
+import { wellnessGap } from './wellnessScore';
 
 export const automaticKcalGuide = 1000;
 
@@ -71,6 +72,7 @@ export function chooseModelReplacements(
   requireDistinct = false
 ): Plan {
   const target = plan.settings.dailyKcal;
+  const wellness = plan.settings.wellnessTargets;
   function evaluate(candidate: Plan) {
     const { week, nutrition, count, distinctDishes } = totals(candidate);
     const sizeErrors = wrongMealSizes(candidate.days, counts).length;
@@ -84,6 +86,7 @@ export function chooseModelReplacements(
     return [
       sizeErrors + Number(overBudget > 0) + Number(underMinimum > 0) + Number(repeats > 0),
       sizeErrors, overBudget, underMinimum, repeats, outsideKcal,
+      ...(wellness ? [nutrition.reduce((sum, day) => sum + wellnessGap(day, wellness), 0)] : []),
       ...priceRank,
       -distinctDishes,
     ];

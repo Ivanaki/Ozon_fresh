@@ -1,3 +1,5 @@
+import type { WellnessTargets } from './wellness';
+
 export const meals = ['breakfast', 'lunch', 'dinner'] as const;
 export type Meal = (typeof meals)[number];
 export const mealNames: Record<Meal, string> = {
@@ -40,6 +42,7 @@ export interface Settings {
   allergens: Allergen[] | null;
   dailyKcal: number | null;
   includedMeals?: Meal[];
+  wellnessTargets?: WellnessTargets;
   wishes: string;
   scenario: Scenario;
 }

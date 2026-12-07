@@ -82,8 +82,21 @@ export function WeekMenu({
 
   function dayNutrition(dayIndex: number) {
     const { complete, kcal, protein, fat, carbs } = prices.nutrition[dayIndex];
-    const { dailyKcal } = plan.settings;
+    const { dailyKcal, wellnessTargets } = plan.settings;
     const roundedKcal = Math.round(kcal);
+    if (wellnessTargets) {
+      const { kcal: targetKcal, protein: targetProtein, fat: targetFat, carbs: targetCarbs } = wellnessTargets;
+      return (
+        <p className="day-nutrition wellness-day">
+          {!complete && <span>Часть данных отсутствует</span>}
+          {isPhone && <span className="wellness-day-label">КБЖУ за день, факт / цель</span>}
+          <span className="day-nutrition-energy">{formatNumber(roundedKcal)} / {formatNumber(targetKcal)} ккал</span>
+          <span>Белки {Math.round(protein)} / {targetProtein} г</span>
+          <span>Жиры {Math.round(fat)} / {targetFat} г</span>
+          <span>Углеводы {Math.round(carbs)} / {targetCarbs} г</span>
+        </p>
+      );
+    }
     const remaining = dailyKcal == null ? 0 : dailyKcal - kcal;
     const outsideRange = dailyKcal != null && caloriesOutsideRange(kcal, dailyKcal) > 0;
     return (
@@ -244,8 +257,9 @@ export function WeekMenu({
               className={`day-column ${activeDay === dayIndex ? 'day-active' : ''}`}
             >
               {dayHeading(dayIndex)}
+              {plan.settings.wellnessTargets && dayNutrition(dayIndex)}
               <div className="day-meals">{included.map((meal) => mealGroup(dayIndex, meal))}</div>
-              {dayNutrition(dayIndex)}
+              {!plan.settings.wellnessTargets && dayNutrition(dayIndex)}
             </section>
           ))}
         </div>
@@ -282,6 +296,7 @@ export function WeekMenu({
       })}
       <section className="week-menu-nutrition" aria-labelledby="week-menu-nutrition-title">
         <h2 id="week-menu-nutrition-title">КБЖУ по дням</h2>
+        {plan.settings.wellnessTargets && <p className="wellness-day-label">Факт / цель</p>}
         <div className="week-menu-row">
           {plan.days.map((day, dayIndex) => (
             <div key={day.day}>

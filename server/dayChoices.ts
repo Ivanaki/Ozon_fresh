@@ -6,6 +6,8 @@ import { budgetDistance, budgetInstructions, budgetNote, budgetTarget, compareBu
 import { isHeartyDinner, isLightDinner } from './dinner';
 import { isMain, isSoup, type LunchStyle } from './lunch';
 import { automaticKcalGuide, caloriePenalty, type MealCounts } from './menuCompletion';
+import type { WellnessTargets } from '../shared/wellness';
+import { wellnessGap } from './wellnessScore';
 
 const mealByName = { завтрак: 'breakfast', обед: 'lunch', ужин: 'dinner' } as const;
 const dayInSentence = ['понедельник', 'вторник', 'среду', 'четверг', 'пятницу', 'субботу', 'воскресенье'];
@@ -280,6 +282,7 @@ function compare(a: Score, b: Score, search: Search, settings: Settings) {
   return Math.max(0, minimumRationPrice - a.price) - Math.max(0, minimumRationPrice - b.price) ||
     a.repeated - b.repeated ||
     compareCalories(a, b) ||
+    (settings.wellnessTargets ? a.gap - b.gap : 0) ||
     (search.savings ? a.price - b.price : compareBudgetPrices(a.price, b.price, settings.budget)) ||
     a.gap - b.gap ||
     (search.heartyLunch ? b.lunchKcal - a.lunchKcal : 0) ||
@@ -288,6 +291,18 @@ function compare(a: Score, b: Score, search: Search, settings: Settings) {
 }
 
 const calories = (dish: Dish) => dish.nutrition?.kcal ?? 0;
+const zeroNutrition = { kcal: 0, protein: 0, fat: 0, carbs: 0 };
+
+function changeNutrition(total: WellnessTargets, add: Dish, remove?: Dish) {
+  const added = add.nutrition ?? zeroNutrition;
+  const removed = remove?.nutrition ?? zeroNutrition;
+  return {
+    kcal: total.kcal + added.kcal - removed.kcal,
+    protein: total.protein + added.protein - removed.protein,
+    fat: total.fat + added.fat - removed.fat,
+    carbs: total.carbs + added.carbs - removed.carbs,
+  };
+}
 
 function weekDays(slots: Slot[], dishes: Dish[], count: number) {
   const days: PlanDay[] = Array.from({ length: count }, (_, i) => ({ day: i + 1, breakfast: [], lunch: [], dinner: [] }));
@@ -319,7 +334,26 @@ function calorieSeed(slots: Slot[], budget: number, direction: number) {
 
 function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: Search, previous: ReadonlySet<string>) {
   const byDay = Array<number>(rationDays(settings)).fill(0);
-  for (const [i, slot] of slots.entries()) byDay[slot.day] += calories(chosen[i]);
+  const wellness = settings.wellnessTargets;
+  const nutrition = wellness ? byDay.map(() => zeroNutrition) : undefined;
+  for (const [i, slot] of slots.entries()) {
+    byDay[slot.day] += calories(chosen[i]);
+    if (nutrition) nutrition[slot.day] = changeNutrition(nutrition[slot.day], chosen[i]);
+  }
+  function nutritionChange(index: number, dish: Dish) {
+    const current = nutrition![slots[index].day];
+    return wellnessGap(changeNutrition(current, dish, chosen[index]), wellness!) - wellnessGap(current, wellness!);
+  }
+  function pairedNutritionChange(changes: Change[]) {
+    const updated = new Map<number, WellnessTargets>();
+    for (const { index, dish } of changes) {
+      const { day } = slots[index];
+      updated.set(day, changeNutrition(updated.get(day) ?? nutrition![day], dish, chosen[index]));
+    }
+    let gap = 0;
+    for (const [day, value] of updated) gap += wellnessGap(value, wellness!) - wellnessGap(nutrition![day], wellness!);
+    return gap;
+  }
   const target = settings.dailyKcal;
   const penalty = (kcal: number) => target === null ? (kcal - automaticKcalGuide * 1.5) ** 2 : 0;
   const outsideKcal = (kcal: number) => caloriePenalty(kcal, target);
@@ -328,7 +362,8 @@ function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: 
   const used = new Set(chosen.map(dish => dish.id));
   let score: Score = {
     repeated: countRepeated(chosen, previous),
-    gap: byDay.reduce((sum, kcal) => sum + penalty(kcal), 0),
+    gap: nutrition && wellness ? nutrition.reduce((sum, day) => sum + wellnessGap(day, wellness), 0)
+      : byDay.reduce((sum, kcal) => sum + penalty(kcal), 0),
     outsideKcal: byDay.reduce((sum, kcal) => sum + outsideKcal(kcal), 0),
     price: chosen.reduce((sum, dish) => sum + dish.price, 0),
     lunchKcal: slots.reduce((sum, slot, i) => slot.meal === 'lunch' ? sum + calories(chosen[i]) : sum, 0),
@@ -349,7 +384,7 @@ function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: 
         const next = {
           repeated: score.repeated + Number(previous.has(dish.id)) - Number(previous.has(current.id)),
           price,
-          gap: score.gap - penalty(kcal) + penalty(kcal + delta),
+          gap: wellness ? score.gap + nutritionChange(i, dish) : score.gap - penalty(kcal) + penalty(kcal + delta),
           outsideKcal: score.outsideKcal - outsideKcal(kcal) + outsideKcal(kcal + delta),
           lunchKcal: score.lunchKcal + (slot.meal === 'lunch' ? delta : 0),
           heartyDinners: score.heartyDinners + Number(isHeartyDinner(dish)) - Number(isHeartyDinner(current)),
@@ -366,7 +401,8 @@ function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: 
         const delta = calories(dish) - calories(current);
         const next = {
           ...score,
-          gap: score.gap - penalty(kcal) - penalty(otherKcal) + penalty(kcal + delta) + penalty(otherKcal - delta),
+          gap: wellness ? score.gap + nutritionChange(i, dish) + nutritionChange(j, current)
+            : score.gap - penalty(kcal) - penalty(otherKcal) + penalty(kcal + delta) + penalty(otherKcal - delta),
           outsideKcal: score.outsideKcal - outsideKcal(kcal) - outsideKcal(otherKcal) + outsideKcal(kcal + delta) + outsideKcal(otherKcal - delta),
         };
         const first = { index: i, dish };
@@ -407,7 +443,7 @@ function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: 
                 : first.gap + second.gap;
               if (delta >= -1e-7 && !meetMinimum && !(sameDay && improvePrice)) continue;
               const otherDay = secondSlot.day;
-              const gap = sameDay
+              const gap = wellness ? pairedNutritionChange([first, second]) : sameDay
                 ? penalty(byDay[day] + first.kcal + second.kcal) - penalty(byDay[day])
                 : penalty(byDay[day] + first.kcal) - penalty(byDay[day]) +
                   penalty(byDay[otherDay] + second.kcal) - penalty(byDay[otherDay]);
@@ -434,7 +470,8 @@ function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: 
             const kcal = a.delta + b.delta;
             const delta = outsideKcal(byDay[day] + kcal) + outsideKcal(byDay[otherDay] - kcal) - penalties[day] - penalties[otherDay];
             if (delta >= -1e-7) continue;
-            const next = { ...score, outsideKcal: score.outsideKcal + delta };
+            const gap = wellness ? pairedNutritionChange([a.first, a.second, b.first, b.second]) : 0;
+            const next = { ...score, outsideKcal: score.outsideKcal + delta, gap: score.gap + gap };
             if (compare(next, best?.score ?? score, search, settings) < 0) {
               best = { score: next, changes: [a.first, a.second, b.first, b.second] };
             }
@@ -445,7 +482,9 @@ function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: 
     if (!best) break;
     for (const { index } of best.changes) used.delete(chosen[index].id);
     for (const { index, dish } of best.changes) {
-      byDay[slots[index].day] += calories(dish) - calories(chosen[index]);
+      const { day } = slots[index];
+      byDay[day] += calories(dish) - calories(chosen[index]);
+      if (nutrition) nutrition[day] = changeNutrition(nutrition[day], dish, chosen[index]);
       chosen[index] = dish;
       used.add(dish.id);
     }
@@ -456,7 +495,7 @@ function improveWeek(slots: Slot[], chosen: Dish[], settings: Settings, search: 
   score.outsideKcal = byDay.reduce((sum, kcal) => sum + outsideKcal(kcal), 0);
   const names = byDay.map((): Record<Meal, string[]> => ({ breakfast: [], lunch: [], dinner: [] }));
   for (const [i, slot] of slots.entries()) names[slot.day][slot.meal].push(chosen[i].name);
-  return { days: weekDays(slots, chosen, byDay.length), names, calories: byDay, score, count: chosen.length };
+  return { days: weekDays(slots, chosen, byDay.length), names, calories: byDay, nutrition, score, count: chosen.length };
 }
 
 const selection = z.object({
@@ -560,18 +599,22 @@ function completeCalories(
   const days = week.days.map(day => ({ ...day, breakfast: [...day.breakfast], lunch: [...day.lunch], dinner: [...day.dinner] }));
   const names = week.names.map(day => ({ breakfast: [...day.breakfast], lunch: [...day.lunch], dinner: [...day.dinner] }));
   const score = { ...week.score, price: bestPrice, outsideKcal: bestPenalty };
+  const nutrition = week.nutrition?.slice();
   let count = week.count;
   for (const [day, { dishes }] of best.entries()) {
     for (const dish of dishes) {
       days[day][dish.meal].push(dish.id);
       names[day][dish.meal].push(dish.name);
+      if (nutrition) nutrition[day] = changeNutrition(nutrition[day], dish);
       if (dish.meal === 'lunch') score.lunchKcal += calories(dish);
       score.heartyDinners += Number(isHeartyDinner(dish));
       score.mainCourses += Number(!isMealComplement(dish));
       count++;
     }
   }
-  return { days, names, calories: best.map(option => option.kcal), score, count };
+  const wellness = settings.wellnessTargets;
+  if (wellness && nutrition) score.gap = nutrition.reduce((sum, day) => sum + wellnessGap(day, wellness), 0);
+  return { days, names, calories: best.map(option => option.kcal), nutrition, score, count };
 }
 
 function weekVariants(groups: Record<Meal, Dish[]>, settings: Settings, schedule: Schedule, previous: ReadonlySet<string>, allowExtras = false) {
@@ -732,6 +775,7 @@ export function prepareWeekChoices(groups: Record<Meal, Dish[]>, settings: Setti
       ? 'Выбери один готовый рацион на ' + rationDays(settings) + ' дня. В каждом варианте все блюда разные. '
       : 'Выбери один готовый рацион на пять дней. В каждом варианте все блюда за неделю разные. ') +
       'Верни числовой ID из weeks в поле selected_week и короткий comment по-русски. ' +
+      (settings.wellnessTargets ? 'Сравни каждый день с daily_nutrition_target по калориям, белкам, жирам и углеводам. ' : '') +
       (target === null ? '' : 'Обе границы daily_kcal_range включены. Варианты уже отобраны по выходу за границы каждого дня. Все суммы в диапазоне равноценны по калориям. ') +
       (included.length < meals.length ? 'Пожелания и цель по калориям относятся только к included_meals. ' : '') +
       'Учитывай пожелания. В сопоставимых вариантах предпочитай больше полноценных ужинов. ' + budgetInstructions,
@@ -749,12 +793,13 @@ export function prepareWeekChoices(groups: Record<Meal, Dish[]>, settings: Setti
       ...(included.length < meals.length && { included_meals: included }),
       budget_target: budgetTarget(settings.budget),
       daily_kcal_target: target,
+      ...(settings.wellnessTargets && { daily_nutrition_target: settings.wellnessTargets }),
       ...(target !== null && { daily_kcal_range: dailyCalorieRange(target) }),
       wishes: settings.wishes,
       ...(settings.shortOrder && { day_names: rationDayNames(settings) }),
       weeks: weeks.map((week, i) => ({
         id: i + 1, price: week.score.price, distinct_dishes: week.count, hearty_dinners: week.score.heartyDinners,
-        days: week.names.map((day, d) => ({ ...day, kcal: week.calories[d] })),
+        days: week.names.map((day, d) => ({ ...day, kcal: week.calories[d], ...week.nutrition?.[d] })),
       })),
     },
   };

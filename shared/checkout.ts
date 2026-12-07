@@ -4,6 +4,7 @@ export { addCalendarDays, moscowDate } from './calendar';
 import { byId } from './catalog';
 import { dietSettingsSchema } from './dietSettings';
 import { exclusions, getIncludedMeals, meals, rationDays, type Plan } from './types';
+import { wellnessTargetsSchema } from './wellness';
 
 function formatTime(minutes: number) {
   const hours = (Math.floor(minutes / 60) % 24).toString().padStart(2, '0');
@@ -177,6 +178,7 @@ export function createDemoOrder(plan: Plan, checkout: Checkout, now = new Date()
 
 const settingsSchema = z.object({
   ...dietSettingsSchema.shape,
+  wellnessTargets: wellnessTargetsSchema.optional(),
   budget: z.number().int().min(300).max(15000),
   exclusions: z.array(z.enum(exclusions)),
   wishes: z.string(),
