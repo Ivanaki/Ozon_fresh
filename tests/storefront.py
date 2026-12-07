@@ -36,6 +36,7 @@ with sync_playwright() as p:
     expect_disabled_group(page, '.store-promo-grid > button:has(img)', 2)
     expect_disabled_group(page, '.store-stacked-promos > button', 2)
     expect(page.locator('.store-promo-grid > .weekly-integration')).to_be_visible()
+    expect(page.locator('.store-promo-grid').get_by_text('ИИ-подбор', exact=True)).to_be_visible()
     expect(page.locator('.desktop-storefront > .weekly-integration')).to_be_visible()
     expect_disabled_group(page, '.store-quick-grid > button', 6)
     expect_disabled_group(page, '.store-category-bar > button', 8)
@@ -89,6 +90,10 @@ with sync_playwright() as p:
     expect(page.get_by_role('heading', name='Вся готовая еда', exact=True)).to_be_visible()
     page.get_by_role('button', name='Продукты', exact=True).click()
     capture(page, 'mobile')
+    page.get_by_role('button', name='Открыть рацион', exact=True).dblclick()
+    expect(page.get_by_role('heading', name='Рацион на неделю', exact=True)).to_be_focused()
+    expect(page.get_by_text('ИИ-подбор', exact=True)).to_be_visible()
+    page.get_by_role('button', name='Продукты', exact=True).click()
     for heading in ['Хлеб и выпечка', 'Молочное и яйца', 'Вода и напитки', 'И ещё много всего']:
         page.get_by_role('heading', name=heading, exact=True).evaluate('(e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 78)')
         capture(page, 'mobile-' + str(['Хлеб и выпечка', 'Молочное и яйца', 'Вода и напитки', 'И ещё много всего'].index(heading)))

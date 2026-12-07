@@ -19,6 +19,7 @@ import {
   Minus,
   Plus,
   ShoppingBasket,
+  Sparkles,
   Trash2,
   Truck,
 } from 'lucide-react';
@@ -459,10 +460,17 @@ export function WeeklyOverview({
         rationDeliveryStatus(paid.ration, index) !== 'Доставлено'
     );
   const featuredDraft = paid ? undefined : drafts.find(({ week }) => week === nearest);
+  const isNewRation = !paid && !featuredDraft;
   return (
-    <section className="shop-page weekly-overview">
+    <section
+      className="shop-page weekly-overview"
+      onClickCapture={(event) => {
+        // A second click on the storefront banner can land on an order button here.
+        if (event.detail > 1) event.stopPropagation();
+      }}
+    >
       <h1 tabIndex={-1}>Рацион на неделю</h1>
-      <div className="weekly-overview-feature">
+      <div className={`weekly-overview-feature${isNewRation ? ' weekly-overview-ai' : ''}`}>
         <div>
           {paid ? (
             <>
@@ -503,15 +511,24 @@ export function WeeklyOverview({
             </>
           ) : (
             <>
+              <span className="weekly-ai-label">
+                <Sparkles size={14} aria-hidden="true" /> ИИ-подбор
+              </span>
               <h2>Готовое меню на пять дней</h2>
-              <p>Выберите блюда на будни. Привезём рацион за две доставки.</p>
-              <button className="primary" onClick={() => onWeek(nearest)}>
-                Подобрать рацион <ChevronRight size={18} />
-              </button>
+              <p>ИИ подберёт блюда по вашим предпочтениям. Привезём за две доставки.</p>
             </>
           )}
         </div>
-        <img src="/images/salad.webp" alt="" />
+        {isNewRation ? (
+          <>
+            <button type="button" className="primary" onClick={() => onWeek(nearest)}>
+              Подобрать рацион <ChevronRight size={18} aria-hidden="true" />
+            </button>
+            <img src="/storefront/ration-robot.webp" width={760} height={728} alt="" />
+          </>
+        ) : (
+          <img src="/images/salad.webp" alt="" />
+        )}
       </div>
       <section className="shop-panel weekly-next">
         <h2>Короткий заказ на 2 или 3 дня</h2>

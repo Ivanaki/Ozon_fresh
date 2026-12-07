@@ -181,36 +181,34 @@ const quick = [
 
 function WeeklyEntry({
   start,
-  variant = 'banner',
+  promo = false,
 }: {
   start: () => void;
-  variant?: 'banner' | 'compact' | 'promo';
+  promo?: boolean;
 }) {
   return (
-    <section className={`weekly-integration weekly-${variant}`}>
-      <div className="weekly-integration-copy">
-        {variant !== 'promo' && (
-          <span className="weekly-new">
-            <Sparkles size={14} />
-            Новое в Ozon fresh
-          </span>
-        )}
+    <article className={promo ? 'weekly-integration weekly-promo' : 'weekly-integration'}>
+      <header className="weekly-integration-heading">
+        <span className="weekly-ai-label">
+          <Sparkles size={14} aria-hidden="true" /> ИИ-подбор
+        </span>
         <h2>Рацион на неделю</h2>
-        <p>Меню на 5 будней или короткий заказ на 2–3 дня</p>
-        <button className="primary" onClick={start}>
+      </header>
+      <p>Меню на 5 будней или заказ на 2–3&nbsp;дня</p>
+      <footer>
+        <button type="button" className="primary" onClick={start}>
           Открыть рацион
-          <ArrowRight size={18} />
+          <ArrowRight size={18} aria-hidden="true" />
         </button>
-      </div>
-      {variant === 'promo' ? (
-        <img className="weekly-promo-dish" src="/storefront/promo-weekly-salmon.webp" alt="" />
-      ) : (
-        <div className="weekly-integration-images">
-          <img src="/images/salad.webp" alt="" />
-          <img src="/images/pancakes.webp" alt="" />
-        </div>
-      )}
-    </section>
+      </footer>
+      <img
+        className="weekly-integration-robot"
+        src="/storefront/ration-robot.webp"
+        width={760}
+        height={728}
+        alt=""
+      />
+    </article>
   );
 }
 const products = [
@@ -353,7 +351,7 @@ function DesktopStorefront({
       </nav>
       <section className="store-promo-panel store-white">
         <div className="store-promo-grid">
-          <WeeklyEntry variant="promo" start={start} />
+          <WeeklyEntry promo start={start} />
           <div className="store-stacked-promos">
             <button type="button" disabled>
               <img src={image('promo-meat')} alt="Мясная лавка" />
@@ -664,7 +662,7 @@ function MobileStorefront({
           />
         </section>
         <div className="native-weekly-wrap">
-          <WeeklyEntry variant="compact" start={start} />
+          <WeeklyEntry start={start} />
         </div>
         <section className="native-section">
           <h2>Основное меню</h2>
@@ -689,7 +687,7 @@ function MobileStorefront({
         <MobileTiles tiles={lifestyle} onReady={() => onTab('ready')} priority />
       </section>
       <div className="native-weekly-wrap">
-        <WeeklyEntry variant="compact" start={start} />
+        <WeeklyEntry start={start} />
       </div>
       <StoreProducts onProduct={onProduct} onAdd={onAdd} />
       {mobileSections.map((section) => (
