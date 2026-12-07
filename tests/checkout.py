@@ -91,9 +91,9 @@ with sync_playwright() as pw:
     first_delivery, second_delivery = deliveries.all()
     for delivery in (first_delivery, second_delivery):
         slots = delivery.get_by_role('radio')
-        expect(slots).to_have_count(32)
-        expect(slots.nth(0)).to_have_accessible_name('08:00–08:30')
-        expect(slots.nth(1)).to_have_accessible_name('08:30–09:00')
+        expect(slots).to_have_count(36)
+        expect(slots.nth(0)).to_have_accessible_name('07:00–07:30')
+        expect(slots.nth(1)).to_have_accessible_name('07:30–08:00')
     later = first_delivery.locator('.shop-slot-arrow').last
     earlier = first_delivery.locator('.shop-slot-arrow').first
     first_track = first_delivery.locator('.shop-ration-slot-list')
@@ -149,7 +149,8 @@ with sync_playwright() as pw:
     selected_card.click()
     expect(first_delivery.get_by_role('radio', name='10:00–10:30')).to_be_checked()
     expect(selected_card).to_have_css('border-top-color', 'rgb(0, 91, 255)')
-    expect(first_track).to_have_js_property('scrollLeft', step * 4)
+    selected_offset = selected_card.evaluate('label => label.offsetLeft - label.parentElement.firstElementChild.offsetLeft')
+    expect(first_track).to_have_js_property('scrollLeft', selected_offset)
     assert_slot_visible(selected_card)
 
     page.emulate_media(reduced_motion='reduce')
@@ -159,17 +160,17 @@ with sync_playwright() as pw:
             break
         later.click()
     expect(later).to_be_hidden()
-    last_slot = first_delivery.get_by_text('23:30–23:59', exact=True)
+    last_slot = first_delivery.locator('label').filter(has_text='00:30–01:00')
     assert_slot_visible(last_slot)
     last_slot.click()
-    expect(first_delivery.get_by_role('radio', name='23:30–23:59')).to_be_checked()
+    expect(first_delivery.get_by_role('radio', name=re.compile(r'^00:30–01:00'))).to_be_checked()
     expect(second_delivery.locator('input:checked')).to_have_count(0)
     page.emulate_media(reduced_motion='no-preference')
     page.get_by_role('button', name='В корзину', exact=True).click()
     expect(page.get_by_role('heading', name='Корзина', exact=True)).to_be_visible()
     expect(page.get_by_role('radio', name='За час')).to_be_checked()
     cart_rows = page.locator('.cart-ration .shop-delivery-row')
-    expect(cart_rows.first.get_by_role('radio', name='23:30–23:59')).to_be_checked()
+    expect(cart_rows.first.get_by_role('radio', name=re.compile(r'^00:30–01:00'))).to_be_checked()
     page.get_by_role('button', name='Перейти к оформлению').click()
     expect(page.get_by_role('alert')).to_contain_text('Выберите время для обеих доставок')
     second_control = page.locator('#ration-slot-' + first_week + '-1')
@@ -178,12 +179,12 @@ with sync_playwright() as pw:
     second_later = cart_rows.nth(1).get_by_role('button', name=re.compile('^Более позднее время'))
     second_later.scroll_into_view_if_needed()
     expect(second_later).to_be_in_viewport(ratio=1)
-    assert_slot_visible(cart_rows.first.get_by_text('23:30–23:59', exact=True))
+    assert_slot_visible(cart_rows.first.locator('label').filter(has_text='00:30–01:00'))
     second_control.press('ArrowLeft')
-    second_last_slot = cart_rows.nth(1).get_by_role('radio', name='23:30–23:59')
+    second_last_slot = cart_rows.nth(1).get_by_role('radio', name=re.compile(r'^00:30–01:00'))
     expect(second_last_slot).to_be_checked()
     second_last_slot.press('ArrowLeft')
-    expect(cart_rows.nth(1).get_by_role('radio', name='23:00–23:30')).to_be_checked()
+    expect(cart_rows.nth(1).get_by_role('radio', name=re.compile(r'^00:00–00:30'))).to_be_checked()
     page.set_viewport_size({'width': 1440, 'height': 1000})
 
     page.get_by_role('button', name='Добавить рацион на другую неделю').click()
@@ -221,11 +222,17 @@ with sync_playwright() as pw:
     page.get_by_role('button', name=re.compile(r'^Оплатить .+ ₽$')).click()
     expect(page.get_by_role('heading', name='Заказ оплачен')).to_be_visible()
     expect(page.get_by_text('Запланирована', exact=True)).to_have_count(4)
+    tuesday = page.evaluate('''week => {
+        const date = new Date(week + 'T12:00:00Z');
+        date.setUTCDate(date.getUTCDate() + 1);
+        return new Intl.DateTimeFormat('ru-RU', {weekday: 'long', month: 'long', day: 'numeric', timeZone: 'Europe/Moscow'}).format(date);
+    }''', first_week)
+    expect(page.locator('.shop-date').first).to_have_text(tuesday + ', 00:30–01:00')
     assert page.get_by_role('button', name='Изменить меню').count() == 0
     shop = saved(page)['shop']
     assert not shop['cart'] and not shop['products']
     assert len(shop['orders']) == 1 and len(shop['orders'][0]['rations']) == 2
-    assert shop['orders'][0]['rations'][0]['slots'] == ['23:30–23:59', '23:00–23:30']
+    assert shop['orders'][0]['rations'][0]['slots'] == ['00:30–01:00', '00:00–00:30']
     order_id = shop['orders'][0]['id']
     page.reload(wait_until='networkidle')
     expect(page.get_by_role('heading', name=f'Заказ № {order_id}')).to_be_visible()

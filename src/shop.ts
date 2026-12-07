@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import {
   addCalendarDays,
+  deliveryDayOptions,
+  deliverySlotDate,
   deliverySlots,
   moscowDate,
   nextDeliveryDates,
+  previousLastSlot,
   restoreDeliveryAddress,
   restoreDraftSlots,
   restoreOrder,
@@ -17,9 +20,9 @@ import type { Plan, ShortOrder } from '../shared/types';
 
 // Short orders use the same positions for today and tomorrow, with one selection in total.
 export type Slots = [string, string];
-const morningSlots = deliverySlots.filter(slot => slot.split('–')[1] <= '12:00');
+const morningSlots = deliverySlots.filter(slot => slot >= '07:00' && slot < '12:00');
 const legacyShortSlots = ['18:00–22:00', '08:00–11:00'] as const;
-export type Ration = { week: string; plan: Plan; slots: Slots };
+export type Ration = { week: string; plan: Plan; slots: Slots; shortDeliveryDate?: string };
 export type Product = { image: string; name: string; price: number };
 type ProductLine = Product & { quantity: number; selected: boolean };
 type OrderProduct = Omit<ProductLine, 'selected'>;
@@ -78,12 +81,16 @@ export function rationDeliveryIndices(ration: Ration): readonly (0 | 1)[] {
 }
 
 export function shortDeliveryOptions(short: ShortOrder, now = new Date()) {
-  return ([0, 1] as const).map(index => {
-    const date = addCalendarDays(short.startDate, index - 1);
-    const slots = (index === 0 ? deliverySlots : morningSlots)
-      .filter(slot => +now <= deliveryInstant(date, slot.split('–')[0]));
-    return { index, date, label: index === 0 ? 'Сегодня' : 'Завтра утром', slots };
-  });
+  const today = addCalendarDays(short.startDate, -1);
+  const daySlots = deliveryDayOptions(today);
+  const earlyNight = daySlots.filter(option => option.date !== today).map(({ slot }) => ({ slot, date: today }));
+  const upcoming = [...earlyNight, ...daySlots].filter(({ slot, date }) =>
+    +now <= deliveryInstant(date, slot.split('–')[0]));
+  return [
+    { index: 0, date: today, label: 'Сегодня и ночью', slots: upcoming },
+    { index: 1, date: short.startDate, label: 'Завтра утром',
+      slots: morningSlots.map(slot => ({ slot, date: short.startDate })) },
+  ] as const;
 }
 
 function deliveryInstant(date: string, time: string) {
@@ -92,9 +99,9 @@ function deliveryInstant(date: string, time: string) {
 
 export function rationDeliveryDate(ration: Ration, index: 0 | 1) {
   const short = ration.plan.settings.shortOrder;
-  return short
-    ? addCalendarDays(short.startDate, index - 1)
-    : addCalendarDays(ration.week, index * 2);
+  if (short && ration.shortDeliveryDate) return ration.shortDeliveryDate;
+  const deliveryDay = short ? addCalendarDays(short.startDate, index - 1) : addCalendarDays(ration.week, index * 2);
+  return deliverySlotDate(deliveryDay, ration.slots[index]);
 }
 
 export function missingDeliverySlot(ration: Ration, now = new Date()) {
@@ -102,7 +109,8 @@ export function missingDeliverySlot(ration: Ration, now = new Date()) {
   if (!short) return rationDeliveryIndices(ration).find(index => !deliverySlots.includes(ration.slots[index]));
   const options = shortDeliveryOptions(short, now);
   if (ration.slots.filter(Boolean).length === 1 &&
-      options.some(({ index, slots }) => slots.includes(ration.slots[index]))) return undefined;
+      options.some(({ index, slots }) => slots.some(({ slot, date }) =>
+        slot === ration.slots[index] && date === rationDeliveryDate(ration, index)))) return undefined;
   return options.find(option => option.slots.length > 0)?.index ?? 0;
 }
 
@@ -190,6 +198,7 @@ const mondaySchema = z.iso.date().refine((date) => new Date(`${date}T12:00:00Z`)
 const rationSchema = z.object({
   week: z.string(),
   plan: z.unknown(),
+  shortDeliveryDate: z.iso.date().optional(),
   slots: z.union([
     savedDeliverySlotsSchema,
     z.tuple([z.enum(legacyShortSlots), z.literal('')]),
@@ -231,6 +240,8 @@ function restoresPaidSlots(ration: Ration, paidAt: Date) {
     const end = slot.split('–')[1];
     return +paidAt < deliveryInstant(rationDeliveryDate(ration, index), end);
   }
+  if (index === 0 && slot === previousLastSlot)
+    return +paidAt <= deliveryInstant(rationDeliveryDate(ration, index), slot.split('–')[0]);
   return missingDeliverySlot(ration, paidAt) === undefined;
 }
 
@@ -251,7 +262,7 @@ export function restoreShop(value: unknown): Shop | null {
         : ration.slots;
       const [today, tomorrow] = slots;
       const valid = ration.week === shortRationKey(short) && !(today && tomorrow) &&
-        (!today || deliverySlots.includes(today) || today === legacyShortSlots[0]) &&
+        (!today || deliverySlots.includes(today) || today === previousLastSlot || today === legacyShortSlots[0]) &&
         (!tomorrow || morningSlots.includes(tomorrow) || tomorrow === legacyShortSlots[1]);
       return valid ? [{ ...ration, plan, slots }] : [];
     });
@@ -298,7 +309,8 @@ export function migrateOrder(value: unknown): ShopOrder | null {
 export function rationDeliveryStatus(ration: Ration, index: 0 | 1, now = new Date()) {
   const day = rationDeliveryDate(ration, index);
   const [start, end] = ration.slots[index].split('–');
-  if (+now >= deliveryInstant(day, end)) return 'Доставлено';
+  const endDate = end < start ? addCalendarDays(day, 1) : day;
+  if (+now >= deliveryInstant(endDate, end)) return 'Доставлено';
   if (+now >= deliveryInstant(day, start)) return 'В пути';
   return day === moscowDate(now) ? 'Ожидается сегодня' : 'Запланирована';
 }

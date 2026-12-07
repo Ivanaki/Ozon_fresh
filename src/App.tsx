@@ -282,7 +282,7 @@ export default function App({
       const slots: Slots = current.drafts[target]?.slots ?? ['', ''];
       return {
         ...current,
-        drafts: { ...current.drafts, [target]: { week: target, plan: next, slots } },
+        drafts: { ...current.drafts, [target]: { ...current.drafts[target], week: target, plan: next, slots } },
       };
     });
   }
@@ -482,13 +482,13 @@ export default function App({
     }
   }
 
-  function setSlot(target: string, index: 0 | 1, slot: string) {
+  function setSlot(target: string, index: 0 | 1, slot: string, shortDeliveryDate?: string) {
     setShop((current) => {
       const draft = current.drafts[target];
       if (!draft) return current;
       const slots: Slots = draft.plan.settings.shortOrder ? ['', ''] : [...draft.slots];
       slots[index] = slot;
-      return { ...current, drafts: { ...current.drafts, [target]: { ...draft, slots } } };
+      return { ...current, drafts: { ...current.drafts, [target]: { ...draft, slots, shortDeliveryDate } } };
     });
     setCheckoutIssue('');
     setMissingSlots(false);
@@ -1015,7 +1015,7 @@ export default function App({
               <RationSchedule
                 key={week}
                 ration={ration}
-                onSlot={(index, slot) => setSlot(week, index, slot)}
+                onSlot={(index, slot, date) => setSlot(week, index, slot, date)}
               />
             </section>
             {plan.changes === 0 && plan.budgetNote && (

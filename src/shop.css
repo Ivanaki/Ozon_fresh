@@ -469,6 +469,16 @@
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
+.shop-ration-slot-list label:has(.shop-slot-date) {
+  flex-direction: column;
+  gap: 0;
+  padding-block: 4px;
+}
+.shop-ration-slot-list .shop-slot-date {
+  color: #536477;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
 @media (hover: hover) {
   .shop-ration-slot-list:not([data-dragging]) label:hover:not(:has(:checked)) {
     background: #edf2f7;

@@ -11,6 +11,7 @@ import {
   emptyShop,
   rationDeliveryDate,
   rationDeliveryIndices,
+  rationDeliveryStatus,
   restoreShop,
   shortDeliveryOptions,
   shortOrderStartingTomorrow,
@@ -54,8 +55,8 @@ test('one slot covers the short order and is persisted with the original deliver
   const plan = await createPlan({ ...defaultSettings, budget: 1600, shortOrder },
     async () => ({ selected_week: 1, comment: 'Готовый рацион.' }));
   const week = shortRationKey(shortOrder);
-  const shop = (slots: Slots) => {
-    const ration: Ration = { week, plan, slots };
+  const shop = (slots: Slots, shortDeliveryDate?: string) => {
+    const ration: Ration = { week, plan, slots, ...(shortDeliveryDate && { shortDeliveryDate }) };
     return { ...emptyShop, address: demoAddress, drafts: { [week]: ration }, cart: { [week]: true } };
   };
   const morning = '08:00–08:30';
@@ -81,6 +82,21 @@ test('one slot covers the short order and is persisted with the original deliver
 
   assert.equal(completePayment(shop(['', morning]), new Date('2026-12-09T21:00:00Z')), null);
 
+  const night = completePayment(shop(['00:30–01:00', ''], '2026-12-10'), wednesday)!;
+  const [delivery] = restoreShop(night.shop)!.orders[0].rations;
+  assert.equal(rationDeliveryDate(delivery, 0), '2026-12-10');
+  assert.equal(rationDeliveryStatus(delivery, 0, new Date('2026-12-09T21:15:00Z')), 'Ожидается сегодня');
+  assert.equal(rationDeliveryStatus(delivery, 0, new Date('2026-12-09T21:31:00Z')), 'В пути');
+  assert.equal(rationDeliveryStatus(delivery, 0, new Date('2026-12-09T22:00:00Z')), 'Доставлено');
+
+  const justAfterMidnight = new Date('2026-12-08T21:15:00Z');
+  const tonight = completePayment(shop(['00:30–01:00', ''], '2026-12-09'), justAfterMidnight)!;
+  assert.equal(rationDeliveryDate(restoreShop(tonight.shop)!.orders[0].rations[0], 0), '2026-12-09');
+
+  const crossing = completePayment(shop(['23:30–00:00', ''], '2026-12-09'), wednesday)!;
+  assert.equal(rationDeliveryStatus(crossing.order.rations[0], 0, new Date('2026-12-09T20:45:00Z')), 'В пути');
+  assert.equal(rationDeliveryStatus(crossing.order.rations[0], 0, new Date('2026-12-09T21:00:00Z')), 'Доставлено');
+
   // The earlier single broad window remains readable in a paid order, while a draft needs a new slot.
   const legacy: Slots = ['08:00–11:00', ''];
   assert.equal(completePayment(shop(legacy), wednesday), null);
@@ -96,17 +112,20 @@ test('today starts at the next half hour and tomorrow ends at noon in Moscow', (
   const now = new Date('2026-12-09T12:12:00Z');
   const short = shortOrderStartingTomorrow(2, now);
   const [today, tomorrow] = shortDeliveryOptions(short, now);
-  assert.deepEqual(today.slots.slice(0, 2), ['15:30–16:00', '16:00–16:30']);
-  assert.equal(today.slots.at(-1), '23:30–23:59');
-  assert.equal(tomorrow.slots.length, 8);
-  assert.equal(tomorrow.slots[0], '08:00–08:30');
-  assert.equal(tomorrow.slots.at(-1), '11:30–12:00');
+  assert.deepEqual(today.slots.slice(0, 2).map(({ slot }) => slot), ['15:30–16:00', '16:00–16:30']);
+  assert.deepEqual(today.slots.at(-1), { slot: '00:30–01:00', date: '2026-12-10' });
+  assert.equal(tomorrow.slots.length, 10);
+  assert.equal(tomorrow.slots[0].slot, '07:00–07:30');
+  assert.equal(tomorrow.slots.at(-1)?.slot, '11:30–12:00');
 
-  const early = shortDeliveryOptions(short, new Date('2026-12-09T04:30:00Z'));
-  assert.equal(early[0].slots[0], '08:00–08:30');
-  assert.equal(early[1].slots[0], '08:00–08:30');
-  assert.equal(shortDeliveryOptions(short, new Date('2026-12-09T20:30:00Z'))[0].slots.length, 1);
-  assert.equal(shortDeliveryOptions(short, new Date('2026-12-09T20:31:00Z'))[0].slots.length, 0);
+  const early = shortDeliveryOptions(short, new Date('2026-12-09T03:30:00Z'));
+  assert.equal(early[0].slots[0].slot, '07:00–07:30');
+  const late = shortDeliveryOptions(short, new Date('2026-12-09T20:31:00Z'));
+  assert.deepEqual(late[0].slots.map(({ slot }) => slot), ['00:00–00:30', '00:30–01:00']);
+
+  const afterMidnight = shortDeliveryOptions(short, new Date('2026-12-08T21:15:00Z'));
+  assert.deepEqual(afterMidnight[0].slots[0], { slot: '00:30–01:00', date: '2026-12-09' });
+  assert.deepEqual(afterMidnight[0].slots.at(-1), { slot: '00:30–01:00', date: '2026-12-10' });
 });
 
 test('short orders cross month and year boundaries in Moscow and reject an impossible budget', async () => {

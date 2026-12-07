@@ -6,25 +6,40 @@ import { dietSettingsSchema } from './dietSettings';
 import { exclusions, getIncludedMeals, meals, rationDays, type Plan } from './types';
 
 function formatTime(minutes: number) {
-  const hours = Math.floor(minutes / 60).toString().padStart(2, '0');
+  const hours = (Math.floor(minutes / 60) % 24).toString().padStart(2, '0');
   const remainder = (minutes % 60).toString().padStart(2, '0');
   return `${hours}:${remainder}`;
 }
 
-const lastSlotEnd = 23 * 60 + 59;
 const slotDuration = 30;
+const openMinute = 7 * 60;
+const closeMinute = 25 * 60;
+const priorCloseMinute = 23 * 60 + 59;
 
-function buildDeliverySlots(firstStart: number, lastStart: number, step: number) {
+function buildDeliverySlots(firstStart: number, lastStart: number, step: number, close: number) {
   return Array.from({ length: (lastStart - firstStart) / step + 1 }, (_, index) => {
     const start = firstStart + index * step;
-    return `${formatTime(start)}–${formatTime(Math.min(start + slotDuration, lastSlotEnd))}`;
+    return formatTime(start) + '–' + formatTime(Math.min(start + slotDuration, close));
   });
 }
 
-export const deliverySlots: readonly string[] = buildDeliverySlots(8 * 60, 23 * 60 + 30, slotDuration);
+export const deliverySlots: readonly string[] = buildDeliverySlots(
+  openMinute, closeMinute - slotDuration, slotDuration, closeMinute
+);
+
+export function deliverySlotDate(deliveryDay: string, slot: string) {
+  return slot.startsWith('00:') ? addCalendarDays(deliveryDay, 1) : deliveryDay;
+}
+
+export type DeliverySlot = { date: string; slot: string };
+
+export function deliveryDayOptions(day: string): DeliverySlot[] {
+  return deliverySlots.map(slot => ({ slot, date: deliverySlotDate(day, slot) }));
+}
 
 // Previously selected slots must still load from drafts and order history.
-const previousDeliverySlots = buildDeliverySlots(7 * 60, 23 * 60 + 20, 20);
+export const previousLastSlot = '23:30–23:59';
+const previousDeliverySlots = [...buildDeliverySlots(openMinute, 23 * 60 + 20, 20, priorCloseMinute), previousLastSlot];
 const legacyDeliverySlots = [
   ['07:00–09:00', '09:00–11:00', '11:00–13:00'],
   ['16:00–18:00', '18:00–20:00', '20:00–22:00'],

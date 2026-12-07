@@ -69,16 +69,16 @@ test('address, test card and each independent delivery slot are required', () =>
   assert.deepEqual(Object.keys(checkoutErrors(invalid, now)), ['address', 'slot0', 'slot1']);
   assert.throws(() => createDemoOrder(plan(), invalid, now));
 });
-test('delivery slots start every half hour from 08:00 and end at 23:59', () => {
+test('delivery slots run in half-hour intervals from 07:00 through 01:00 the next day', () => {
   const minutes = (time: string) => {
     const [hour, minute] = time.split(':').map(Number);
     return hour * 60 + minute;
   };
-  assert.equal(deliverySlots.length, 32);
+  assert.equal(deliverySlots.length, 36);
   deliverySlots.forEach((slot, index) => {
     const [start, end] = slot.split('–').map(minutes);
-    assert.equal(start, 8 * 60 + index * 30);
-    assert.equal(end, Math.min(start + 30, 23 * 60 + 59));
+    assert.equal(start, (7 * 60 + index * 30) % (24 * 60));
+    assert.equal(end, (start + 30) % (24 * 60));
   });
 });
 test('card form accepts only test numbers, non-expired months and test CVC', () => {
