@@ -31,6 +31,13 @@ with sync_playwright() as p:
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(BASE)
+    phone = page.frame_locator('iframe[title="Телефонная версия Ozon Fresh"]')
+    expect(phone.get_by_role('navigation', name='Мобильная навигация')).to_be_visible()
+    expect(page.get_by_role('button', name='Телефон', exact=True)).to_have_attribute('aria-pressed', 'true')
+    page.keyboard.press('Tab')
+    computer = page.get_by_role('button', name='Компьютер', exact=True)
+    expect(computer).to_be_focused()
+    computer.press('Enter')
     expect(page.get_by_role('heading', name='Ozon fresh', exact=True)).to_be_visible()
     capture(page, 'desktop')
     expect_disabled_group(page, '.store-promo-grid > button:has(img)', 2)
@@ -51,7 +58,6 @@ with sync_playwright() as p:
     expect(page.get_by_role('button', name='Заказы', exact=True)).to_be_enabled()
     expect(page.get_by_role('button', name='Корзина', exact=True)).to_be_enabled()
     page.get_by_role('button', name='Телефонная версия', exact=True).click()
-    phone = page.frame_locator('iframe')
     expect(phone.get_by_role('navigation', name='Мобильная навигация')).to_be_visible()
     expect(phone.get_by_role('button', name='Панель показа')).to_have_count(0)
     expect(phone.locator('.native-bottom-nav .active')).to_have_text('Продукты')
@@ -69,6 +75,10 @@ with sync_playwright() as p:
     expect(phone.get_by_role('heading', name='Вся готовая еда', exact=True)).to_be_visible()
     expect(phone.locator('.native-bottom-nav .active')).to_have_text('Готовое')
     capture(page, 'phone-ready', phone)
+    page.set_viewport_size({'width':768, 'height':844})
+    switch = page.locator('.phone-preview-switch').bounding_box()
+    bounds = page.locator('.phone-device').bounding_box()
+    assert switch['y'] + switch['height'] < bounds['y'], 'The switch overlaps the phone frame'
     page.get_by_role('button', name='Компьютер', exact=True).click()
     for width in [360, 390, 430, 768, 1024, 1440, 1707]:
         page.set_viewport_size({'width':width, 'height':844})
@@ -82,6 +92,8 @@ with sync_playwright() as p:
                     f'{width}px: cropped promo {image.get_attribute("src")}'
                 )
     page.set_viewport_size({'width':390, 'height':844})
+    page.goto(BASE)
+    expect(page.locator('iframe')).to_have_count(0)
     page.get_by_role('button', name='Продукты', exact=True).click()
     expect(page.locator('.native-bottom-nav .active')).to_have_text('Продукты')
     expect(page.get_by_role('button', name='Уютные вечера', exact=True)).to_be_disabled()

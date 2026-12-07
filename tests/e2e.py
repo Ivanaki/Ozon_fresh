@@ -2,7 +2,7 @@
 import json, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from demo_url import BASE
+from demo_url import DESKTOP
 from checkout_flow import add_ration, fill_checkout, pay, saved_plan
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -27,7 +27,7 @@ with sync_playwright() as p:
     page=context.new_page(); errors=[]; requests=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('request',lambda r:requests.append(r.url) if '/api/plan' in r.url else None)
-    page.goto(f'{BASE}?demo=1');page.wait_for_load_state('networkidle')
+    page.goto(f'{DESKTOP}&demo=1');page.wait_for_load_state('networkidle')
     page.screenshot(path=str(OUT/'desktop-home.png'),full_page=True)
     assert page.locator('img').evaluate_all('''(imgs)=>imgs.filter(i=>{
         const r=i.getBoundingClientRect();

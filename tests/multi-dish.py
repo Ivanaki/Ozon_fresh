@@ -2,7 +2,7 @@
 import copy, json, math, re
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from demo_url import BASE
+from demo_url import DESKTOP
 from checkout_flow import add_ration, fill_checkout, pay, saved_plan
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     page = browser.new_page(viewport={'width': 1440, 'height': 1000}, locale='ru-RU')
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    page.goto(f'{BASE}?demo=1')
+    page.goto(f'{DESKTOP}&demo=1')
     page.wait_for_load_state('networkidle')
     # Discover catalog version from the app's real saved envelope.
     envelope = saved(page)

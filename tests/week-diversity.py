@@ -5,7 +5,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 from checkout_flow import add_ration, fill_checkout, pay, saved, saved_plan
-from demo_url import BASE
+from demo_url import BASE, DESKTOP
 
 
 def dish_ids(plan):
@@ -22,7 +22,7 @@ def generate(page):
 
 
 def open_first_week(page):
-    page.goto(BASE + '/?demo=1')
+    page.goto(f'{DESKTOP}&demo=1')
     page.wait_for_load_state('networkidle')
     page.locator('.store-promo-grid').get_by_role('button', name='Открыть рацион', exact=True).click()
     page.get_by_role('button', name='Подобрать рацион', exact=True).click()
