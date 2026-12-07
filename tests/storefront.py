@@ -36,8 +36,7 @@ with sync_playwright() as p:
     expect_disabled_group(page, '.store-promo-grid > button:has(img)', 2)
     expect_disabled_group(page, '.store-stacked-promos > button', 2)
     expect(page.locator('.store-promo-grid > .weekly-integration')).to_be_visible()
-    expect(page.locator('.store-promo-grid').get_by_text('ИИ-подбор', exact=True)).to_be_visible()
-    expect(page.locator('.desktop-storefront > .weekly-integration')).to_be_visible()
+    expect(page.get_by_role('heading', name='Рацион на неделю с ИИ', exact=True)).to_have_count(1)
     expect_disabled_group(page, '.store-quick-grid > button', 6)
     expect_disabled_group(page, '.store-category-bar > button', 8)
     expect_disabled_group(page, '.flash-products > button', 3)
@@ -71,10 +70,15 @@ with sync_playwright() as p:
     expect(phone.locator('.native-bottom-nav .active')).to_have_text('Готовое')
     capture(page, 'phone-ready', phone)
     page.get_by_role('button', name='Компьютер', exact=True).click()
-    for width in [360, 390, 430, 768, 1024, 1440, 1707]:
+    widths = [320, 360, 390, 430, 701, 768, 1024, 1100, 1101, 1280, 1440, 1707]
+    for width in widths:
         page.set_viewport_size({'width':width, 'height':844})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'{width}px overflow'
         if width > 700:
+            ration = page.locator('.weekly-promo').bounding_box()
+            next_promo = page.locator('.store-stacked-promos').bounding_box()
+            assert ration and next_promo and abs(ration['y'] - next_promo['y']) < 1
+            assert ration['x'] + ration['width'] <= next_promo['x']
             for promo in page.locator('.store-promo-grid :is(a, button:disabled):has(> img)').all():
                 box = promo.bounding_box()
                 image = promo.locator('img')
@@ -90,7 +94,7 @@ with sync_playwright() as p:
     expect(page.get_by_role('heading', name='Вся готовая еда', exact=True)).to_be_visible()
     page.get_by_role('button', name='Продукты', exact=True).click()
     capture(page, 'mobile')
-    page.get_by_role('button', name='Открыть рацион', exact=True).dblclick()
+    page.get_by_role('button', name='Собрать', exact=True).dblclick()
     expect(page.get_by_role('heading', name='Рацион на неделю', exact=True)).to_be_focused()
     expect(page.get_by_text('ИИ-подбор', exact=True)).to_be_visible()
     page.get_by_role('button', name='Продукты', exact=True).click()
@@ -110,7 +114,7 @@ with sync_playwright() as p:
     expect(page.locator('.native-bottom-nav .active')).to_have_text('Готовое')
     page.wait_for_function('scrollY === 0')
     capture(page, 'mobile-ready')
-    page.get_by_role('button', name='Открыть рацион', exact=True).click()
+    page.get_by_role('button', name='Собрать', exact=True).click()
     page.get_by_role('button', name='Подобрать рацион', exact=True).click()
     expect(page.get_by_role('heading', name='Ваши предпочтения', exact=True)).to_be_visible()
     capture(page, 'mobile-settings')
@@ -118,7 +122,7 @@ with sync_playwright() as p:
     page.get_by_role('button', name='Сбросить и начать заново', exact=True).click()
     expect(page.locator('.native-bottom-nav .active')).to_have_text('Продукты')
     assert not errors, errors
-    report = {'passed':True, 'base':BASE, 'centered_phone':True, 'phone_scrollbar':'hidden, scrolling works', 'widths':[360,390,430,768,1024,1440,1707], 'console_errors':errors}
+    report = {'passed':True, 'base':BASE, 'centered_phone':True, 'phone_scrollbar':'hidden, scrolling works', 'widths':widths, 'console_errors':errors}
     (OUT / 'storefront-report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps(report))
     browser.close()

@@ -150,7 +150,7 @@ def measure(browser, index, case, starts):
     try:
         page.goto(BASE + '/?demo=1')
         page.wait_for_load_state('networkidle')
-        page.locator('.store-promo-grid').get_by_role('button', name='Открыть рацион', exact=True).click()
+        page.locator('.store-promo-grid').get_by_role('button', name='Собрать', exact=True).click()
         page.get_by_role('button', name='Подобрать рацион', exact=True).click()
         page.locator('#budget').fill(str(budget))
         if index == 3:

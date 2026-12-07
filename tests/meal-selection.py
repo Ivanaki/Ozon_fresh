@@ -19,7 +19,7 @@ def form(browser):
     page = browser.new_page(viewport={'width': 1440, 'height': 1000}, locale='ru-RU')
     page.goto(f'{BASE}/?demo=1')
     page.wait_for_load_state('networkidle')
-    page.locator('.store-promo-grid').get_by_role('button', name='Открыть рацион', exact=True).click()
+    page.locator('.store-promo-grid').get_by_role('button', name='Собрать', exact=True).click()
     page.get_by_role('button', name='Подобрать рацион', exact=True).click()
     group = page.get_by_role('group', name='Какие приёмы пищи включить?')
     boxes = {meal: group.get_by_role('checkbox', name=label) for meal, label in LABELS.items()}

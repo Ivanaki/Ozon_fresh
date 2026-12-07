@@ -188,16 +188,13 @@ function WeeklyEntry({
 }) {
   return (
     <article className={promo ? 'weekly-integration weekly-promo' : 'weekly-integration'}>
-      <header className="weekly-integration-heading">
-        <span className="weekly-ai-label">
-          <Sparkles size={14} aria-hidden="true" /> ИИ-подбор
-        </span>
-        <h2>Рацион на неделю</h2>
-      </header>
-      <p>Меню на 5 будней или заказ на 2–3&nbsp;дня</p>
+      <h2>Рацион на неделю с&nbsp;ИИ</h2>
+      <p>
+        Меню на 5 будней или заказ на <span className="weekly-order-length">2–3 дня</span> собранное нейросетью
+      </p>
       <footer>
         <button type="button" className="primary" onClick={start}>
-          Открыть рацион
+          Собрать
           <ArrowRight size={18} aria-hidden="true" />
         </button>
       </footer>
@@ -382,7 +379,6 @@ function DesktopStorefront({
           ))}
         </div>
       </section>
-      <WeeklyEntry start={start} />
       <section className="store-flash-sale store-white">
         <button type="button" className="sale-side" disabled>
           <img src={image('sale-left')} alt="Скидки — все товары" loading="lazy" />

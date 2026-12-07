@@ -34,7 +34,7 @@ with sync_playwright() as p:
         return r.width>0 && r.height>0 && r.bottom>0 && r.top<innerHeight;
     }).every(i=>i.complete&&i.naturalWidth>0)''')
     check_width(page)
-    page.locator('.store-promo-grid').get_by_role('button',name='Открыть рацион',exact=True).click()
+    page.locator('.store-promo-grid').get_by_role('button',name='Собрать',exact=True).click()
     page.get_by_role('button',name='Подобрать рацион',exact=True).click()
     page.get_by_label('Рыба',exact=True).check();page.get_by_label('Орехи',exact=True).check()
     page.get_by_label('Какие блюда вам нравятся?',exact=False).fill('Разнообразные завтраки, сытные обеды и ужины с овощами.')
