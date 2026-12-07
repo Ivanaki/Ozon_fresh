@@ -352,15 +352,9 @@
 }
 .store-promo-grid {
   --promo-gap: 12px;
-  --promo-tile-min: 13rem;
   display: grid;
-  grid-template-columns:
-    minmax(var(--promo-tile-min), 1fr)
-    minmax(calc(var(--promo-tile-min) * 1.175), 1.175fr)
-    repeat(2, minmax(var(--promo-tile-min), 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.175fr) minmax(0, 1fr);
   gap: var(--promo-gap);
-  position: relative;
-  overflow-x: auto;
 }
 .store-promo-grid > button:disabled,
 .store-stacked-promos > button,
@@ -394,21 +388,6 @@
 }
 .store-stacked-promos > button {
   aspect-ratio: 300 / 119;
-}
-.store-carousel-next {
-  position: absolute;
-  grid-area: 1 / -2 / 2 / -1;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: white;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 4px 22px #001a3410;
-  color: #001a34;
 }
 .store-quick-grid {
   display: grid;

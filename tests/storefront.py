@@ -40,10 +40,11 @@ with sync_playwright() as p:
     computer.press('Enter')
     expect(page.get_by_role('heading', name='Ozon fresh', exact=True)).to_be_visible()
     capture(page, 'desktop')
-    expect_disabled_group(page, '.store-promo-grid > button:has(img)', 2)
+    expect_disabled_group(page, '.store-promo-grid > button:has(img)', 1)
     expect_disabled_group(page, '.store-stacked-promos > button', 2)
     expect(page.locator('.store-promo-grid > .weekly-integration')).to_be_visible()
     expect(page.get_by_role('heading', name='Рацион на неделю с ИИ', exact=True)).to_have_count(1)
+    expect(page.locator('.weekly-promo p')).to_have_text('Готовое меню на 5 будней или на 2–3 дня')
     expect_disabled_group(page, '.store-quick-grid > button', 6)
     expect_disabled_group(page, '.store-category-bar > button', 8)
     expect_disabled_group(page, '.flash-products > button', 3)
@@ -54,13 +55,14 @@ with sync_playwright() as p:
     expect(page.get_by_role('textbox', name='Найти с быстрой доставкой')).to_be_disabled()
     expect(page.get_by_role('button', name='Поиск', exact=True)).to_be_disabled()
     expect(page.locator('a[href*="ozon.ru"], form[action*="ozon.ru"]')).to_have_count(0)
-    expect(page.get_by_role('button', name='Следующие предложения')).to_be_enabled()
+    expect(page.get_by_role('button', name='Следующие предложения')).to_have_count(0)
     expect(page.get_by_role('button', name='Заказы', exact=True)).to_be_enabled()
     expect(page.get_by_role('button', name='Корзина', exact=True)).to_be_enabled()
     page.get_by_role('button', name='Телефонная версия', exact=True).click()
     expect(phone.get_by_role('navigation', name='Мобильная навигация')).to_be_visible()
     expect(phone.get_by_role('button', name='Панель показа')).to_have_count(0)
     expect(phone.locator('.native-bottom-nav .active')).to_have_text('Продукты')
+    expect(phone.locator('.weekly-integration p:visible')).to_have_text('Готовое меню на 5 будней или на 2–3 дня')
     expect(phone.get_by_role('textbox', name='Найти с быстрой доставкой')).to_be_disabled()
     expect(phone.get_by_role('button', name='Уютные вечера', exact=True)).to_be_disabled()
     capture(page, 'phone-preview', phone)
@@ -85,9 +87,11 @@ with sync_playwright() as p:
         page.set_viewport_size({'width':width, 'height':844})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'{width}px overflow'
         if width > 700:
+            grid = page.locator('.store-promo-grid')
+            assert grid.evaluate('el => el.scrollWidth <= el.clientWidth'), f'{width}px promo overflow'
             promos = page.locator('.store-promo-grid > :is(.weekly-promo, .store-stacked-promos, button:disabled)')
             boxes = [promo.bounding_box() for promo in promos.all()]
-            assert len(boxes) == 4 and all(boxes)
+            assert len(boxes) == 3 and all(boxes)
             assert all(abs(box['y'] - boxes[0]['y']) < 1 for box in boxes)
             assert all(left['x'] + left['width'] <= right['x'] for left, right in zip(boxes, boxes[1:]))
             for promo in page.locator('.store-promo-grid :is(a, button:disabled):has(> img)').all():
@@ -97,11 +101,6 @@ with sync_playwright() as p:
                 assert box and abs(box['width'] - box['height'] * ratio) < 1, (
                     f'{width}px: cropped promo {image.get_attribute("src")}'
                 )
-    page.set_viewport_size({'width':850, 'height':844})
-    next_offer = page.get_by_role('button', name='Следующие предложения')
-    next_offer.press('Enter')
-    expect(page.get_by_role('img', name='Yelli — обед для всех!')).to_have_attribute('src', '/storefront/promo-care.webp?v=2')
-    assert page.locator('.store-promo-grid').evaluate('el => el.scrollLeft > 0')
     page.set_viewport_size({'width':390, 'height':844})
     page.goto(BASE)
     expect(page.locator('iframe')).to_have_count(0)

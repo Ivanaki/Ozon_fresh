@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   ArrowRight,
   ChevronDown,
@@ -189,9 +188,7 @@ function WeeklyEntry({
   return (
     <article className={promo ? 'weekly-integration weekly-promo' : 'weekly-integration'}>
       <h2>Рацион на неделю с&nbsp;ИИ</h2>
-      <p>
-        Меню на 5 будней или заказ на <span className="weekly-order-length">2–3 дня</span> собранное нейросетью
-      </p>
+      <p>Готовое меню на 5 будней или на <span className="weekly-order-length">2–3 дня</span></p>
       <footer>
         <button type="button" className="primary" onClick={start}>
           Собрать
@@ -329,7 +326,6 @@ function DesktopStorefront({
   onProduct: (product: Product) => void;
   onAdd: (product: Product) => void;
 }) {
-  const [slide, setSlide] = useState(false);
   return (
     <div className="desktop-storefront store-container">
       <div className="store-title-row">
@@ -359,16 +355,6 @@ function DesktopStorefront({
           </div>
           <button type="button" disabled>
             <img src={image('promo-energy')} alt="Взбодриться" />
-          </button>
-          <button type="button" disabled>
-            <img src={image(slide ? 'promo-care' : 'promo-yelli')} alt="Yelli — обед для всех!" />
-          </button>
-          <button
-            className="store-carousel-next"
-            aria-label="Следующие предложения"
-            onClick={() => setSlide(!slide)}
-          >
-            <ArrowRight size={25} />
           </button>
         </div>
         <div className="store-quick-grid">
