@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { byId, catalogVersion } from '../shared/catalog';
+import { rationDayNames } from '../shared/rationDates';
 import { planWaitLimitMs } from '../shared/mealModel';
 import {
   alternatives,
@@ -34,7 +35,6 @@ import {
 import {
   allergenLabels,
   allergens,
-  dayNames,
   defaultSettings,
   exclusions,
   formatNumber,
@@ -46,7 +46,8 @@ import {
   minimumMeals,
   minimumRationPrice,
   money,
-  shortDays,
+  rationDays,
+  type ShortOrder,
   type Meal,
   type Notice,
   type Plan,
@@ -73,6 +74,10 @@ import {
   completePayment,
   emptyShop,
   orderForWeek,
+  missingDeliverySlot,
+  rationIsCurrent,
+  shortOrderStartingTomorrow,
+  shortRationKey,
   previousWeekDishIds,
   selectedItems,
   weekLabel,
@@ -89,14 +94,14 @@ type DialogState =
   | { type: 'product'; product: Product }
   | null;
 
-function Notices({ notices, onSelect }: { notices: Notice[]; onSelect?: (n: Notice) => void }) {
+function Notices({ notices, settings, onSelect }: { notices: Notice[]; settings: Settings; onSelect?: (n: Notice) => void }) {
   return (
     <ul className="notice-list">
       {notices.map((n, i) => (
         <li key={`${n.code}-${n.day}-${n.meal}-${i}`}>
           <CircleAlert size={18} />
           <div>
-            <strong>{noticeLabel(n)}</strong>
+            <strong>{noticeLabel(n, settings)}</strong>
             <p>{n.message}</p>
             {onSelect && n.meal && n.day !== undefined && (
               <button className="text-button" onClick={() => onSelect(n)}>
@@ -154,6 +159,10 @@ export default function App({
   const paymentLock = useRef(false);
   const ration = shop.drafts[week];
   const plan = ration?.plan;
+  const displayedSettings = stage === 'menu' && plan ? plan.settings : settings;
+  const short = displayedSettings.shortOrder;
+  const dayCount = rationDays(displayedSettings);
+  const duration = short ? short.days + ' дня' : '5 дней';
   const prices = plan ? totals(plan) : null;
   const notices = plan ? planNotices(plan) : [];
   const previousDishes = new Set(plan?.settings.scenario === 'normal' ? previousWeekDishIds(shop, week) : []);
@@ -242,7 +251,12 @@ export default function App({
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
-  function openWeek(next: string) {
+  function openShortOrder(days: ShortOrder['days']) {
+    const short = shortOrderStartingTomorrow(days);
+    openWeek(shortRationKey(short), short);
+  }
+
+  function openWeek(next: string, shortOrder?: ShortOrder) {
     const paid = orderForWeek(shop, next);
     if (paid) {
       openOrder(paid.id);
@@ -252,7 +266,13 @@ export default function App({
     setWeek(next);
     setActiveDay(0);
     setMealError(false);
-    setSettings({ ...(draft?.plan.settings ?? settings), scenario: 'normal' });
+    const budget = shortOrder
+      ? defaultSettings.budget * shortOrder.days / 5
+      : settings.shortOrder ? defaultSettings.budget : settings.budget;
+    setSettings({
+      ...(draft?.plan.settings ?? { ...settings, budget, shortOrder }),
+      scenario: 'normal',
+    });
     go(draft ? 'menu' : 'form');
   }
 
@@ -269,6 +289,10 @@ export default function App({
 
   async function generate(next = settings, target = week, acceptedCalorieBudget = false) {
     if (requestRef.current) return;
+    if (next.shortOrder && next.shortOrder.startDate !== shortOrderStartingTomorrow(next.shortOrder.days).startDate) {
+      setError('Даты короткого рациона обновились. Вернитесь к выбору рациона и начните заново.');
+      return;
+    }
     const requestSettings = demo ? next : { ...next, scenario: 'normal' };
     const previous = requestSettings.scenario === 'normal' ? previousWeekDishIds(shop, target) : [];
     setLoading(true);
@@ -312,6 +336,7 @@ export default function App({
       setSettings(generated.settings);
       setActiveDay(0);
       setStage('menu');
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('.menu-heading h1')?.focus());
     } catch {
       if (requestRef.current !== controller) return;
       setError(
@@ -356,7 +381,7 @@ export default function App({
         ?.focus()
     );
     setToast(
-      `«${byId[id].name}» ${adding ? 'добавлено' : 'выбрано'}. Стоимость недели: ${money(totals(next).week)}.`
+      `«${byId[id].name}» ${adding ? 'добавлено' : 'выбрано'}. Стоимость ${plan.settings.shortOrder ? 'рациона' : 'недели'}: ${money(totals(next).week)}.`
     );
   }
 
@@ -364,7 +389,7 @@ export default function App({
     if (!plan) return;
     const next = removeDish(plan, day, meal, dishIndex);
     savePlan(week, next);
-    setToast(`Блюдо удалено. Стоимость недели: ${money(totals(next).week)}.`);
+    setToast(`Блюдо удалено. Стоимость ${plan.settings.shortOrder ? 'рациона' : 'недели'}: ${money(totals(next).week)}.`);
     requestAnimationFrame(() => document.getElementById(`add-${day}-${meal}`)?.focus());
   }
 
@@ -403,13 +428,16 @@ export default function App({
   }
 
   function addItem(item: AddItem, address = shop.address) {
-    if ('week' in item && (item.week < nextDeliveryDates()[0] || orderForWeek(shop, item.week))) {
-      go('weekly');
-      setToast('Выберите доступную неделю для нового заказа.');
-      return;
-    }
-    if ('week' in item && shop.drafts[item.week]) {
-      const issue = rationMinimumIssue(shop.drafts[item.week].plan);
+    if ('week' in item) {
+      const draft = shop.drafts[item.week];
+      if (!draft || !rationIsCurrent(draft) || orderForWeek(shop, item.week)) {
+        go('weekly');
+        setToast(draft?.plan.settings.shortOrder
+          ? 'Даты короткого рациона обновились. Подберите новый рацион.'
+          : 'Выберите доступную неделю для нового заказа.');
+        return;
+      }
+      const issue = rationMinimumIssue(draft.plan);
       if (issue) {
         setToast(issue);
         return;
@@ -470,39 +498,42 @@ export default function App({
     setShop((current) => ({ ...current, freshSlot }));
   }
 
-  function validateCheckout() {
+  function validateCheckout(now = new Date()) {
     const { rations, amount } = selectedItems(shop);
     if (!amount) return false;
     if (!shop.address) {
       setDialog({ type: 'address' });
       return false;
     }
-    if (
-      rations.some((item) => item.week < nextDeliveryDates()[0] || orderForWeek(shop, item.week))
-    ) {
-      setCheckoutIssue('Неделя больше недоступна для заказа. Выберите другую неделю.');
-      return false;
-    }
-    for (const { plan } of rations) {
-      const issue = rationMinimumIssue(plan);
+    for (const ration of rations) {
+      if (!rationIsCurrent(ration, now) || orderForWeek(shop, ration.week)) {
+        setCheckoutIssue(ration.plan.settings.shortOrder
+          ? 'Даты короткого рациона обновились. Уберите его из корзины и подберите новый.'
+          : 'Неделя больше недоступна для заказа. Выберите другую неделю.');
+        return false;
+      }
+      const issue = rationMinimumIssue(ration.plan);
       if (issue) {
         setCheckoutIssue(issue);
         return false;
       }
-    }
-    const unplanned = rations.find((item) => item.slots.some((slot) => !slot));
-    if (unplanned) {
-      setMissingSlots(true);
-      setCheckoutIssue('Выберите время для обеих доставок каждого рациона.');
-      document.getElementById(slotControlId(unplanned.week, unplanned.slots[0] ? 1 : 0))?.focus();
-      return false;
+      const index = missingDeliverySlot(ration, now);
+      if (index !== undefined) {
+        setMissingSlots(true);
+        setCheckoutIssue(ration.plan.settings.shortOrder
+          ? 'Выберите доступное время доставки короткого рациона.'
+          : 'Выберите время для обеих доставок каждого рациона.');
+        requestAnimationFrame(() => document.getElementById(slotControlId(ration.week, index))?.focus());
+        return false;
+      }
     }
     return true;
   }
 
   function pay() {
-    if (paymentLock.current || stage !== 'checkout' || !validateCheckout()) return;
-    const result = completePayment(shop);
+    const now = new Date();
+    if (paymentLock.current || stage !== 'checkout' || !validateCheckout(now)) return;
+    const result = completePayment(shop, now);
     if (!result) return;
     paymentLock.current = true;
     setShop(result.shop);
@@ -552,6 +583,7 @@ export default function App({
           <WeeklyOverview
             shop={shop}
             onWeek={openWeek}
+            onShortOrder={openShortOrder}
             onOrder={openOrder}
             onCart={() => go('cart')}
           />
@@ -564,10 +596,10 @@ export default function App({
               <ChevronRight size={13} />
               <button onClick={() => go('weekly')}>Рацион на неделю</button>
               <ChevronRight size={13} />
-              <span>{weekLabel(week)}</span>
+              <span>{weekLabel(week, short)}</span>
             </div>
             <div className="steps" aria-label="Этапы подбора">
-              {['Ваши предпочтения', 'Меню на 5 дней'].map((name, i) => {
+              {['Ваши предпочтения', 'Меню на ' + duration].map((name, i) => {
                 const current = stage === 'form' ? 0 : 1;
                 return (
                   <span
@@ -592,25 +624,25 @@ export default function App({
                 <Leaf size={16} />
                 Подстроимся под вас
               </span>
-              <h1>
+              <h1 tabIndex={-1}>
                 Что вам
                 <br />
                 по вкусу?
               </h1>
               <p>
-                Всего несколько деталей —<br />и мы соберём вашу неделю.
+                {short ? 'Выберите блюда на ' + weekLabel(week, short) + '.' : <>Всего несколько деталей —<br />и мы соберём вашу неделю.</>}
               </p>
               <img src="/images/bowl.webp" alt="Готовый боул с овощами" />
               <div className="story-facts">
                 <span>
-                  <CheckCircle2 size={18} />5 будних дней, 15 приёмов пищи
+                  <CheckCircle2 size={18} />{short ? duration + ' с завтрашнего дня' : '5 будних дней, 15 приёмов пищи'}
                 </span>
                 <span>
                   <CheckCircle2 size={18} />
                   Любое блюдо можно заменить
                 </span>
                 <span>
-                  <CheckCircle2 size={18} />2 доставки без доплаты
+                  <CheckCircle2 size={18} />{short ? '1 бесплатная доставка' : '2 доставки без доплаты'}
                 </span>
               </div>
             </section>
@@ -620,17 +652,19 @@ export default function App({
                 <span className="subtle">На одного человека</span>
               </div>
               <label className="field-label" htmlFor="budget">
-                Бюджет на всю неделю
+                {short ? 'Бюджет на весь рацион' : 'Бюджет на всю неделю'}
               </label>
               <p id="budget-help" className="field-help">
-                Подберём рацион на 5 дней близко к этой сумме и в её пределах. Минимум {money(minimumRationPrice)}.
+                Подберём рацион на {duration} близко к этой сумме и в её пределах.
+                {!short && ' Минимум ' + money(minimumRationPrice) + '.'}
               </p>
               <div className="budget-input">
                 <input
                   id="budget"
                   type="number"
                   inputMode="numeric"
-                  min={minimumRationPrice}
+                  name="budget"
+                  min={short ? 300 : minimumRationPrice}
                   max="15000"
                   aria-describedby="budget-help"
                   step="1"
@@ -638,10 +672,10 @@ export default function App({
                   value={settings.budget || ''}
                   onChange={(e) => setSettings({ ...settings, budget: Number(e.target.value) })}
                 />
-                <span>₽ / 5 дней</span>
+                <span>₽ / {duration}</span>
               </div>
               <div className="budget-presets">
-                {[3500, 4000, 4500, 5000].map((n) => (
+                {[3500, 4000, 4500, 5000].map(budget => budget * dayCount / 5).map((n) => (
                   <button
                     key={n}
                     type="button"
@@ -856,7 +890,7 @@ export default function App({
           <section className="loading-panel panel" aria-busy={loading || undefined}>
             <img className="loading-mascot" src="/images/ration-robot.webp" width={400} height={488} alt="" />
             <h1 key={calorieBudget ? 'warning' : 'loading'} ref={planningHeading} tabIndex={-1}>
-              {calorieBudget ? calorieBudget.message : 'Подбираем блюда на неделю'}
+              {calorieBudget ? calorieBudget.message : (short ? 'Подбираем блюда на ' + duration : 'Подбираем блюда на неделю')}
             </h1>
             {calorieBudget ? (
               <>
@@ -886,7 +920,7 @@ export default function App({
             ) : (
               <>
                 <div className="loading-days" aria-hidden="true">
-                  {shortDays.map((d, i) => (
+                  {rationDayNames(settings, true).map((d, i) => (
                     <span key={d} className={`loading-day delay-${i}`}>
                       {d}
                       <Utensils size={18} />
@@ -904,7 +938,7 @@ export default function App({
         {stage === 'menu' && ration && plan && prices && (
           <>
             <div className="menu-heading">
-              <h1>Меню на {weekLabel(week)}</h1>
+              <h1 tabIndex={-1}>Меню на {weekLabel(week, plan.settings.shortOrder)}</h1>
               <button className="secondary" onClick={() => go('form')}>
                 <Settings2 size={18} />
                 Изменить настройки
@@ -913,7 +947,7 @@ export default function App({
             <div className="plan-meta">
               <span>
                 <ShoppingBasket size={16} />
-                {money(plan.settings.budget)} на неделю
+                {money(plan.settings.budget)} {plan.settings.shortOrder ? 'на рацион' : 'на неделю'}
               </span>
               {plan.settings.exclusions.length > 0 && (
                 <span>
@@ -962,11 +996,11 @@ export default function App({
                   <strong>Есть замечания: {notices.length}</strong>
                   <span>Проверьте перед подтверждением</span>
                 </summary>
-                <Notices notices={notices} onSelect={openNotice} />
+                <Notices notices={notices} settings={plan.settings} onSelect={openNotice} />
               </details>
             )}
             <WeekMenu
-              week={week}
+              ration={ration}
               plan={plan}
               prices={prices}
               activeDay={activeDay}
@@ -976,7 +1010,7 @@ export default function App({
             />
             <section className="menu-delivery-note menu-delivery-picker">
               <h2>
-                <Truck size={21} /> Две доставки без доплаты
+                <Truck size={21} /> {plan.settings.shortOrder ? 'Одна бесплатная доставка' : 'Две доставки без доплаты'}
               </h2>
               <RationSchedule
                 key={week}
@@ -989,7 +1023,7 @@ export default function App({
             )}
             <div className="menu-total-bar">
               <div>
-                <span>{prices.count} готовых блюд на 5 дней</span>
+                <span>{prices.count} готовых блюд на {duration}</span>
                 <strong
                   className={prices.week > plan.settings.budget ? 'red-text' : ''}
                   data-testid="week-total"
@@ -1271,6 +1305,8 @@ function DishDialog({
   const options = alternatives(plan, dialog.day, dialog.meal, adding ? null : dialog.dishIndex);
   const currentPrice = adding ? 0 : dish.price;
   const choice = options.find((x) => x.dish.id === selected);
+  const short = Boolean(plan.settings.shortOrder);
+  const budgetPeriod = short ? 'рациона' : 'недели';
   return (
     <Modal
       label={dialog.type === 'dish' ? dish.name : adding ? 'Добавить блюдо' : 'Выберите замену'}
@@ -1282,7 +1318,7 @@ function DishDialog({
           <div className="detail-image">
             <img src={dish.image} alt={dish.name} />
             <span>
-              {mealNames[dish.meal]} · {dayNames[dialog.day]}
+              {mealNames[dish.meal]} · {rationDayNames(plan.settings)[dialog.day]}
             </span>
           </div>
           <div className="dialog-content dish-detail">
@@ -1345,7 +1381,7 @@ function DishDialog({
       ) : (
         <div className="dialog-content replacement-dialog">
           <span className="small-fresh-label">
-            {dayNames[dialog.day]} · {mealNames[dialog.meal]}
+            {rationDayNames(plan.settings)[dialog.day]} · {mealNames[dialog.meal]}
           </span>
           <h2>{adding ? 'Что добавим к приёму пищи?' : 'Что попробуем вместо?'}</h2>
           <p className="muted">
@@ -1400,7 +1436,7 @@ function DishDialog({
                       {o.week > plan.settings.budget ? (
                         <>
                           <CircleAlert size={14} />
-                          Выше бюджета недели
+                          Выше бюджета {budgetPeriod}
                         </>
                       ) : (
                         <>
@@ -1414,14 +1450,14 @@ function DishDialog({
               <div className="replacement-confirm">
                 {choice ? (
                   <div aria-live="polite">
-                    <span>{adding ? 'Неделя после добавления' : 'Неделя после замены'}</span>
+                    <span>{short ? 'Рацион' : 'Неделя'} {adding ? 'после добавления' : 'после замены'}</span>
                     <b className={choice.week > plan.settings.budget ? 'red-text' : ''}>
                       {money(choice.week)}
                     </b>
                     <small>Этот день: {money(choice.day)}</small>
                     {choice.week > plan.settings.budget && (
                       <p className="red-text">
-                        {adding ? 'Добавление' : 'Замена'} превысит бюджет недели. В меню появится
+                        {adding ? 'Добавление' : 'Замена'} превысит бюджет {budgetPeriod}. В меню появится
                         предупреждение.
                       </p>
                     )}

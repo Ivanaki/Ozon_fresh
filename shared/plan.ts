@@ -1,7 +1,7 @@
+import { rationDayNames } from './rationDates';
 import { byId, catalog } from './catalog';
 import {
   allergenLabels,
-  dayNames,
   getIncludedMeals,
   mealNames,
   meals,
@@ -109,7 +109,7 @@ export function rationMinimumIssue(plan: Plan, price = totals(plan).week) {
   const included = getIncludedMeals(plan.settings);
   if (plan.days.some(day => included.filter(meal => day[meal].length > 0).length < minimumMeals))
     return 'В рационе должно быть хотя бы два приёма пищи в день. Измените настройки и подберите рацион заново.';
-  if (price < minimumRationPrice)
+  if (!plan.settings.shortOrder && price < minimumRationPrice)
     return `Минимальная стоимость рациона — ${money(minimumRationPrice)}. Добавьте или замените блюда.`;
 }
 export function planNotices(plan: Plan): Notice[] {
@@ -195,7 +195,7 @@ function updateMeal(plan: Plan, day: number, meal: Meal, selected: string[]): Pl
     changes: plan.changes + 1,
   };
 }
-export const noticeLabel = (n: Notice) =>
+export const noticeLabel = (n: Notice, settings: Settings) =>
   n.day === undefined
-    ? n.code === 'minimum-ration' ? 'Рацион на неделю' : 'Бюджет недели'
-    : `${dayNames[n.day]}${n.meal ? ` · ${mealNames[n.meal].toLowerCase()}` : ''}`;
+    ? n.code === 'minimum-ration' ? 'Рацион' : settings.shortOrder ? 'Бюджет рациона' : 'Бюджет недели'
+    : `${rationDayNames(settings)[n.day]}${n.meal ? ` · ${mealNames[n.meal].toLowerCase()}` : ''}`;

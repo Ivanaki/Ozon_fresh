@@ -4,7 +4,9 @@ import { caloriesOutsideRange, dailyKcalTolerance } from '../shared/calorieRange
 import { byId } from '../shared/catalog';
 import { addCalendarDays } from '../shared/checkout';
 import { dishNotices, type totals } from '../shared/plan';
-import { dayNames, formatNumber, getIncludedMeals, mealNames, money, shortDays, type Meal, type Plan } from '../shared/types';
+import { rationDayNames } from '../shared/rationDates';
+import { rationDeliveryDate, type Ration } from './shop';
+import { formatNumber, getIncludedMeals, mealNames, money, type Meal, type Plan } from '../shared/types';
 
 export type MealDialog = {
   type: 'dish' | 'replace' | 'add';
@@ -26,10 +28,10 @@ const expiryDateLabel = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'UTC',
 });
 
-function demoExpiryDate(deliveryDate: string, dishId: string) {
-  // Give each dish a stable mock window of two or three calendar days after delivery.
+function demoExpiryDate(deliveryDate: string, dishId: string, days = 2) {
+  // Mock lots stay fresh through the day they are planned for.
   const dishSeed = Array.from(dishId).reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return addCalendarDays(deliveryDate, 2 + dishSeed % 2);
+  return addCalendarDays(deliveryDate, Math.max(days, 2 + dishSeed % 2));
 }
 
 function subscribeToViewport(onChange: () => void) {
@@ -43,7 +45,7 @@ function isPhoneViewport() {
 }
 
 export function WeekMenu({
-  week,
+  ration,
   plan,
   prices,
   activeDay,
@@ -51,7 +53,7 @@ export function WeekMenu({
   onDishAction,
   onRemoveDish,
 }: {
-  week: string;
+  ration: Ration;
   plan: Plan;
   prices: ReturnType<typeof totals>;
   activeDay: number;
@@ -61,6 +63,10 @@ export function WeekMenu({
 }) {
   const isPhone = useSyncExternalStore(subscribeToViewport, isPhoneViewport);
   const included = getIncludedMeals(plan.settings);
+  const dayNames = rationDayNames(plan.settings);
+  const shortDays = rationDayNames(plan.settings, true);
+  const short = plan.settings.shortOrder;
+  const dayCountClass = 'ration-days-' + plan.days.length;
 
   function dayHeading(dayIndex: number) {
     return (
@@ -102,7 +108,8 @@ export function WeekMenu({
     const dayName = dayNames[dayIndex];
     const mealName = mealNames[meal].toLowerCase();
     // The Wednesday delivery contains Thursday and Friday meals.
-    const deliveryDate = dayIndex < 3 ? week : addCalendarDays(week, 2);
+    const deliveryDate = rationDeliveryDate(ration, short || dayIndex < 3 ? 0 : 1);
+    const mealDate = short && addCalendarDays(short.startDate, dayIndex);
 
     return (
       <div className="meal-group" key={isPhone ? meal : dayIndex} data-meal={meal}>
@@ -115,7 +122,9 @@ export function WeekMenu({
             const dish = byId[id];
             const hasWarning = dishNotices(dish, plan.settings).length > 0;
             const metadataId = `dish-meta-${dayIndex}-${meal}-${id}`;
-            const expiryDate = demoExpiryDate(deliveryDate, id);
+            const expiry = demoExpiryDate(deliveryDate, id);
+            const expiryDate = mealDate && mealDate > expiry
+              ? demoExpiryDate(deliveryDate, id, 3) : expiry;
             return (
               <li key={id}>
                 <article
@@ -195,7 +204,7 @@ export function WeekMenu({
   if (isPhone) {
     return (
       <>
-        <div className="mobile-days" role="tablist" aria-label="День рациона">
+        <div className={'mobile-days ' + dayCountClass} role="tablist" aria-label="День рациона">
           {shortDays.map((day, i) => (
             <button
               role="tab"
@@ -244,7 +253,7 @@ export function WeekMenu({
   }
 
   return (
-    <div className="week-menu-desktop">
+    <div className={'week-menu-desktop ' + dayCountClass}>
       <div className="week-menu-row week-menu-days">
         {plan.days.map((_, dayIndex) => dayHeading(dayIndex))}
       </div>

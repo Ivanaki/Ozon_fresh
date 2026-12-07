@@ -32,7 +32,9 @@ export type Allergen = keyof typeof allergenLabels;
 export const allergens = Object.keys(allergenLabels) as Allergen[];
 export const maxDailyKcal = 9999;
 export type Scenario = 'normal' | 'incomplete' | 'conflict' | 'budget' | 'unavailable';
+export type ShortOrder = { startDate: string; days: 2 | 3 };
 export interface Settings {
+  shortOrder?: ShortOrder;
   budget: number;
   exclusions: Exclusion[];
   allergens: Allergen[] | null;
@@ -45,8 +47,14 @@ export function getIncludedMeals(settings: Settings): readonly Meal[] {
   return settings.includedMeals ?? meals;
 }
 
+export function rationDays(settings: Pick<Settings, 'shortOrder'>) {
+  return settings.shortOrder?.days ?? dayNames.length;
+}
+
 export const minimumMeals = 2;
 export const minimumRationPrice = 2105;
+export const rationPriceMinimum = (settings: Pick<Settings, 'shortOrder'>) =>
+  settings.shortOrder ? 0 : minimumRationPrice;
 export const mealSelectionRequired = 'Выберите хотя бы два приёма пищи.';
 
 export interface Dish {

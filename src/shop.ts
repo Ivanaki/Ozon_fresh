@@ -9,10 +9,12 @@ import {
   restoreOrder,
   restorePlan,
   savedDeliverySlotsSchema,
+  shortDeliverySlots,
   type DeliveryAddress,
 } from '../shared/checkout';
 import { planDishIds, rationMinimumIssue, totals } from '../shared/plan';
-import type { Plan } from '../shared/types';
+import { rationDateLabel } from '../shared/rationDates';
+import type { Plan, ShortOrder } from '../shared/types';
 
 export type Slots = [string, string];
 export type Ration = { week: string; plan: Plan; slots: Slots };
@@ -50,15 +52,58 @@ export const emptyShop: Shop = {
   orders: [],
 };
 
-export function weekLabel(week: string) {
-  const end = addCalendarDays(week, 4);
-  const format = new Intl.DateTimeFormat('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
+export function weekLabel(week: string, short?: ShortOrder) {
+  return short ? rationDateLabel(short.startDate, short.days) : rationDateLabel(week);
+}
+
+export function shortRationKey({ startDate, days }: ShortOrder) {
+  return 'short-' + startDate + '-' + days;
+}
+
+export function shortOrderStartingTomorrow(days: ShortOrder['days'], now = new Date()): ShortOrder {
+  return { startDate: addCalendarDays(moscowDate(now), 1), days };
+}
+
+export function rationIsCurrent({ week, plan }: Ration, now = new Date()) {
+  const short = plan.settings.shortOrder;
+  return short
+    ? short.startDate === shortOrderStartingTomorrow(short.days, now).startDate
+    : week >= nextDeliveryDates(now)[0];
+}
+
+export function rationDeliveryIndices(ration: Ration): readonly (0 | 1)[] {
+  return ration.plan.settings.shortOrder ? [0] : [0, 1];
+}
+
+export function shortDeliveryOptions(short: ShortOrder, now = new Date()) {
+  return shortDeliverySlots.map((slot, index) => {
+    const date = addCalendarDays(short.startDate, index - 1);
+    const end = slot.split('–')[1];
+    return {
+      slot,
+      date,
+      label: index === 0 ? 'Сегодня вечером' : 'Завтра утром',
+      available: date >= moscowDate(now) && +now < deliveryInstant(date, end),
+    };
   });
-  const last = format.format(new Date(`${end}T12:00:00Z`));
-  return `${week.slice(0, 7) === end.slice(0, 7) ? Number(week.slice(8)) : format.format(new Date(`${week}T12:00:00Z`))}–${last}`;
+}
+
+function deliveryInstant(date: string, time: string) {
+  return Date.parse(date + 'T' + time + ':00+03:00');
+}
+
+export function rationDeliveryDate(ration: Ration, index: 0 | 1) {
+  const short = ration.plan.settings.shortOrder;
+  return short
+    ? addCalendarDays(short.startDate, ration.slots[index] === shortDeliverySlots[1] ? 0 : -1)
+    : addCalendarDays(ration.week, index * 2);
+}
+
+export function missingDeliverySlot(ration: Ration, now = new Date()) {
+  const short = ration.plan.settings.shortOrder;
+  return rationDeliveryIndices(ration).find(index => short
+    ? !shortDeliveryOptions(short, now).some(option => option.available && option.slot === ration.slots[index])
+    : !deliverySlots.includes(ration.slots[index]));
 }
 
 export function orderForWeek(shop: Shop, week: string) {
@@ -66,7 +111,7 @@ export function orderForWeek(shop: Shop, week: string) {
 }
 
 export function previousWeekDishIds(shop: Shop, target: string, now = new Date()) {
-  if (target > addCalendarDays(nextDeliveryDates(now)[0], 7)) return [];
+  if (!mondaySchema.safeParse(target).success || target > addCalendarDays(nextDeliveryDates(now)[0], 7)) return [];
   const previous = addCalendarDays(target, -7);
   const ration = orderForWeek(shop, previous)?.rations.find(item => item.week === previous) ?? shop.drafts[previous];
   return ration ? [...new Set(planDishIds(ration.plan))] : [];
@@ -97,16 +142,14 @@ export function selectedItems(shop: Shop) {
 export function completePayment(shop: Shop, now = new Date()) {
   const { address, freshSlot } = shop;
   const { products, rations, amount } = selectedItems(shop);
-  const earliestWeek = nextDeliveryDates(now)[0];
   if (
     !address ||
     (!products.length && !rations.length) ||
-    rations.some(
-      ({ week, slots, plan }) =>
-        week < earliestWeek ||
-        rationMinimumIssue(plan) ||
-        orderForWeek(shop, week) ||
-        slots.some((slot) => !deliverySlots.includes(slot))
+    rations.some(ration =>
+      !rationIsCurrent(ration, now) ||
+      rationMinimumIssue(ration.plan) ||
+      orderForWeek(shop, ration.week) ||
+      missingDeliverySlot(ration, now) !== undefined
     )
   )
     return null;
@@ -145,9 +188,12 @@ export function completePayment(shop: Shop, now = new Date()) {
 
 const mondaySchema = z.iso.date().refine((date) => new Date(`${date}T12:00:00Z`).getUTCDay() === 1);
 const rationSchema = z.object({
-  week: mondaySchema,
+  week: z.string(),
   plan: z.unknown(),
-  slots: savedDeliverySlotsSchema,
+  slots: z.union([
+    savedDeliverySlotsSchema,
+    z.tuple([z.enum(shortDeliverySlots), z.literal('')]),
+  ]),
 });
 const productSchema = z.object({
   image: z.string().regex(/^product-[a-z-]+$/),
@@ -181,14 +227,24 @@ export function restoreShop(value: unknown): Shop | null {
   const parseRations = (rations: (typeof saved.orders)[number]['rations']) =>
     rations.flatMap((ration): Ration[] => {
       const plan = restorePlan(ration.plan);
-      return plan ? [{ ...ration, plan }] : [];
+      if (!plan) return [];
+      const short = plan.settings.shortOrder;
+      const valid = short
+        ? ration.week === shortRationKey(short) && !ration.slots[1] &&
+          (!ration.slots[0] || shortDeliverySlots.some(slot => slot === ration.slots[0]))
+        : mondaySchema.safeParse(ration.week).success &&
+          !shortDeliverySlots.some(slot => slot === ration.slots[0]);
+      return valid ? [{ ...ration, plan }] : [];
     });
   const orders = saved.orders.flatMap((order): ShopOrder[] => {
     const address = restoreDeliveryAddress(order.address);
     const rations = parseRations(order.rations);
     return address &&
       rations.length === order.rations.length &&
-      rations.every(({ slots }) => slots.every(Boolean)) &&
+      rations.every(ration => ration.plan.settings.shortOrder
+        ? rationIsCurrent(ration, new Date(order.paidAt)) &&
+          missingDeliverySlot(ration, new Date(order.paidAt)) === undefined
+        : ration.slots.every(Boolean)) &&
       (rations.length || order.products.length)
       ? [{ ...order, address, rations }]
       : [];
@@ -198,7 +254,12 @@ export function restoreShop(value: unknown): Shop | null {
       .filter(
         ({ week }) => !orders.some((order) => order.rations.some((ration) => ration.week === week))
       )
-      .map((ration) => [ration.week, { ...ration, slots: restoreDraftSlots(ration.slots) }])
+      .map((ration) => [
+        ration.week,
+        { ...ration, slots: ration.plan.settings.shortOrder
+          ? ration.slots
+          : restoreDraftSlots(ration.slots) },
+      ])
   );
   const cart = Object.fromEntries(
     Object.entries(saved.cart).filter(([week]) => Object.hasOwn(drafts, week))
@@ -220,12 +281,11 @@ export function migrateOrder(value: unknown): ShopOrder | null {
   };
 }
 
-export function rationDeliveryStatus(week: string, index: number, slot: string, now = new Date()) {
-  const day = addCalendarDays(week, index * 2);
-  const [start, end] = slot.split('–');
-  const instant = (time: string) => Date.parse(`${day}T${time}:00+03:00`);
-  if (+now >= instant(end)) return 'Доставлено';
-  if (+now >= instant(start)) return 'В пути';
+export function rationDeliveryStatus(ration: Ration, index: 0 | 1, now = new Date()) {
+  const day = rationDeliveryDate(ration, index);
+  const [start, end] = ration.slots[index].split('–');
+  if (+now >= deliveryInstant(day, end)) return 'Доставлено';
+  if (+now >= deliveryInstant(day, start)) return 'В пути';
   return day === moscowDate(now) ? 'Ожидается сегодня' : 'Запланирована';
 }
 

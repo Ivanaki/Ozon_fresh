@@ -31,13 +31,20 @@ import {
 } from '../shared/checkout';
 import { byId } from '../shared/catalog';
 import { planNotices, totals } from '../shared/plan';
-import { dayNames, getIncludedMeals, money, type Plan } from '../shared/types';
+import { rationDayNames } from '../shared/rationDates';
+import { getIncludedMeals, money, type Plan, type ShortOrder } from '../shared/types';
 import {
   bookableWeeks,
   freshDeliveryDate,
   freshSlots,
   orderForWeek,
+  rationDeliveryDate,
+  rationDeliveryIndices,
   rationDeliveryStatus,
+  rationIsCurrent,
+  shortDeliveryOptions,
+  shortOrderStartingTomorrow,
+  shortRationKey,
   selectedItems,
   weekLabel,
   type FreshSlot,
@@ -74,11 +81,15 @@ function dishCount(count: number) {
   return `${count} ${endings[dishPlural.select(count)]}`;
 }
 
+function deliveredDays(plan: Plan, index: 0 | 1) {
+  return plan.settings.shortOrder ? plan.days : plan.days.slice(index ? 3 : 0, index ? 5 : 3);
+}
+
 function deliveryContents(plan: Plan, index: 0 | 1) {
   const included = getIncludedMeals(plan.settings);
-  const count = plan.days
-    .slice(index ? 3 : 0, index ? 5 : 3)
+  const count = deliveredDays(plan, index)
     .reduce((sum, day) => sum + included.reduce((total, meal) => total + day[meal].length, 0), 0);
+  if (plan.settings.shortOrder) return 'Бесплатно · ' + dishCount(count);
   return `${index ? 'Еда на четверг и пятницу' : 'Еда на понедельник–среду'} · ${dishCount(count)}`;
 }
 
@@ -284,6 +295,67 @@ function SlotPicker({
   );
 }
 
+function useDeliveryClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
+}
+
+function ShortDeliveryPicker({
+  ration,
+  short,
+  invalid,
+  onSlot,
+}: {
+  ration: Ration;
+  short: ShortOrder;
+  invalid: boolean;
+  onSlot: (index: 0 | 1, slot: string) => void;
+}) {
+  const name = useId();
+  const now = useDeliveryClock();
+  const current = rationIsCurrent(ration, now);
+  const options = shortDeliveryOptions(short, now);
+  const firstAvailable = options.find(option => current && option.available)?.slot;
+  const valid = options.some(option => current && option.available && ration.slots[0] === option.slot);
+  return (
+    <div className="shop-delivery-row">
+      <div className="shop-delivery-line">
+        <Truck size={20} aria-hidden="true" />
+        <div>
+          <strong>Время доставки</strong>
+          <small>{deliveryContents(ration.plan, 0)}</small>
+        </div>
+      </div>
+      {current ? (
+        <fieldset className="short-delivery-options" aria-invalid={invalid && !valid || undefined}>
+          <legend className="sr-only">Время доставки короткого рациона</legend>
+          {options.map(({ date, label, slot, available }) => (
+            <label key={slot}>
+              <input
+                id={slot === firstAvailable ? slotControlId(ration.week, 0) : undefined}
+                name={name}
+                type="radio"
+                value={slot}
+                checked={available && ration.slots[0] === slot}
+                disabled={!available}
+                onChange={() => onSlot(0, slot)}
+              />
+              <span>
+                <strong>{label}</strong>
+                <small>{dateLabel(date)} · {available ? slot : 'Недоступно'}</small>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      ) : <p className="shop-muted">Дата заказа прошла. Подберите новый рацион.</p>}
+    </div>
+  );
+}
+
 export function RationSchedule({
   ration,
   onSlot,
@@ -293,9 +365,10 @@ export function RationSchedule({
   onSlot: (index: 0 | 1, slot: string) => void;
   invalid?: boolean;
 }) {
+  const short = ration.plan.settings.shortOrder;
   return (
     <div className="shop-schedule">
-      {([0, 1] as const).map((index) => (
+      {short ? <ShortDeliveryPicker ration={ration} short={short} invalid={invalid} onSlot={onSlot} /> : rationDeliveryIndices(ration).map((index) => (
         <SlotPicker key={index} ration={ration} index={index} invalid={invalid} onSlot={onSlot} />
       ))}
     </div>
@@ -305,11 +378,13 @@ export function RationSchedule({
 export function WeeklyOverview({
   shop,
   onWeek,
+  onShortOrder,
   onOrder,
   onCart,
 }: {
   shop: Shop;
   onWeek: (week: string) => void;
+  onShortOrder: (days: ShortOrder['days']) => void;
   onOrder: (id: string) => void;
   onCart: () => void;
 }) {
@@ -317,20 +392,23 @@ export function WeeklyOverview({
   const pickerId = useId();
   const weeks = bookableWeeks(shop);
   const nearest = weeks[0];
-  const today = moscowDate();
+  const now = useDeliveryClock();
+  const today = moscowDate(now);
+  const shortOrders = ([2, 3] as const).map(days => shortOrderStartingTomorrow(days, now));
+  const eveningAvailable = shortDeliveryOptions(shortOrders[0], now)[0].available;
   const paid = shop.orders
     .flatMap((order) => order.rations.map((ration) => ({ order, ration })))
-    .filter(({ ration }) => addCalendarDays(ration.week, 4) >= today)
+    .filter(({ ration }) => !ration.plan.settings.shortOrder && addCalendarDays(ration.week, 4) >= today)
     .sort((a, b) => a.ration.week.localeCompare(b.ration.week))
     .at(0);
   const drafts = Object.values(shop.drafts)
-    .filter(({ week }) => week >= weeks[0] || Object.hasOwn(shop.cart, week))
+    .filter(({ week, plan }) => !plan.settings.shortOrder && (week >= weeks[0] || Object.hasOwn(shop.cart, week)))
     .sort((a, b) => a.week.localeCompare(b.week));
   const next =
     paid &&
     ([0, 1] as const).find(
       (index) =>
-        rationDeliveryStatus(paid.ration.week, index, paid.ration.slots[index]) !== 'Доставлено'
+        rationDeliveryStatus(paid.ration, index) !== 'Доставлено'
     );
   const featuredDraft = paid ? undefined : drafts.find(({ week }) => week === nearest);
   return (
@@ -387,6 +465,28 @@ export function WeeklyOverview({
         </div>
         <img src="/images/salad.webp" alt="" />
       </div>
+      <section className="shop-panel weekly-next">
+        <h2>Короткий заказ на 2 или 3 дня</h2>
+        <p>Еда с завтрашнего дня. Одна бесплатная доставка {eveningAvailable ? 'сегодня вечером или завтра утром' : 'завтра утром'}.</p>
+        <div className="weekly-actions">
+          {shortOrders.map(short => {
+            const { days } = short;
+            const key = shortRationKey(short);
+            const paidOrder = orderForWeek(shop, key);
+            return (
+              <button
+                key={days}
+                className="secondary short-order-choice"
+                type="button"
+                onClick={() => onShortOrder(days)}
+              >
+                <span>На {days} дня</span>
+                <small>{weekLabel(key, short)}{paidOrder ? ' · Оплачен' : shop.drafts[key] ? ' · Меню готово' : ''}</small>
+              </button>
+            );
+          })}
+        </div>
+      </section>
       <section className="shop-panel weekly-next">
         <h2>{paid || featuredDraft ? 'Рацион на другую неделю' : 'Когда начать'}</h2>
         <div className="weekly-actions">
@@ -598,14 +698,16 @@ export function CartPage({
                     <input
                       type="checkbox"
                       checked={shop.cart[week]}
-                      aria-label={`Выбрать рацион на ${weekLabel(week)}`}
+                      aria-label={`Выбрать рацион на ${weekLabel(week, ration.plan.settings.shortOrder)}`}
                       onChange={(event) => onSelect(week, event.target.checked)}
                     />
                     <img src={byId[cover].image} alt="" />
                     <div>
-                      <h2>Рацион на неделю</h2>
+                      <h2>{ration.plan.settings.shortOrder
+                        ? 'Рацион на ' + ration.plan.settings.shortOrder.days + ' дня'
+                        : 'Рацион на неделю'}</h2>
                       <p>
-                        {weekLabel(week)} · {dishCount(price.count)}
+                        {weekLabel(week, ration.plan.settings.shortOrder)} · {dishCount(price.count)}
                       </p>
                     </div>
                     <strong>{money(price.week)}</strong>
@@ -621,7 +723,7 @@ export function CartPage({
                     </button>
                     <button
                       className="text-button shop-remove"
-                      aria-label={`Убрать рацион на ${weekLabel(week)}`}
+                      aria-label={`Убрать рацион на ${weekLabel(week, ration.plan.settings.shortOrder)}`}
                       onClick={() => onRemove(week)}
                     >
                       <Trash2 size={17} /> Убрать
@@ -744,7 +846,7 @@ export function ShopCheckout({
           )}
           {rations.map((ration) => (
             <section className="shop-panel" key={ration.week}>
-              <h2>Рацион на {weekLabel(ration.week)}</h2>
+              <h2>Рацион на {weekLabel(ration.week, ration.plan.settings.shortOrder)}</h2>
               <RationSchedule
                 ration={ration}
                 onSlot={(index, slot) => onSlot(ration.week, index, slot)}
@@ -755,7 +857,7 @@ export function ShopCheckout({
         </div>
         <Summary
           amount={amount}
-          caption={`Доставок: ${Number(products.length > 0) + rations.length * 2}`}
+          caption={`Доставок: ${Number(products.length > 0) + rations.reduce((count, ration) => count + rationDeliveryIndices(ration).length, 0)}`}
         >
           {error && (
             <p className="shop-error" role="alert">
@@ -772,7 +874,7 @@ export function ShopCheckout({
   );
 }
 
-function DishesForDelivery({ plan, index }: { plan: Plan; index: number }) {
+function DishesForDelivery({ plan, index }: { plan: Plan; index: 0 | 1 }) {
   const included = getIncludedMeals(plan.settings);
   return (
     <details className="shop-order-menu">
@@ -780,9 +882,9 @@ function DishesForDelivery({ plan, index }: { plan: Plan; index: number }) {
         Что приедет <ChevronDown size={16} />
       </summary>
       <ul>
-        {plan.days.slice(index ? 3 : 0, index ? 5 : 3).map((day) => (
+        {deliveredDays(plan, index).map((day) => (
           <li key={day.day}>
-            <strong>{dayNames[day.day - 1]}</strong>
+            <strong>{rationDayNames(plan.settings)[day.day - 1]}</strong>
             <span>{included.flatMap((meal) => day[meal].map((id) => byId[id].name)).join(', ')}</span>
           </li>
         ))}
@@ -819,7 +921,7 @@ export function OrdersPage({
                     <strong>Заказ № {item.id}</strong>
                     <small>{paidDateLabel.format(new Date(item.paidAt))}</small>
                     {item.rations.map((ration) => (
-                      <small key={ration.week}>Рацион на {weekLabel(ration.week)}</small>
+                      <small key={ration.week}>Рацион на {weekLabel(ration.week, ration.plan.settings.shortOrder)}</small>
                     ))}
                     {!!item.products.length && <small>Продукты Ozon Fresh</small>}
                   </div>
@@ -844,10 +946,10 @@ export function OrdersPage({
 
   const scheduled = order.rations
     .flatMap((ration) =>
-      ([0, 1] as const).map((index) => ({
-        date: addCalendarDays(ration.week, index * 2),
+      rationDeliveryIndices(ration).map((index) => ({
+        date: rationDeliveryDate(ration, index),
         slot: ration.slots[index],
-        status: rationDeliveryStatus(ration.week, index, ration.slots[index]),
+        status: rationDeliveryStatus(ration, index),
       }))
     )
     .filter((delivery) => delivery.status !== 'Доставлено')
@@ -900,17 +1002,17 @@ export function OrdersPage({
           )}
           {order.rations.map((ration) => (
             <section className="shop-panel" key={ration.week}>
-              <h2>Рацион на {weekLabel(ration.week)}</h2>
+              <h2>Рацион на {weekLabel(ration.week, ration.plan.settings.shortOrder)}</h2>
               <div className="shop-schedule">
-                {([0, 1] as const).map((index) => {
-                  const status = rationDeliveryStatus(ration.week, index, ration.slots[index]);
+                {rationDeliveryIndices(ration).map((index) => {
+                  const status = rationDeliveryStatus(ration, index);
                   return (
                     <div className="shop-delivery-row" key={index}>
                       <div className="shop-delivery-line">
                         <Truck size={21} />
                         <div>
                           <strong className="shop-date">
-                            {dateLabel(addCalendarDays(ration.week, index * 2))},{' '}
+                            {dateLabel(rationDeliveryDate(ration, index))},{' '}
                             {ration.slots[index]}
                           </strong>
                           <small>{deliveryContents(ration.plan, index)}</small>
@@ -930,7 +1032,7 @@ export function OrdersPage({
           amount={order.amount}
           caption={`Оплачено через Ozon Банк · ${paidDateLabel.format(new Date(order.paidAt))}`}
         >
-          {!!order.rations.length && (
+          {order.rations.some(ration => !ration.plan.settings.shortOrder) && (
             <button className="primary full" onClick={() => onWeek(bookableWeeks(shop)[0])}>
               Заказать на следующую неделю
             </button>

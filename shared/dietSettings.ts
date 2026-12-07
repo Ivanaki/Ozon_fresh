@@ -1,7 +1,13 @@
 import { z } from 'zod';
 import { allergens, maxDailyKcal, meals } from './types';
 
+export const shortOrderSchema = z.object({
+  startDate: z.iso.date(),
+  days: z.union([z.literal(2), z.literal(3)]),
+});
+
 export const dietSettingsSchema = z.object({
+  shortOrder: shortOrderSchema.optional(),
   allergens: z
     .array(z.enum(allergens))
     .max(allergens.length)

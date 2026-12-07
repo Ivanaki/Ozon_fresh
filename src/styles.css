@@ -1136,9 +1136,15 @@ textarea::placeholder {
   display: grid;
   gap: 14px;
 }
+.ration-days-2 {
+  --ration-days: 2;
+}
+.ration-days-3 {
+  --ration-days: 3;
+}
 .week-menu-row {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--ration-days, 5), minmax(0, 1fr));
   gap: var(--week-column-gap);
   align-items: start;
 }
@@ -3060,7 +3066,7 @@ textarea::placeholder {
   }
   .mobile-days {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--ration-days, 5), minmax(0, 1fr));
     gap: 5px;
     position: sticky;
     z-index: 5;

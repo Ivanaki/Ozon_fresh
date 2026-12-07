@@ -9,6 +9,8 @@ import {
   migrateOrder,
   restoreShop,
   selectedItems,
+  shortRationKey,
+  shortOrderStartingTomorrow,
   type Ration,
   type Shop,
 } from './shop';
@@ -59,9 +61,10 @@ export function loadProgress(): Saved {
     )
       return empty;
 
-    const { allergens, dailyKcal, includedMeals } = dietSettingsSchema.shape;
+    const { allergens, dailyKcal, includedMeals, shortOrder } = dietSettingsSchema.shape;
     const settings = {
       ...savedSettings,
+      shortOrder: shortOrder.catch(undefined).parse(savedSettings.shortOrder),
       allergens: allergens.catch(null).parse(savedSettings.allergens),
       dailyKcal: dailyKcal.catch(null).parse(savedSettings.dailyKcal),
       includedMeals: includedMeals.catch([...meals]).parse(savedSettings.includedMeals),
@@ -73,9 +76,13 @@ export function loadProgress(): Saved {
     const shop = restoreShop(data.shop);
     if (shop) {
       const weeks = bookableWeeks(shop, 8);
+      const short = settings.shortOrder;
+      const activeShortKey = short && short.startDate === shortOrderStartingTomorrow(short.days).startDate
+        ? shortRationKey(short)
+        : undefined;
       const week =
         typeof data.week === 'string' &&
-        (Object.hasOwn(shop.drafts, data.week) || weeks.includes(data.week))
+        (Object.hasOwn(shop.drafts, data.week) || weeks.includes(data.week) || data.week === activeShortKey)
           ? data.week
           : weeks[0];
       let stage = ['home', 'weekly', 'form', 'menu', 'cart', 'checkout', 'orders'].includes(
@@ -83,6 +90,7 @@ export function loadProgress(): Saved {
       )
         ? (savedStage as Stage)
         : 'home';
+      if (stage === 'form' && short && week !== shortRationKey(short)) stage = 'weekly';
       if (stage === 'menu' && !shop.drafts[week]) stage = 'weekly';
       if (stage === 'checkout' && !selectedItems(shop).amount) stage = 'cart';
       const day = data.activeDay ?? 0;
@@ -97,7 +105,7 @@ export function loadProgress(): Saved {
           data.orderId && shop.orders.some((order) => order.id === data.orderId)
             ? data.orderId
             : null,
-        activeDay: Number.isInteger(day) && day >= 0 && day <= 4 ? day : 0,
+        activeDay: Number.isInteger(day) && day >= 0 && day < (shop.drafts[week]?.plan.days.length ?? 5) ? day : 0,
       };
     }
 

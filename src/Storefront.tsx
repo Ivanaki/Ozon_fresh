@@ -196,7 +196,7 @@ function WeeklyEntry({
           </span>
         )}
         <h2>Рацион на неделю</h2>
-        <p>5 дней, 15 приёмов пищи и две доставки без доплаты</p>
+        <p>Меню на 5 будней или короткий заказ на 2–3 дня</p>
         <button className="primary" onClick={start}>
           Открыть рацион
           <ArrowRight size={18} />

@@ -1,7 +1,9 @@
 import { z } from 'zod';
+import { addCalendarDays, moscowDate } from './calendar';
+export { addCalendarDays, moscowDate } from './calendar';
 import { byId } from './catalog';
 import { dietSettingsSchema } from './dietSettings';
-import { exclusions, getIncludedMeals, meals, type Plan } from './types';
+import { exclusions, getIncludedMeals, meals, rationDays, type Plan } from './types';
 
 function formatTime(minutes: number) {
   const hours = Math.floor(minutes / 60).toString().padStart(2, '0');
@@ -41,6 +43,7 @@ const addressSchema = z.object({
 });
 const cardSchema = z.object({ kind: z.literal('demo'), last4: z.enum(['4242', '4444']) });
 const datesSchema = z.tuple([z.iso.date(), z.iso.date()]);
+export const shortDeliverySlots = ['18:00–22:00', '08:00–11:00'] as const;
 export const savedDeliverySlotsSchema = z.tuple([
   z.enum(['', ...deliverySlots, ...previousDeliverySlots, ...legacyDeliverySlots[0]]),
   z.enum(['', ...deliverySlots, ...previousDeliverySlots, ...legacyDeliverySlots[1]]),
@@ -79,22 +82,6 @@ export const demoAddress: DeliveryAddress = {
   floor: '4',
 };
 
-// Calendar calculations are always in Moscow, independent of the visitor's time zone.
-export function moscowDate(now = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Moscow',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(now);
-  const part = (type: string) => parts.find((p) => p.type === type)!.value;
-  return `${part('year')}-${part('month')}-${part('day')}`;
-}
-export function addCalendarDays(date: string, days: number) {
-  const day = new Date(`${date}T12:00:00Z`);
-  day.setUTCDate(day.getUTCDate() + days);
-  return day.toISOString().slice(0, 10);
-}
 export function nextDeliveryDates(now = new Date()): [string, string] {
   const monday = new Date(`${moscowDate(now)}T12:00:00Z`);
   monday.setUTCDate(monday.getUTCDate() + ((8 - monday.getUTCDay()) % 7 || 7));
@@ -193,7 +180,7 @@ const planSchema = z
           dinner: z.array(z.string()),
         })
       )
-      .length(5),
+      .min(2).max(5),
     comment: z.string(),
     budgetNote: z.string().optional(),
     settings: settingsSchema,
@@ -216,7 +203,7 @@ const planSchema = z
   })
   .refine((plan) => {
     const included = getIncludedMeals(plan.settings);
-    return included.length > 0 && plan.days.every(
+    return included.length > 0 && plan.days.length === rationDays(plan.settings) && plan.days.every(
       (day, i) =>
         day.day === i + 1 &&
         meals.every(
@@ -247,6 +234,7 @@ export function restoreOrder(value: unknown): DemoOrder | null {
     .safeParse(value);
   if (!result.success) return null;
   const order = result.data;
+  if (order.plan.settings.shortOrder) return null;
   const expected = nextDeliveryDates(new Date(order.confirmedAt));
   if (
     !order.checkout.address ||
