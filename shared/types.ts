@@ -56,8 +56,9 @@ export function rationDays(settings: Pick<Settings, 'shortOrder'>) {
 
 export const minimumMeals = 2;
 export const minimumRationPrice = 2105;
+export const minimumShortOrderPrice = 1100;
 export const rationPriceMinimum = (settings: Pick<Settings, 'shortOrder'>) =>
-  settings.shortOrder ? 0 : minimumRationPrice;
+  settings.shortOrder ? minimumShortOrderPrice : minimumRationPrice;
 export const mealSelectionRequired = 'Выберите хотя бы два приёма пищи.';
 
 export interface Dish {

@@ -6,8 +6,8 @@ import {
   mealNames,
   meals,
   minimumMeals,
-  minimumRationPrice,
   money,
+  rationPriceMinimum,
   type Allergen,
   type Dish,
   type Exclusion,
@@ -109,8 +109,9 @@ export function rationMinimumIssue(plan: Plan, price = totals(plan).week) {
   const included = getIncludedMeals(plan.settings);
   if (plan.days.some(day => included.filter(meal => day[meal].length > 0).length < minimumMeals))
     return 'В рационе должно быть хотя бы два приёма пищи в день. Измените настройки и подберите рацион заново.';
-  if (!plan.settings.shortOrder && price < minimumRationPrice)
-    return `Минимальная стоимость рациона — ${money(minimumRationPrice)}. Добавьте или замените блюда.`;
+  const minimumPrice = rationPriceMinimum(plan.settings);
+  if (price < minimumPrice)
+    return `Минимальная стоимость рациона — ${money(minimumPrice)}. Добавьте или замените блюда.`;
 }
 export function planNotices(plan: Plan): Notice[] {
   const all: Notice[] = plan.days.flatMap((day, i) =>

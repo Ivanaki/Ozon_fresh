@@ -24,6 +24,7 @@ import {
   minimumBudgetMessage,
   minimumMeals,
   minimumRationPrice,
+  minimumShortOrderPrice,
   maxDailyKcal,
   money,
   type Plan,
@@ -36,7 +37,7 @@ export const settingsSchema = z
   .object({
     ...dietSettingsSchema.shape,
     includedMeals: dietSettingsSchema.shape.includedMeals.refine((selected) => selected.length >= minimumMeals, mealSelectionRequired),
-    budget: z.number().int().min(300).max(15000),
+    budget: z.number().int().max(15000),
     exclusions: z
       .array(z.enum(exclusions))
       .max(exclusions.length)
@@ -48,9 +49,13 @@ export const settingsSchema = z
   })
   .strict()
   .refine(({ budget, scenario, allergens, shortOrder }) =>
-    shortOrder || budget >= minimumRationPrice || (scenario === 'budget' && allergens === null),
+    shortOrder || budget >= minimumRationPrice || (budget >= 300 && scenario === 'budget' && allergens === null),
     { path: ['budget'], message: minimumBudgetMessage }
   )
+  .refine(({ budget, shortOrder }) => !shortOrder || budget >= minimumShortOrderPrice, {
+    path: ['budget'],
+    message: `Бюджет на короткий рацион должен быть не меньше ${money(minimumShortOrderPrice)}.`,
+  })
   .refine(({ shortOrder, scenario }) => !shortOrder || scenario === 'normal', { path: ['scenario'] });
 const planRequestSchema = settingsSchema.safeExtend({
   acceptCalorieBudget: z.boolean().optional(),
@@ -207,7 +212,7 @@ export async function createPlan(
     const issue = parsed.error.issues[0];
     const field = issue.path[0];
     const messages = new Map([
-      ['budget', issue.code === 'custom' ? issue.message : `Бюджет должен быть целым числом от ${money(minimumRationPrice)} до 15 000 ₽.`],
+      ['budget', issue.code === 'custom' ? issue.message : 'Укажите бюджет целым числом до 15 000 ₽.'],
       ['wishes', 'Пожелания должны быть текстом длиной до 800 символов.'],
       ['exclusions', 'Среди исключений есть неизвестный продукт. Выберите исключения из списка.'],
       ['allergens', 'Выберите аллергены из списка.'],

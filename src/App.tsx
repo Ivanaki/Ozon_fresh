@@ -53,9 +53,9 @@ import {
   meals,
   mealSelectionRequired,
   minimumMeals,
-  minimumRationPrice,
   money,
   rationDays,
+  rationPriceMinimum,
   type ShortOrder,
   type Meal,
   type Notice,
@@ -181,6 +181,7 @@ export default function App({
   const short = displayedSettings.shortOrder;
   const dayCount = rationDays(displayedSettings);
   const duration = short ? short.days + ' дня' : '5 дней';
+  const minimumPrice = rationPriceMinimum(displayedSettings);
   const prices = plan ? totals(plan) : null;
   const wellnessTargets = plan?.settings.wellnessTargets;
   const wellnessDeviates = wellnessTargets && prices?.nutrition.some(day => day.complete && (
@@ -713,7 +714,7 @@ export default function App({
               </label>
               <p id="budget-help" className="field-help">
                 Подберём рацион на {duration} близко к этой сумме и в её пределах.
-                {!short && ' Минимум ' + money(minimumRationPrice) + '.'}
+                {' Минимум ' + money(minimumPrice) + '.'}
               </p>
               <div className="budget-input">
                 <input
@@ -721,7 +722,7 @@ export default function App({
                   type="number"
                   inputMode="numeric"
                   name="budget"
-                  min={short ? 300 : minimumRationPrice}
+                  min={minimumPrice}
                   max="15000"
                   aria-describedby="budget-help"
                   step="1"

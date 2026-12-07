@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createPlan, PlanningError } from '../server/planner';
 import { byId } from '../shared/catalog';
 import { demoAddress, restorePlan } from '../shared/checkout';
-import { allowedDish, planDishIds, totals } from '../shared/plan';
+import { allowedDish, planDishIds, rationMinimumIssue, totals } from '../shared/plan';
 import { rationDayNames } from '../shared/rationDates';
 import { defaultSettings } from '../shared/types';
 import {
@@ -128,12 +128,36 @@ test('today starts at the next half hour and tomorrow ends at noon in Moscow', (
   assert.deepEqual(afterMidnight[0].slots.at(-1), { slot: '00:30–01:00', date: '2026-12-10' });
 });
 
-test('short orders cross month and year boundaries in Moscow and reject an impossible budget', async () => {
+test('short orders cross month and year boundaries in Moscow', () => {
   const shortOrder = shortOrderStartingTomorrow(3, new Date('2026-12-30T21:00:00Z'));
   assert.equal(shortOrder.startDate, '2027-01-01');
   assert.deepEqual(rationDayNames({ shortOrder }), ['Пятница', 'Суббота', 'Воскресенье']);
+});
+
+test('the 1100-ruble minimum applies to the budget and price of both short orders', async () => {
+  for (const days of [2, 3] as const) {
+    const shortOrder = shortOrderStartingTomorrow(days, wednesday);
+    for (const budget of [300, 1099]) {
+      await assert.rejects(
+        createPlan({ ...defaultSettings, budget, shortOrder }, async () => assert.fail('model should not be called')),
+        (error: unknown) => error instanceof PlanningError && error.code === 'INVALID_SETTINGS' && /1\s100/u.test(error.message)
+      );
+    }
+
+    const plan = await createPlan(
+      { ...defaultSettings, budget: 1100, shortOrder, includedMeals: ['breakfast', 'lunch'] },
+      async () => ({ selected_week: 1, comment: 'Готовый рацион.' })
+    );
+    assert.equal(totals(plan).week, 1100);
+    assert.equal(rationMinimumIssue(plan), undefined);
+    assert.match(rationMinimumIssue(plan, 1099) ?? '', /1\s100/u);
+  }
+});
+
+test('a valid short-order budget can still be too low for the requested meals', async () => {
+  const shortOrder = shortOrderStartingTomorrow(3, wednesday);
   await assert.rejects(
-    createPlan({ ...defaultSettings, budget: 300, shortOrder }, async () => assert.fail('model should not be called')),
+    createPlan({ ...defaultSettings, budget: 1100, shortOrder }, async () => assert.fail('model should not be called')),
     (error: unknown) => error instanceof PlanningError && error.code === 'NO_COMPATIBLE_DISHES'
   );
 });
