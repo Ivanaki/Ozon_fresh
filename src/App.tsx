@@ -24,9 +24,9 @@ import {
   calculateWellness,
   closeToWellnessMacros,
   incompleteWellnessProfile,
+  parseWellnessForm,
   wellnessDisclaimer,
   wellnessMealsRequired,
-  wellnessProfileSchema,
   type WellnessProfile,
 } from '../shared/wellness';
 import {
@@ -66,7 +66,7 @@ import {
 
 import { Modal } from './Modal';
 import { WeekMenu, type MealDialog } from './WeekMenu';
-import { WellnessFields } from './WellnessFields';
+import { formatGoalWeeks, WellnessFields } from './WellnessFields';
 import { AddressDialog } from './Checkout';
 import { addressLabel, nextDeliveryDates, type DeliveryAddress } from '../shared/checkout';
 import { FreshHeader, FreshHome, FreshMobileNavigation, type StoreTab } from './Storefront';
@@ -407,10 +407,7 @@ export default function App({
     }
     let profile: WellnessProfile | null = null;
     if (wellnessEnabled) {
-      const parsed = wellnessProfileSchema.safeParse({
-        ...wellnessProfile,
-        weightChangeKg: wellnessProfile.goal === 'maintain' ? undefined : wellnessProfile.weightChangeKg,
-      });
+      const parsed = parseWellnessForm(wellnessProfile);
       const result = parsed.success ? calculateWellness(parsed.data) : { error: incompleteWellnessProfile };
       if (result.error) {
         setWellnessError(result.error);
@@ -1068,7 +1065,12 @@ export default function App({
             )}
             {wellnessTargets && (
               <>
-                <p className="wellness-menu-note">{wellnessDisclaimer}.</p>
+                <p className="wellness-menu-note">
+                  {plan.estimatedGoalWeeks !== undefined && (
+                    <><strong>До цели примерно {formatGoalWeeks(plan.estimatedGoalWeeks)} при соблюдении дневных КБЖУ.</strong>{' '}</>
+                  )}
+                  {wellnessDisclaimer}.
+                </p>
                 {wellnessDeviates && (
                   <p className="wellness-gap-note">
                     <CircleAlert size={18} aria-hidden="true" />

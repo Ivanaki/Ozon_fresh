@@ -887,6 +887,7 @@ legend {
   margin-bottom: 0.875rem;
 }
 .wellness-grid-selects { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.wellness-grid-goal { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0; }
 .wellness-input {
   display: grid;
   grid-template-rows: 1fr auto;
@@ -909,7 +910,7 @@ legend {
   font-size: 1rem;
   font-weight: 400;
 }
-.wellness-fields > .wellness-input { max-width: 10rem; }
+.wellness-input input[aria-invalid="true"] { border-color: #a42535; }
 .wellness-goals { margin: 0 0 0.875rem; }
 .wellness-goal-options { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .wellness-goal-options label {
@@ -933,6 +934,12 @@ legend {
   color: #163d3b;
 }
 .wellness-preview p { margin: 0 0 0.375rem; }
+.wellness-estimate-pace {
+  display: block;
+  margin-top: 0.25rem;
+  color: #526579;
+  font-size: 0.875rem;
+}
 .wellness-preview output strong { font-size: 1.25rem; }
 .wellness-preview output span,
 .wellness-note span { display: block; margin-top: 0.25rem; }

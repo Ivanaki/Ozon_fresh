@@ -1,21 +1,33 @@
+import { useState } from 'react';
 import { Leaf } from 'lucide-react';
 import {
   calculateWellness,
+  defaultWeeklyChangeKg,
+  parseWellnessForm,
   wellnessDisclaimer,
   wellnessGoals,
   wellnessLimits,
-  wellnessProfileSchema,
   type WellnessProfile,
 } from '../shared/wellness';
 import { formatNumber } from '../shared/types';
 
 const goalLabels = { lose: 'Похудеть', maintain: 'Держать вес', gain: 'Набрать вес' };
+const activityLabels = {
+  low: 'Почти весь день сижу',
+  moderate: 'Подолгу стою',
+  high: 'Много хожу',
+  veryHigh: 'Тяжёлая физическая работа',
+};
 const numberLabels = {
   heightCm: 'Рост, см',
   weightKg: 'Текущий вес, кг',
   age: 'Возраст, лет',
   weightChangeKg: 'На сколько кг?',
 };
+export const formatGoalWeeks = new Intl.NumberFormat('ru-RU', {
+  style: 'unit', unit: 'week', unitDisplay: 'long',
+}).format;
+const formatWeeklyChange = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format;
 
 export function WellnessFields({
   enabled,
@@ -30,11 +42,13 @@ export function WellnessFields({
   onToggle: (enabled: boolean) => void;
   onChange: (profile: Partial<WellnessProfile>) => void;
 }) {
-  const parsed = wellnessProfileSchema.safeParse({
-    ...profile,
-    weightChangeKg: profile.goal === 'maintain' ? undefined : profile.weightChangeKg,
-  });
+  const [checkGoalWeeks, setCheckGoalWeeks] = useState(false);
+  const parsed = parseWellnessForm(profile);
   const result = enabled && parsed.success ? calculateWellness(parsed.data) : undefined;
+  const goalWeeksError = result?.field === 'goalWeeks' && (checkGoalWeeks || error) ? result.error : undefined;
+  const goalWeeksHelp = goalWeeksError
+    ? `wellness-weeks-help ${error ? 'wellness-error' : 'wellness-weeks-error'}`
+    : 'wellness-weeks-help';
 
   function numberInput(field: keyof typeof numberLabels) {
     return (
@@ -107,9 +121,9 @@ export function WellnessFields({
                   onChange={(e) => onChange({ ...profile, activity: e.currentTarget.value as WellnessProfile['activity'] })}
                 >
                   <option value="" disabled>Выберите</option>
-                  <option value="low">Мало двигаюсь</option>
-                  <option value="moderate">Много хожу</option>
-                  <option value="high">Тренировки или физический труд</option>
+                  {Object.entries(activityLabels).map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
                 </select>
               </label>
             </div>
@@ -131,11 +145,48 @@ export function WellnessFields({
                 ))}
               </div>
             </fieldset>
-            {profile.goal && profile.goal !== 'maintain' && numberInput('weightChangeKg')}
+            {profile.goal && profile.goal !== 'maintain' && (
+              <>
+                <div className="wellness-grid wellness-grid-goal">
+                  {numberInput('weightChangeKg')}
+                  <label className="wellness-input">
+                    Желаемый срок, недель
+                    <input
+                      name="goalWeeks"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      step={1}
+                      aria-describedby={goalWeeksHelp}
+                      aria-invalid={Boolean(goalWeeksError)}
+                      value={profile.goalWeeks ?? ''}
+                      onBlur={() => setCheckGoalWeeks(true)}
+                      onChange={(e) => {
+                        const value = e.currentTarget.valueAsNumber;
+                        setCheckGoalWeeks(false);
+                        onChange({ ...profile, goalWeeks: Number.isFinite(value) ? value : undefined });
+                      }}
+                    />
+                  </label>
+                </div>
+                <p id="wellness-weeks-help" className="wellness-note">
+                  Укажите срок, чтобы пересчитать КБЖУ. Если оставить поле пустым, возьмём темп до {formatNumber(defaultWeeklyChangeKg)} кг в неделю.
+                </p>
+                {goalWeeksError && !error && (
+                  <p id="wellness-weeks-error" className="wellness-error" role="status">{goalWeeksError}</p>
+                )}
+              </>
+            )}
             {result?.targets && (
               <div className="wellness-preview">
-                {profile.goal !== 'maintain' && (
-                  <p>Целевой вес <strong>{formatNumber(result.targetWeight)} кг</strong></p>
+                {result.estimate && (
+                  <p>
+                    Целевой вес <strong>{formatNumber(result.targetWeight)} кг</strong> примерно через{' '}
+                    <strong>{formatGoalWeeks(result.estimate.weeks)}</strong>
+                    <span className="wellness-estimate-pace">
+                      Темп расчёта {result.estimate.weeklyChangeKg < 0.01 ? 'менее 0,01' : formatWeeklyChange(result.estimate.weeklyChangeKg)} кг в неделю. Срок может меняться.
+                    </span>
+                  </p>
                 )}
                 <output aria-live="off">
                   <strong>{formatNumber(result.targets.kcal)} ккал</strong> на день

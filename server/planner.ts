@@ -222,6 +222,7 @@ export async function createPlan(
   }
   const { acceptCalorieBudget, previousWeekDishIds, wellnessProfile, ...requestSettings } = parsed.data;
   const settings: Settings = requestSettings;
+  let estimatedGoalWeeks: number | undefined;
   if (wellnessProfile) {
     if (getIncludedMeals(settings).length !== meals.length)
       throw new PlanningError(wellnessMealsRequired, 400, 'INVALID_SETTINGS');
@@ -229,6 +230,7 @@ export async function createPlan(
     if (!result.targets) throw new PlanningError(result.error, 400, 'INVALID_SETTINGS');
     settings.dailyKcal = result.targets.kcal;
     settings.wellnessTargets = result.targets;
+    estimatedGoalWeeks = result.estimate?.weeks;
     settings.scenario = 'normal';
   }
   const dayNames = rationDayNames(settings);
@@ -297,6 +299,7 @@ export async function createPlan(
       days,
       comment,
       settings,
+      ...(estimatedGoalWeeks !== undefined && { estimatedGoalWeeks }),
       createdAt: new Date().toISOString(),
       source: {
         ...(kind === 'polza' ? { kind, model: mealModel.id, provider: mealModel.provider } : { kind }),

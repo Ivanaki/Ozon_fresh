@@ -83,6 +83,7 @@ export interface PlanDay {
   dinner: string[];
 }
 export interface Plan {
+  estimatedGoalWeeks?: number;
   id: string;
   days: PlanDay[];
   comment: string;
