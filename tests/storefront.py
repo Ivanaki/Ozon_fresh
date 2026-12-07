@@ -75,10 +75,11 @@ with sync_playwright() as p:
         page.set_viewport_size({'width':width, 'height':844})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'{width}px overflow'
         if width > 700:
-            ration = page.locator('.weekly-promo').bounding_box()
-            next_promo = page.locator('.store-stacked-promos').bounding_box()
-            assert ration and next_promo and abs(ration['y'] - next_promo['y']) < 1
-            assert ration['x'] + ration['width'] <= next_promo['x']
+            promos = page.locator('.store-promo-grid > :is(.weekly-promo, .store-stacked-promos, button:disabled)')
+            boxes = [promo.bounding_box() for promo in promos.all()]
+            assert len(boxes) == 4 and all(boxes)
+            assert all(abs(box['y'] - boxes[0]['y']) < 1 for box in boxes)
+            assert all(left['x'] + left['width'] <= right['x'] for left, right in zip(boxes, boxes[1:]))
             for promo in page.locator('.store-promo-grid :is(a, button:disabled):has(> img)').all():
                 box = promo.bounding_box()
                 image = promo.locator('img')
@@ -86,6 +87,11 @@ with sync_playwright() as p:
                 assert box and abs(box['width'] - box['height'] * ratio) < 1, (
                     f'{width}px: cropped promo {image.get_attribute("src")}'
                 )
+    page.set_viewport_size({'width':850, 'height':844})
+    next_offer = page.get_by_role('button', name='Следующие предложения')
+    next_offer.press('Enter')
+    expect(page.get_by_role('img', name='Yelli — обед для всех!')).to_have_attribute('src', '/storefront/promo-care.webp?v=2')
+    assert page.locator('.store-promo-grid').evaluate('el => el.scrollLeft > 0')
     page.set_viewport_size({'width':390, 'height':844})
     page.get_by_role('button', name='Продукты', exact=True).click()
     expect(page.locator('.native-bottom-nav .active')).to_have_text('Продукты')
