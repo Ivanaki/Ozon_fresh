@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 import time
 from playwright.sync_api import sync_playwright
-from demo_url import BASE
+from demo_url import BASE, DESKTOP
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = {dish['id']: dish for dish in json.loads((ROOT / 'shared/catalog.json').read_text(encoding='utf-8'))}
@@ -134,7 +134,7 @@ def measure(browser, scenario, case, starts):
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     try:
-        page.goto(BASE + '/?demo=1')
+        page.goto(f'{DESKTOP}&demo=1')
         page.wait_for_load_state('networkidle')
         page.locator('.store-promo-grid').get_by_role('button', name='Собрать', exact=True).click()
         page.get_by_role('button', name='Подобрать рацион', exact=True).click()

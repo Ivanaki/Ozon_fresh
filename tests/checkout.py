@@ -3,7 +3,7 @@ import json
 import re
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
-from demo_url import BASE
+from demo_url import DESKTOP
 from checkout_flow import choose_slots, saved
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.route('**/api/plan', fixture)
-    page.goto(BASE)
+    page.goto(DESKTOP)
     page.wait_for_load_state('networkidle')
     expect(page.get_by_role('button', name='Панель показа')).to_have_count(0)
     expect(page.get_by_role('button', name='Телефонная версия')).to_be_visible()

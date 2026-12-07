@@ -15,7 +15,9 @@ function Root() {
     document.documentElement.classList.toggle('phone-embedded', embedded);
     return () => document.documentElement.classList.remove('phone-embedded');
   }, [embedded]);
-  const [phone, setPhone] = useState(false);
+  const [phone, setPhone] = useState(() =>
+    params.get('desktop') !== '1' && window.matchMedia('(width > 700px)').matches,
+  );
   if (!phone || embedded)
     return <App demo={demo} onPhonePreview={embedded ? undefined : () => setPhone(true)} />;
   return (
