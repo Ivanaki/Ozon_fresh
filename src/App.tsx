@@ -486,7 +486,7 @@ export default function App({
     setShop((current) => {
       const draft = current.drafts[target];
       if (!draft) return current;
-      const slots: Slots = [...draft.slots];
+      const slots: Slots = draft.plan.settings.shortOrder ? ['', ''] : [...draft.slots];
       slots[index] = slot;
       return { ...current, drafts: { ...current.drafts, [target]: { ...draft, slots } } };
     });
@@ -1108,6 +1108,7 @@ export default function App({
             onFreshSlot={setFreshSlot}
             onPay={pay}
             error={checkoutIssue}
+            invalid={missingSlots}
           />
         )}
         {stage === 'orders' && (

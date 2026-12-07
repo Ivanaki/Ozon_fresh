@@ -37,6 +37,7 @@ import {
   bookableWeeks,
   freshDeliveryDate,
   freshSlots,
+  missingDeliverySlot,
   orderForWeek,
   rationDeliveryDate,
   rationDeliveryIndices,
@@ -93,20 +94,23 @@ function deliveryContents(plan: Plan, index: 0 | 1) {
   return `${index ? 'Еда на четверг и пятницу' : 'Еда на понедельник–среду'} · ${dishCount(count)}`;
 }
 
-function SlotPicker({
-  ration,
-  index,
-  invalid,
-  onSlot,
+function DeliverySlotCarousel({
+  options,
+  slot,
+  date,
+  firstSlotId,
+  groupName,
+  dayDescriptionId,
+  onSelect,
 }: {
-  ration: Ration;
-  index: 0 | 1;
-  invalid: boolean;
-  onSlot: (index: 0 | 1, slot: string) => void;
+  options: readonly string[];
+  slot: string;
+  date: string;
+  firstSlotId: string;
+  groupName?: string;
+  dayDescriptionId?: string;
+  onSelect: (slot: string) => void;
 }) {
-  const slot = ration.slots[index];
-  const date = dateLabel(addCalendarDays(ration.week, index * 2));
-  const needsSlot = invalid && !slot;
   const id = useId();
   const trackRef = useRef<HTMLDivElement>(null);
   const scrollTarget = useRef<number | null>(null);
@@ -159,7 +163,7 @@ function SlotPicker({
       observer.disconnect();
       listeners.abort();
     };
-  }, [slot]);
+  }, [slot, options.length]);
 
   function scrollTrack(track: HTMLDivElement, offset: number) {
     const left = Math.min(track.scrollWidth - track.clientWidth, Math.max(0, offset));
@@ -171,6 +175,7 @@ function SlotPicker({
     const track = trackRef.current;
     if (!track) return;
     const [first, second] = track.querySelectorAll('label');
+    if (!second) return;
     const step = second.offsetLeft - first.offsetLeft;
     const position = scrollTarget.current ?? track.scrollLeft;
     const current = direction > 0 ? Math.floor((position + 1) / step) : Math.ceil((position - 1) / step);
@@ -232,6 +237,72 @@ function SlotPicker({
   }
 
   return (
+    <div className="shop-ration-slot-carousel">
+      <button
+        type="button"
+        className="shop-slot-arrow"
+        aria-label={`Более раннее время, ${date}`}
+        aria-controls={id}
+        aria-disabled={!canScrollBack}
+        onClick={() => canScrollBack && scrollSlots(-1)}
+      >
+        <ChevronLeft size={17} strokeWidth={2.5} aria-hidden="true" />
+      </button>
+      <div
+        id={id}
+        ref={trackRef}
+        className="shop-ration-slot-list"
+        onPointerDown={startDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onLostPointerCapture={finishDrag}
+        onClickCapture={handleTrackClick}
+      >
+        {options.map((option, optionIndex) => (
+          <label key={option}>
+            <input
+              className="sr-only"
+              id={optionIndex === 0 ? firstSlotId : undefined}
+              type="radio"
+              name={groupName ?? id}
+              aria-describedby={dayDescriptionId}
+              value={option}
+              checked={slot === option}
+              onChange={() => onSelect(option)}
+            />
+            {option}
+          </label>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="shop-slot-arrow"
+        aria-label={`Более позднее время, ${date}`}
+        aria-controls={id}
+        aria-disabled={!canScrollForward}
+        onClick={() => canScrollForward && scrollSlots(1)}
+      >
+        <ChevronRight size={17} strokeWidth={2.5} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function SlotPicker({
+  ration,
+  index,
+  invalid,
+  onSlot,
+}: {
+  ration: Ration;
+  index: 0 | 1;
+  invalid: boolean;
+  onSlot: (index: 0 | 1, slot: string) => void;
+}) {
+  const slot = ration.slots[index];
+  const date = dateLabel(rationDeliveryDate(ration, index));
+  return (
     <div className="shop-delivery-row">
       <div className="shop-delivery-line">
         <CalendarDays size={20} aria-hidden="true" />
@@ -240,56 +311,15 @@ function SlotPicker({
           <small>{deliveryContents(ration.plan, index)}</small>
         </div>
       </div>
-      <fieldset className="shop-slot-options" aria-invalid={needsSlot || undefined}>
+      <fieldset className="shop-slot-options" aria-invalid={invalid && !slot || undefined}>
         <legend className="sr-only">Время доставки, {date}</legend>
-        <div className="shop-ration-slot-carousel">
-          <button
-            type="button"
-            className="shop-slot-arrow"
-            aria-label={`Более раннее время, ${date}`}
-            aria-controls={id}
-            aria-disabled={!canScrollBack}
-            onClick={() => canScrollBack && scrollSlots(-1)}
-          >
-            <ChevronLeft size={17} strokeWidth={2.5} aria-hidden="true" />
-          </button>
-          <div
-            id={id}
-            ref={trackRef}
-            className="shop-ration-slot-list"
-            onPointerDown={startDrag}
-            onPointerMove={moveDrag}
-            onPointerUp={finishDrag}
-            onPointerCancel={finishDrag}
-            onLostPointerCapture={finishDrag}
-            onClickCapture={handleTrackClick}
-          >
-            {deliverySlots.map((option, optionIndex) => (
-              <label key={option}>
-                <input
-                  className="sr-only"
-                  id={optionIndex === 0 ? slotControlId(ration.week, index) : undefined}
-                  type="radio"
-                  name={id}
-                  value={option}
-                  checked={slot === option}
-                  onChange={() => onSlot(index, option)}
-                />
-                {option}
-              </label>
-            ))}
-          </div>
-          <button
-            type="button"
-            className="shop-slot-arrow"
-            aria-label={`Более позднее время, ${date}`}
-            aria-controls={id}
-            aria-disabled={!canScrollForward}
-            onClick={() => canScrollForward && scrollSlots(1)}
-          >
-            <ChevronRight size={17} strokeWidth={2.5} aria-hidden="true" />
-          </button>
-        </div>
+        <DeliverySlotCarousel
+          options={deliverySlots}
+          date={date}
+          slot={slot}
+          firstSlotId={slotControlId(ration.week, index)}
+          onSelect={option => onSlot(index, option)}
+        />
       </fieldset>
     </div>
   );
@@ -316,11 +346,10 @@ function ShortDeliveryPicker({
   onSlot: (index: 0 | 1, slot: string) => void;
 }) {
   const name = useId();
-  const now = useDeliveryClock();
+  const clock = useDeliveryClock();
+  const now = invalid ? new Date() : clock;
   const current = rationIsCurrent(ration, now);
   const options = shortDeliveryOptions(short, now);
-  const firstAvailable = options.find(option => current && option.available)?.slot;
-  const valid = options.some(option => current && option.available && ration.slots[0] === option.slot);
   return (
     <div className="shop-delivery-row">
       <div className="shop-delivery-line">
@@ -331,25 +360,30 @@ function ShortDeliveryPicker({
         </div>
       </div>
       {current ? (
-        <fieldset className="short-delivery-options" aria-invalid={invalid && !valid || undefined}>
-          <legend className="sr-only">Время доставки короткого рациона</legend>
-          {options.map(({ date, label, slot, available }) => (
-            <label key={slot}>
-              <input
-                id={slot === firstAvailable ? slotControlId(ration.week, 0) : undefined}
-                name={name}
-                type="radio"
-                value={slot}
-                checked={available && ration.slots[0] === slot}
-                disabled={!available}
-                onChange={() => onSlot(0, slot)}
-              />
-              <span>
-                <strong>{label}</strong>
-                <small>{dateLabel(date)} · {available ? slot : 'Недоступно'}</small>
-              </span>
-            </label>
-          ))}
+        <fieldset className="shop-slot-options short-delivery-options"
+          aria-invalid={invalid && missingDeliverySlot(ration, now) !== undefined || undefined}
+        >
+          <legend className="sr-only">Выберите одно время доставки короткого рациона</legend>
+          {options.map(({ index, date, label, slots }) => {
+            const descriptionId = name + '-' + index;
+            const description = label + ' · ' + dateLabel(date);
+            return (
+              <section key={date} className="short-delivery-day" aria-labelledby={descriptionId}>
+                <h3 id={descriptionId} className="shop-date">{description}</h3>
+                {slots.length ? (
+                  <DeliverySlotCarousel
+                    options={slots}
+                    slot={ration.slots[index]}
+                    date={description}
+                    groupName={name}
+                    dayDescriptionId={descriptionId}
+                    firstSlotId={slotControlId(ration.week, index)}
+                    onSelect={slot => onSlot(index, slot)}
+                  />
+                ) : <p className="shop-muted">На сегодня свободных интервалов нет.</p>}
+              </section>
+            );
+          })}
         </fieldset>
       ) : <p className="shop-muted">Дата заказа прошла. Подберите новый рацион.</p>}
     </div>
@@ -395,7 +429,7 @@ export function WeeklyOverview({
   const now = useDeliveryClock();
   const today = moscowDate(now);
   const shortOrders = ([2, 3] as const).map(days => shortOrderStartingTomorrow(days, now));
-  const eveningAvailable = shortDeliveryOptions(shortOrders[0], now)[0].available;
+  const todayAvailable = shortDeliveryOptions(shortOrders[0], now)[0].slots.length > 0;
   const paid = shop.orders
     .flatMap((order) => order.rations.map((ration) => ({ order, ration })))
     .filter(({ ration }) => !ration.plan.settings.shortOrder && addCalendarDays(ration.week, 4) >= today)
@@ -467,7 +501,7 @@ export function WeeklyOverview({
       </div>
       <section className="shop-panel weekly-next">
         <h2>Короткий заказ на 2 или 3 дня</h2>
-        <p>Еда с завтрашнего дня. Одна бесплатная доставка {eveningAvailable ? 'сегодня вечером или завтра утром' : 'завтра утром'}.</p>
+        <p>Еда с завтрашнего дня. Одна бесплатная доставка {todayAvailable ? 'сегодня или завтра утром' : 'завтра утром'}.</p>
         <div className="weekly-actions">
           {shortOrders.map(short => {
             const { days } = short;
@@ -800,6 +834,7 @@ export function ShopCheckout({
   onFreshSlot,
   onPay,
   error,
+  invalid,
 }: {
   shop: Shop;
   onBack: () => void;
@@ -808,6 +843,7 @@ export function ShopCheckout({
   onFreshSlot: (slot: FreshSlot) => void;
   onPay: () => void;
   error: string;
+  invalid: boolean;
 }) {
   const { products, rations, amount } = selectedItems(shop);
   return (
@@ -849,6 +885,7 @@ export function ShopCheckout({
               <h2>Рацион на {weekLabel(ration.week, ration.plan.settings.shortOrder)}</h2>
               <RationSchedule
                 ration={ration}
+                invalid={invalid}
                 onSlot={(index, slot) => onSlot(ration.week, index, slot)}
               />
               <RationNotices plan={ration.plan} />

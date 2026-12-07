@@ -43,7 +43,6 @@ const addressSchema = z.object({
 });
 const cardSchema = z.object({ kind: z.literal('demo'), last4: z.enum(['4242', '4444']) });
 const datesSchema = z.tuple([z.iso.date(), z.iso.date()]);
-export const shortDeliverySlots = ['18:00–22:00', '08:00–11:00'] as const;
 export const savedDeliverySlotsSchema = z.tuple([
   z.enum(['', ...deliverySlots, ...previousDeliverySlots, ...legacyDeliverySlots[0]]),
   z.enum(['', ...deliverySlots, ...previousDeliverySlots, ...legacyDeliverySlots[1]]),

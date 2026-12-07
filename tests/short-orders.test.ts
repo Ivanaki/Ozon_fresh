@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createPlan, PlanningError } from '../server/planner';
 import { byId } from '../shared/catalog';
-import { demoAddress, restorePlan, shortDeliverySlots } from '../shared/checkout';
+import { demoAddress, restorePlan } from '../shared/checkout';
 import { allowedDish, planDishIds, totals } from '../shared/plan';
 import { rationDayNames } from '../shared/rationDates';
 import { defaultSettings } from '../shared/types';
@@ -16,10 +16,10 @@ import {
   shortOrderStartingTomorrow,
   shortRationKey,
   type Ration,
+  type Slots,
 } from '../src/shop';
 
 const wednesday = new Date('2026-12-09T14:00:00Z');
-const [evening, morning] = shortDeliverySlots;
 
 test('a Wednesday order starts Thursday, with Saturday portions honored only in the three-day menu', async () => {
   for (const days of [2, 3] as const) {
@@ -54,30 +54,59 @@ test('one slot covers the short order and is persisted with the original deliver
   const plan = await createPlan({ ...defaultSettings, budget: 1600, shortOrder },
     async () => ({ selected_week: 1, comment: 'Готовый рацион.' }));
   const week = shortRationKey(shortOrder);
-  const shop = (slot: string) => {
-    const ration: Ration = { week, plan, slots: [slot, ''] };
+  const shop = (slots: Slots) => {
+    const ration: Ration = { week, plan, slots };
     return { ...emptyShop, address: demoAddress, drafts: { [week]: ration }, cart: { [week]: true } };
   };
+  const morning = '08:00–08:30';
+  const evening = '17:00–17:30';
 
-  assert.equal(completePayment(shop(''), wednesday), null);
-  for (const [slot, date] of [[evening, '2026-12-09'], [morning, '2026-12-10']]) {
-    const draft = restoreShop(JSON.parse(JSON.stringify(shop(slot))))!.drafts[week];
-    assert.deepEqual(draft.slots, [slot, '']);
-    const payment = completePayment(shop(slot), wednesday);
+  assert.equal(completePayment(shop(['', '']), wednesday), null);
+  assert.equal(completePayment(shop([evening, morning]), wednesday), null);
+  assert.equal(completePayment(shop(['', '12:00–12:30']), wednesday), null);
+  assert.equal(completePayment(shop([evening, '']), new Date(+wednesday + 1)), null);
+  for (const index of [0, 1] as const) {
+    const slots: Slots = index === 0 ? [evening, ''] : ['', morning];
+    const draft = restoreShop(JSON.parse(JSON.stringify(shop(slots))))!.drafts[week];
+    assert.deepEqual(draft.slots, slots);
+    const payment = completePayment(shop(slots), wednesday);
     assert.ok(payment);
     const restored = restoreShop(JSON.parse(JSON.stringify(payment.shop)));
     assert.deepEqual(restored?.orders, JSON.parse(JSON.stringify([payment.order])));
     const [ration] = payment.order.rations;
-    assert.deepEqual(rationDeliveryIndices(ration), [0]);
-    assert.equal(rationDeliveryDate(ration, 0), date);
+    assert.deepEqual(rationDeliveryIndices(ration), [index]);
+    assert.equal(rationDeliveryDate(ration, index), index === 0 ? '2026-12-09' : '2026-12-10');
     assert.equal(payment.order.amount, totals(plan).week);
   }
 
-  const afterEvening = new Date('2026-12-09T19:00:00Z');
-  assert.deepEqual(shortDeliveryOptions(shortOrder, afterEvening).map(slot => slot.available), [false, true]);
-  assert.equal(completePayment(shop(evening), afterEvening), null);
-  assert.ok(completePayment(shop(morning), afterEvening));
-  assert.equal(completePayment(shop(morning), new Date('2026-12-09T21:00:00Z')), null);
+  assert.equal(completePayment(shop(['', morning]), new Date('2026-12-09T21:00:00Z')), null);
+
+  // The earlier single broad window remains readable in a paid order, while a draft needs a new slot.
+  const legacy: Slots = ['08:00–11:00', ''];
+  assert.equal(completePayment(shop(legacy), wednesday), null);
+  assert.deepEqual(restoreShop(shop(legacy))?.drafts[week].slots, ['', '']);
+  const paid = completePayment(shop(['', morning]), wednesday)!;
+  paid.order.rations[0].slots = legacy;
+  const [restored] = restoreShop(paid.shop)!.orders[0].rations;
+  assert.deepEqual(restored.slots, ['', '08:00–11:00']);
+  assert.equal(rationDeliveryDate(restored, 1), '2026-12-10');
+});
+
+test('today starts at the next half hour and tomorrow ends at noon in Moscow', () => {
+  const now = new Date('2026-12-09T12:12:00Z');
+  const short = shortOrderStartingTomorrow(2, now);
+  const [today, tomorrow] = shortDeliveryOptions(short, now);
+  assert.deepEqual(today.slots.slice(0, 2), ['15:30–16:00', '16:00–16:30']);
+  assert.equal(today.slots.at(-1), '23:30–23:59');
+  assert.equal(tomorrow.slots.length, 8);
+  assert.equal(tomorrow.slots[0], '08:00–08:30');
+  assert.equal(tomorrow.slots.at(-1), '11:30–12:00');
+
+  const early = shortDeliveryOptions(short, new Date('2026-12-09T04:30:00Z'));
+  assert.equal(early[0].slots[0], '08:00–08:30');
+  assert.equal(early[1].slots[0], '08:00–08:30');
+  assert.equal(shortDeliveryOptions(short, new Date('2026-12-09T20:30:00Z'))[0].slots.length, 1);
+  assert.equal(shortDeliveryOptions(short, new Date('2026-12-09T20:31:00Z'))[0].slots.length, 0);
 });
 
 test('short orders cross month and year boundaries in Moscow and reject an impossible budget', async () => {

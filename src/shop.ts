@@ -9,14 +9,16 @@ import {
   restoreOrder,
   restorePlan,
   savedDeliverySlotsSchema,
-  shortDeliverySlots,
   type DeliveryAddress,
 } from '../shared/checkout';
 import { planDishIds, rationMinimumIssue, totals } from '../shared/plan';
 import { rationDateLabel } from '../shared/rationDates';
 import type { Plan, ShortOrder } from '../shared/types';
 
+// Short orders use the same positions for today and tomorrow, with one selection in total.
 export type Slots = [string, string];
+const morningSlots = deliverySlots.filter(slot => slot.split('–')[1] <= '12:00');
+const legacyShortSlots = ['18:00–22:00', '08:00–11:00'] as const;
 export type Ration = { week: string; plan: Plan; slots: Slots };
 export type Product = { image: string; name: string; price: number };
 type ProductLine = Product & { quantity: number; selected: boolean };
@@ -72,19 +74,15 @@ export function rationIsCurrent({ week, plan }: Ration, now = new Date()) {
 }
 
 export function rationDeliveryIndices(ration: Ration): readonly (0 | 1)[] {
-  return ration.plan.settings.shortOrder ? [0] : [0, 1];
+  return ration.plan.settings.shortOrder ? [ration.slots[1] ? 1 : 0] : [0, 1];
 }
 
 export function shortDeliveryOptions(short: ShortOrder, now = new Date()) {
-  return shortDeliverySlots.map((slot, index) => {
+  return ([0, 1] as const).map(index => {
     const date = addCalendarDays(short.startDate, index - 1);
-    const end = slot.split('–')[1];
-    return {
-      slot,
-      date,
-      label: index === 0 ? 'Сегодня вечером' : 'Завтра утром',
-      available: date >= moscowDate(now) && +now < deliveryInstant(date, end),
-    };
+    const slots = (index === 0 ? deliverySlots : morningSlots)
+      .filter(slot => +now <= deliveryInstant(date, slot.split('–')[0]));
+    return { index, date, label: index === 0 ? 'Сегодня' : 'Завтра утром', slots };
   });
 }
 
@@ -95,15 +93,17 @@ function deliveryInstant(date: string, time: string) {
 export function rationDeliveryDate(ration: Ration, index: 0 | 1) {
   const short = ration.plan.settings.shortOrder;
   return short
-    ? addCalendarDays(short.startDate, ration.slots[index] === shortDeliverySlots[1] ? 0 : -1)
+    ? addCalendarDays(short.startDate, index - 1)
     : addCalendarDays(ration.week, index * 2);
 }
 
 export function missingDeliverySlot(ration: Ration, now = new Date()) {
   const short = ration.plan.settings.shortOrder;
-  return rationDeliveryIndices(ration).find(index => short
-    ? !shortDeliveryOptions(short, now).some(option => option.available && option.slot === ration.slots[index])
-    : !deliverySlots.includes(ration.slots[index]));
+  if (!short) return rationDeliveryIndices(ration).find(index => !deliverySlots.includes(ration.slots[index]));
+  const options = shortDeliveryOptions(short, now);
+  if (ration.slots.filter(Boolean).length === 1 &&
+      options.some(({ index, slots }) => slots.includes(ration.slots[index]))) return undefined;
+  return options.find(option => option.slots.length > 0)?.index ?? 0;
 }
 
 export function orderForWeek(shop: Shop, week: string) {
@@ -192,7 +192,8 @@ const rationSchema = z.object({
   plan: z.unknown(),
   slots: z.union([
     savedDeliverySlotsSchema,
-    z.tuple([z.enum(shortDeliverySlots), z.literal('')]),
+    z.tuple([z.enum(legacyShortSlots), z.literal('')]),
+    z.tuple([z.literal(''), z.literal(legacyShortSlots[1])]),
   ]),
 });
 const productSchema = z.object({
@@ -220,6 +221,19 @@ const shopSchema = z.object({
   ),
 });
 
+function restoresPaidSlots(ration: Ration, paidAt: Date) {
+  if (!ration.plan.settings.shortOrder) return ration.slots.every(Boolean);
+  if (!rationIsCurrent(ration, paidAt)) return false;
+  const [index] = rationDeliveryIndices(ration);
+  const slot = ration.slots[index];
+  // Paid orders retain the original wide windows from the first short-order release.
+  if (slot === legacyShortSlots[index]) {
+    const end = slot.split('–')[1];
+    return +paidAt < deliveryInstant(rationDeliveryDate(ration, index), end);
+  }
+  return missingDeliverySlot(ration, paidAt) === undefined;
+}
+
 export function restoreShop(value: unknown): Shop | null {
   const result = shopSchema.safeParse(value);
   if (!result.success) return null;
@@ -229,22 +243,24 @@ export function restoreShop(value: unknown): Shop | null {
       const plan = restorePlan(ration.plan);
       if (!plan) return [];
       const short = plan.settings.shortOrder;
-      const valid = short
-        ? ration.week === shortRationKey(short) && !ration.slots[1] &&
-          (!ration.slots[0] || shortDeliverySlots.some(slot => slot === ration.slots[0]))
-        : mondaySchema.safeParse(ration.week).success &&
-          !shortDeliverySlots.some(slot => slot === ration.slots[0]);
-      return valid ? [{ ...ration, plan }] : [];
+      if (!short) return mondaySchema.safeParse(ration.week).success &&
+        savedDeliverySlotsSchema.safeParse(ration.slots).success ? [{ ...ration, plan }] : [];
+
+      const slots: Slots = ration.slots[0] === legacyShortSlots[1] && !ration.slots[1]
+        ? ['', legacyShortSlots[1]]
+        : ration.slots;
+      const [today, tomorrow] = slots;
+      const valid = ration.week === shortRationKey(short) && !(today && tomorrow) &&
+        (!today || deliverySlots.includes(today) || today === legacyShortSlots[0]) &&
+        (!tomorrow || morningSlots.includes(tomorrow) || tomorrow === legacyShortSlots[1]);
+      return valid ? [{ ...ration, plan, slots }] : [];
     });
   const orders = saved.orders.flatMap((order): ShopOrder[] => {
     const address = restoreDeliveryAddress(order.address);
     const rations = parseRations(order.rations);
     return address &&
       rations.length === order.rations.length &&
-      rations.every(ration => ration.plan.settings.shortOrder
-        ? rationIsCurrent(ration, new Date(order.paidAt)) &&
-          missingDeliverySlot(ration, new Date(order.paidAt)) === undefined
-        : ration.slots.every(Boolean)) &&
+      rations.every(ration => restoresPaidSlots(ration, new Date(order.paidAt))) &&
       (rations.length || order.products.length)
       ? [{ ...order, address, rations }]
       : [];
@@ -256,9 +272,7 @@ export function restoreShop(value: unknown): Shop | null {
       )
       .map((ration) => [
         ration.week,
-        { ...ration, slots: ration.plan.settings.shortOrder
-          ? ration.slots
-          : restoreDraftSlots(ration.slots) },
+        { ...ration, slots: restoreDraftSlots(ration.slots) },
       ])
   );
   const cart = Object.fromEntries(

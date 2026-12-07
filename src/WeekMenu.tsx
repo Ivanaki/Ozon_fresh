@@ -5,7 +5,7 @@ import { byId } from '../shared/catalog';
 import { addCalendarDays } from '../shared/checkout';
 import { dishNotices, type totals } from '../shared/plan';
 import { rationDayNames } from '../shared/rationDates';
-import { rationDeliveryDate, type Ration } from './shop';
+import { rationDeliveryDate, rationDeliveryIndices, type Ration } from './shop';
 import { formatNumber, getIncludedMeals, mealNames, money, type Meal, type Plan } from '../shared/types';
 
 export type MealDialog = {
@@ -108,7 +108,8 @@ export function WeekMenu({
     const dayName = dayNames[dayIndex];
     const mealName = mealNames[meal].toLowerCase();
     // The Wednesday delivery contains Thursday and Friday meals.
-    const deliveryDate = rationDeliveryDate(ration, short || dayIndex < 3 ? 0 : 1);
+    const deliveryIndex = short ? rationDeliveryIndices(ration)[0] : dayIndex < 3 ? 0 : 1;
+    const deliveryDate = rationDeliveryDate(ration, deliveryIndex);
     const mealDate = short && addCalendarDays(short.startDate, dayIndex);
 
     return (
